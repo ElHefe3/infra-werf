@@ -16,7 +16,7 @@
 //! the owner can name an exception for one action (T042).
 use crate::extensions::{Capability, ExtensionPoint};
 use crate::pack::{PackAppView, PackRelationshipKindView};
-use crate::plugin::{MANIFEST_FILE, MAX_MANIFEST_BYTES, PluginManifest, validate_manifest};
+use crate::plugin::{MANIFEST_FILE, PluginManifest, validate_manifest_with};
 use crate::store::sql_error;
 use crate::*;
 use chrono::Utc;
@@ -87,6 +87,9 @@ pub const ACTION_JOB_ACTION: &str = "job_action";
 pub const ACTION_SET_SCHEDULE: &str = "set_schedule";
 /// The owner granted or withdrew a sudo exception; the detail is the action.
 pub const ACTION_ELEVATION_EXCEPTION: &str = "elevation_exception";
+/// The exception action that covers every declared sudo action of a plugin on
+/// a server. It exists only while the owner's policy allows it.
+pub const ELEVATION_ALL_ACTIONS: &str = "*";
 /// Shortest schedule interval, in minutes (D061).
 pub const MIN_SCHEDULE_MINUTES: u32 = 5;
 pub const MAX_SCHEDULE_MINUTES: u32 = 24 * 60;
@@ -448,6 +451,14 @@ fn invalid() -> AtlasError {
 
 /// Reads the plugins directory. Only manifests are read; nothing is run.
 pub fn discover(directory: &Path) -> (Vec<Installed>, Vec<InvalidPlugin>) {
+    discover_with(directory, &crate::policy::current())
+}
+
+/// `discover` under a given policy. Strict reproduces the fixed limits.
+pub fn discover_with(
+    directory: &Path,
+    policy: &crate::policy::Policy,
+) -> (Vec<Installed>, Vec<InvalidPlugin>) {
     let mut folders: Vec<std::path::PathBuf> = match std::fs::read_dir(directory) {
         Ok(entries) => entries
             .filter_map(Result::ok)
@@ -476,22 +487,23 @@ pub fn discover(directory: &Path) -> (Vec<Installed>, Vec<InvalidPlugin>) {
                 problems,
             })
         };
-        if index >= MAX_PLUGIN_FOLDERS {
+        if index >= policy.manifest.max_plugin_folders {
             reject(vec![format!(
-                "Only the first {MAX_PLUGIN_FOLDERS} plugin folders are read."
+                "Only the first {} plugin folders are read.",
+                policy.manifest.max_plugin_folders
             )]);
             continue;
         }
         let mut bytes = Vec::new();
         let read = std::fs::File::open(path.join(MANIFEST_FILE)).and_then(|file| {
-            file.take(MAX_MANIFEST_BYTES as u64 + 1)
+            file.take(policy.manifest.max_manifest_bytes as u64 + 1)
                 .read_to_end(&mut bytes)
         });
         if read.is_err() {
             reject(vec![format!("{MANIFEST_FILE} is missing or unreadable.")]);
             continue;
         }
-        match validate_manifest(&bytes) {
+        match validate_manifest_with(&bytes, policy) {
             Err(issues) => reject(issues.iter().map(ToString::to_string).collect()),
             Ok(manifest) => {
                 if let Some(first) = installed.iter().find(|p| p.manifest.id == manifest.id) {
@@ -828,6 +840,16 @@ fn elevation_exceptions(
         .map_err(sql_error)
 }
 
+/// Whether a repeat interval is inside the owner's bounds (D073 R16).
+pub fn schedule_allows(minutes: u32, policy: &crate::policy::SchedulePolicy) -> bool {
+    (policy.min_minutes..=policy.max_minutes).contains(&minutes)
+}
+
+/// Whether a schedule has failed often enough to be paused.
+pub fn schedule_pauses(failures: u32, policy: &crate::policy::SchedulePolicy) -> bool {
+    failures >= policy.failure_limit
+}
+
 /// The minute schedules count in. Tests may shorten it with
 /// `ATLAS_SCHEDULE_MINUTE_SECONDS`, like the other `ATLAS_*` test overrides.
 pub fn schedule_minute() -> chrono::Duration {
@@ -920,7 +942,7 @@ impl Store {
         }
         let detail = match every_minutes {
             Some(minutes) => {
-                if !(MIN_SCHEDULE_MINUTES..=MAX_SCHEDULE_MINUTES).contains(&minutes) {
+                if !schedule_allows(minutes, &crate::policy::current().schedule) {
                     return Err(invalid());
                 }
                 let now = Utc::now();
@@ -1037,7 +1059,7 @@ impl Store {
                 |row| row.get(0),
             )
             .unwrap_or(0);
-        if failures >= SCHEDULE_FAILURE_LIMIT {
+        if schedule_pauses(failures, &crate::policy::current().schedule) {
             self.db
                 .execute(
                     "UPDATE plugin_schedule SET paused=1 WHERE plugin_id=? AND server_id=? AND contribution_id=?",
@@ -1067,6 +1089,8 @@ impl Store {
 
     /// Grants or withdraws a sudo exception for one declared action of one
     /// plugin on one server (D061). The password is still asked every time.
+    /// When the owner's policy allows it, the action `*` covers every declared
+    /// sudo action of the plugin on that server (D073 R18).
     pub fn plugin_set_elevation(
         &mut self,
         directory: &Path,
@@ -1075,16 +1099,40 @@ impl Store {
         action: &str,
         granted: bool,
     ) -> Result<(), AtlasError> {
+        let policy = crate::policy::current();
+        self.plugin_set_elevation_under(
+            directory,
+            plugin,
+            server,
+            action,
+            granted,
+            &policy.elevation,
+        )
+    }
+
+    pub fn plugin_set_elevation_under(
+        &mut self,
+        directory: &Path,
+        plugin: &str,
+        server: &ServerId,
+        action: &str,
+        granted: bool,
+        policy: &crate::policy::ElevationPolicy,
+    ) -> Result<(), AtlasError> {
         let (installed, _) = discover(directory);
         let found = installed
             .iter()
             .find(|p| p.manifest.id == plugin)
             .ok_or_else(|| AtlasError::new(ErrorCode::NotFound))?;
+        let covers_all = action == ELEVATION_ALL_ACTIONS;
+        if covers_all && !policy.exception_covers_all_actions {
+            return Err(invalid());
+        }
         let declared = found.manifest.contributions.iter().any(|c| {
             c.capabilities.contains(&Capability::Elevate)
                 && c.job
                     .as_ref()
-                    .is_some_and(|job| job.actions.iter().any(|a| a.id == action))
+                    .is_some_and(|job| covers_all || job.actions.iter().any(|a| a.id == action))
         });
         if !declared || !found.manifest.capabilities.contains(&Capability::Elevate) {
             return Err(invalid());
@@ -1130,10 +1178,27 @@ impl Store {
         server: &ServerId,
         action: &str,
     ) -> Result<bool, AtlasError> {
+        let policy = crate::policy::current();
+        self.plugin_has_elevation_under(plugin, server, action, &policy.elevation)
+    }
+
+    pub fn plugin_has_elevation_under(
+        &self,
+        plugin: &str,
+        server: &ServerId,
+        action: &str,
+        policy: &crate::policy::ElevationPolicy,
+    ) -> Result<bool, AtlasError> {
         self.db
             .query_row(
-                "SELECT EXISTS(SELECT 1 FROM plugin_elevation WHERE plugin_id=? AND server_id=? AND action_id=?)",
-                params![plugin, server.as_str(), action],
+                "SELECT EXISTS(SELECT 1 FROM plugin_elevation WHERE plugin_id=? AND server_id=? AND (action_id=? OR (action_id=? AND ?)))",
+                params![
+                    plugin,
+                    server.as_str(),
+                    action,
+                    ELEVATION_ALL_ACTIONS,
+                    policy.exception_covers_all_actions
+                ],
                 |row| row.get(0),
             )
             .map_err(sql_error)

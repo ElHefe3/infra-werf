@@ -28,6 +28,11 @@ use ts_rs::{Config, TS};
 
 /// Largest archive or download accepted.
 pub const MAX_ARCHIVE_BYTES: u64 = 5 * 1024 * 1024;
+
+/// The archive limit in force: the strict value until the owner raises it.
+fn max_archive_bytes() -> u64 {
+    crate::policy::current().install.max_archive_bytes
+}
 /// Largest total size of a plugin's files once unpacked.
 pub const MAX_UNPACKED_BYTES: u64 = 20 * 1024 * 1024;
 /// Largest single file in a plugin.
@@ -496,12 +501,17 @@ fn unpack_tar_gz(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>, InstallProblem>
 
 /// Reads an archive by its content, not its name.
 pub fn unpack(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>, InstallProblem> {
-    if bytes.len() as u64 > MAX_ARCHIVE_BYTES {
+    unpack_within(bytes, max_archive_bytes())
+}
+
+/// `unpack` with an explicit size limit (D073 R13).
+pub fn unpack_within(bytes: &[u8], limit: u64) -> Result<Vec<(String, Vec<u8>)>, InstallProblem> {
+    if bytes.len() as u64 > limit {
         return Err(problem(
             InstallProblemCode::TooLarge,
             format!(
                 "An archive is at most {} MiB.",
-                MAX_ARCHIVE_BYTES / 1024 / 1024
+                max_archive_bytes() / 1024 / 1024
             ),
         ));
     }
@@ -747,7 +757,7 @@ fn fetch(agent: &ureq::Agent, url: &str, limit: u64) -> Result<Option<Vec<u8>>, 
             InstallProblemCode::TooLarge,
             format!(
                 "An archive is at most {} MiB.",
-                MAX_ARCHIVE_BYTES / 1024 / 1024
+                max_archive_bytes() / 1024 / 1024
             ),
         )),
         Err(error) => Err(failed(short(&error.to_string()))),
@@ -781,7 +791,7 @@ fn read_limited(path: &Path, limit: u64) -> Result<Option<Vec<u8>>, InstallProbl
             InstallProblemCode::TooLarge,
             format!(
                 "An archive is at most {} MiB.",
-                MAX_ARCHIVE_BYTES / 1024 / 1024
+                max_archive_bytes() / 1024 / 1024
             ),
         ));
     }
@@ -809,7 +819,7 @@ pub fn prepare(request: &InstallRequest) -> Result<Prepared, InstallProblem> {
             (files, None, None, SourceKind::Folder, path.clone())
         }
         InstallSource::Archive { path } => {
-            let bytes = read_limited(Path::new(path), MAX_ARCHIVE_BYTES)?.ok_or_else(|| {
+            let bytes = read_limited(Path::new(path), max_archive_bytes())?.ok_or_else(|| {
                 problem(
                     InstallProblemCode::Unreadable,
                     format!("{path} does not exist."),
@@ -841,7 +851,7 @@ pub fn prepare(request: &InstallRequest) -> Result<Prepared, InstallProblem> {
                 public_key(key)?;
             }
             let agent = agent()?;
-            let bytes = fetch(&agent, url, MAX_ARCHIVE_BYTES)?.ok_or_else(|| {
+            let bytes = fetch(&agent, url, max_archive_bytes())?.ok_or_else(|| {
                 problem(
                     InstallProblemCode::Unreadable,
                     format!("{url} could not be fetched: the server has nothing there."),

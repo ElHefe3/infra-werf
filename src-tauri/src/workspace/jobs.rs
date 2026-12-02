@@ -23,7 +23,7 @@ use atlas_core::plugin_jobs::{
     ASK_TIMEOUT_SECONDS, JobActionRecord, JobAsk, JobRunState, JobRunView, JobsState,
     RUN_DEADLINE_SECONDS,
 };
-use atlas_core::plugin_sandbox::{HostError, SandboxHost, SandboxLimits, SandboxStop};
+use atlas_core::plugin_sandbox::{HostError, SandboxHost, SandboxStop};
 use atlas_core::workloads::{WorkloadAction, WorkloadKind, workload_control_requires_sudo};
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -622,7 +622,11 @@ impl Workspace {
             deadline: Instant::now() + Duration::from_secs(RUN_DEADLINE_SECONDS),
             actions: Vec::new(),
         };
-        let outcome = atlas_core::plugin_sandbox::run(&module, &mut host, SandboxLimits::default());
+        let outcome = atlas_core::plugin_sandbox::run(
+            &module,
+            &mut host,
+            atlas_core::policy::current().sandbox,
+        );
         let state = match outcome.stopped {
             None if outcome.exit_code == Some(0) => JobRunState::Done,
             Some(SandboxStop::Cancelled) => JobRunState::Cancelled,
