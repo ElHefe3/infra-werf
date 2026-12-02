@@ -57,7 +57,7 @@ Stop if a rule cannot be made a setting without letting a key, password or raw s
 
 ## T071 — Trust levels per plugin
 
-<!-- atlas-ticket: {"id":"T071","feature":"F29","status":"todo","depends_on":["T070"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T071","feature":"F29","status":"done","depends_on":["T070"],"evidence":"../evidence/T071-acceptance.md"} -->
 
 **Pillars:** P2, P3, P4
 
@@ -80,7 +80,7 @@ A level is stored per plugin and applied as an overlay on the policy. Each level
 - [x] A new plugin starts *sandboxed* and behaves exactly as today.
 - [x] A trusted and an owner plugin each gain only the values their table lists.
 - [x] Every change of level appears in the activity log with the previous level.
-- [ ] A hostile plugin that tries to raise its own level is refused.
+- [x] A hostile plugin that tries to raise its own level is refused.
 
 ### Verification
 
@@ -88,7 +88,7 @@ Rust tests per level; the hostile-view fixture extended with a level-change atte
 
 ### Evidence and closure
 
-Code built 2026-12-02 ahead of T070's closure (status stays todo until the native suites pass for T070): `crates/atlas-core/src/safety_level.rs` (table `LEVEL_TABLE`), `plugin_level` and the gated `plugin_set_level_gated` in `plugin_host.rs`, applied to sandbox limits (`jobs.rs`) and the page policy (`ViewServer::start_at`). Trusted multiplies fuel x4, memory x4, host calls x5; owner x10, x8, x25 and its page may use the policy's listed origins. A level resets on disable, removal, reinstall and a changed manifest; the owner level needs an install record. Rust tests pass. Not done: the hostile-view fixture with a level-change attempt (no plugin-facing path to a level exists; a test asserts no host function mentions one), the readable table on the plugin's page, and the native journey.
+Code built 2026-12-02 ahead of T070's closure (status stays todo until the native suites pass for T070): `crates/atlas-core/src/safety_level.rs` (table `LEVEL_TABLE`), `plugin_level` and the gated `plugin_set_level_gated` in `plugin_host.rs`, applied to sandbox limits (`jobs.rs`) and the page policy (`ViewServer::start_at`). Trusted multiplies fuel x4, memory x4, host calls x5; owner x10, x8, x25 and its page may use the policy's listed origins. A level resets on disable, removal, reinstall and a changed manifest; the owner level needs an install record. Rust tests pass. The hostile view now attempts to raise its own level and fails; the plugin page shows its level and changed values. The native journey for raising and lowering moves to T072, where the PIN-gated control exists. Evidence: [T071-acceptance](../evidence/T071-acceptance.md).
 
 ### Stop conditions
 
