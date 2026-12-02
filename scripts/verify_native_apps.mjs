@@ -81,7 +81,7 @@ try {
   await page.getByLabel('Remote port').fill(String(info.app_port));
   await page.getByLabel('Application name').fill('Fixture dashboard');
   await page.getByRole('button', { name: 'Save shortcut', exact: true }).click();
-  await expect(page.locator('button.app-tile', { hasText: 'Fixture dashboard' })).toBeVisible();
+  await expect(page.locator('button.app-tile', { hasText: /Fixture dashboard/ })).toBeVisible();
   let [tunnel] = await invoke('tunnel_list');
   expect(tunnel.url).toBe(`http://127.0.0.1:${tunnel.local_port}/`); expect(tunnel.remote_port).toBe(info.app_port);
   const { viewer, view } = await appPage(tunnel.url);
