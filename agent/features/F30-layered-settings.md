@@ -1,6 +1,6 @@
 # F30 — Layered settings
 
-<!-- atlas-feature: {"id":"F30","scope":"S16","depends_on":["F12","F28"],"deferred":true} -->
+<!-- atlas-feature: {"id":"F30","scope":"S16","depends_on":["F12","F28"],"deferred":false} -->
 
 ## Work packet
 
@@ -12,11 +12,11 @@
 
 Read [SCOPE.md](../SCOPE.md) for access boundaries; use [AGENT.md](../AGENT.md) for execution/proof rules. Ticket dependencies, not numeric ordering, control implementation.
 
-Context: [D070](../discovery/D070-owner-adopts-pillars.md) settled the layers, that the server wins on shared settings, and that the local workspace stays usable without a server. No server exists yet, so this feature builds the local layers and the contract a server would use. Deferred until the owner activates it.
+Context: [D070](../discovery/D070-owner-adopts-pillars.md) settled the layers, that the server wins on shared settings, and that the local workspace stays usable without a server. No server exists yet, so this feature builds the local layers and the contract a server would use. Activated by the owner on 2026-12-02.
 
 ## T073 — The layered settings store
 
-<!-- atlas-ticket: {"id":"T073","feature":"F30","status":"deferred","depends_on":["T026"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T073","feature":"F30","status":"ready","depends_on":["T026"],"evidence":null} -->
 
 **Pillars:** P6, P2, P7
 
@@ -55,7 +55,7 @@ Stop if existing preferences cannot move without losing the owner's current choi
 
 ## T074 — Shared-setting sync contract and the "not yet shared" state
 
-<!-- atlas-ticket: {"id":"T074","feature":"F30","status":"deferred","depends_on":["T073","T069"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T074","feature":"F30","status":"todo","depends_on":["T073","T069"],"evidence":null} -->
 
 **Pillars:** P1, P4, P6, P7
 

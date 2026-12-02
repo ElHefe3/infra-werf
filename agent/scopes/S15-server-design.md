@@ -10,7 +10,7 @@ The design for a shared headless server is written down and reviewed by the owne
 
 The owner decided the direction on 2026-12-02 ([D070](../discovery/D070-owner-adopts-pillars.md)) and the [pillars](../PILLARS.md) govern every ticket here. It narrowly widens the [SCOPE.md](../SCOPE.md) exclusions on multi-user roles and on plugin limits; see the stop boundary below.
 
-This scope is documentation and decision work and changes no behaviour. The policy and settings work that follows from the same decision is [S16](S16-safety-policy-and-layered-settings.md), which stays deferred until the owner activates it.
+This scope is documentation and decision work and changes no behaviour. The policy and settings work that follows from the same decision is [S16](S16-safety-policy-and-layered-settings.md), which the owner activated on 2026-12-02.
 
 **Scope dependencies:** [S12](S12-extensibility.md). **Budget:** owner-authorised extension; no fixed window.
 
