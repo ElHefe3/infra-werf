@@ -553,7 +553,15 @@ grants: Array<ServerGrant>,
 /**
  * How it was installed; absent for a folder placed by hand.
  */
-install: InstallRecordView | null, };
+install: InstallRecordView | null,
+/**
+ * Its safety level: `sandboxed`, `trusted` or `owner` (T071).
+ */
+safety_level: string,
+/**
+ * Exactly which values that level changes; empty when sandboxed.
+ */
+safety_effects: Array<string>, };
 export type InvalidPlugin = { folder: string, problems: Array<string>, };
 export type PluginsState = { contract_version: number, directory: string,
 /**
