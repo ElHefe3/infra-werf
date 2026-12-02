@@ -541,6 +541,13 @@ pub fn builtin_with(disabled: &[String]) -> ExtensionRegistry {
             &[ReadSavedState, EditMap],
         ),
         (
+            "builtin.app-settings.preferences",
+            AppSettingsSection,
+            "Preferences",
+            25,
+            &[ReadSavedState],
+        ),
+        (
             "builtin.app-settings.menu-layout",
             AppSettingsSection,
             "Menu layout",
@@ -812,6 +819,7 @@ mod tests {
             [
                 "History retention",
                 "SSH alias discovery",
+                "Preferences",
                 "Menu layout",
                 "PIN",
                 "Plugins",

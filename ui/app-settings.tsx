@@ -4,6 +4,7 @@ import type { MapServer, MonitoringState } from "./contracts.gen";
 import type { WorkspaceClient } from "./workspace-client";
 import type { Bound } from "./extensions-model";
 import { errorMessage } from "./map-model";
+import { LayeredSettings } from "./layered-settings";
 import { PluginActivitySection, PluginsSection } from "./plugins";
 
 // Application-wide Settings (D055, T052): everything about InfraWerf itself
@@ -40,6 +41,7 @@ export const appSettings: Record<string, AppSettingsRenderer> = {
   </>,
   "builtin.app-settings.plugins": ({ servers, pluginFocus, setPluginFocus }) => <PluginsSection servers={servers} focus={pluginFocus} setFocus={setPluginFocus} />,
   "builtin.app-settings.plugin-activity": ({ servers }) => <PluginActivitySection servers={servers} />,
+  "builtin.app-settings.preferences": ({ client }) => <LayeredSettings client={client} />,
   "builtin.app-settings.pin": () => <PinSettings />,
   "builtin.app-settings.menu-layout": ({ busy, act, resetMenu }) => <>
     <p className="muted">Hide or show the main menu with the button in its corner or Ctrl+B. Collapsed categories and whether the menu is shown are remembered on this PC.</p>
@@ -49,7 +51,7 @@ export const appSettings: Record<string, AppSettingsRenderer> = {
 
 /** Settings is split into pages (T066); each lists the sections it holds. */
 export const SETTINGS_PAGES: { id: string; title: string; sections: string[] }[] = [
-  { id: "general", title: "General", sections: ["builtin.app-settings.history-retention", "builtin.app-settings.ssh-discovery", "builtin.app-settings.menu-layout"] },
+  { id: "general", title: "General", sections: ["builtin.app-settings.history-retention", "builtin.app-settings.preferences", "builtin.app-settings.ssh-discovery", "builtin.app-settings.menu-layout"] },
   { id: "pin", title: "PIN", sections: ["builtin.app-settings.pin"] },
   { id: "plugins", title: "Plugins", sections: ["builtin.app-settings.plugins"] },
   { id: "activity", title: "Plugin activity", sections: ["builtin.app-settings.plugin-activity"] },
