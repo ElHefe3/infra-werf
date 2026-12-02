@@ -16,7 +16,7 @@ Context: [D070](../discovery/D070-owner-adopts-pillars.md) settled the layers, t
 
 ## T073 — The layered settings store
 
-<!-- atlas-ticket: {"id":"T073","feature":"F30","status":"ready","depends_on":["T026"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T073","feature":"F30","status":"in_progress","depends_on":["T026"],"evidence":null} -->
 
 **Pillars:** P6, P2, P7
 
@@ -36,10 +36,10 @@ Each setting declares its type, its default, its layer, and whether a workspace 
 
 ### Acceptance criteria
 
-- [ ] Resolution follows the order above and respects a workspace lock.
-- [ ] Every reading reports its source layer.
-- [ ] A single-owner install behaves as before with no extra prompts.
-- [ ] Settings are stored with the workspace and survive a backup and restore.
+- [x] Resolution follows the order above and respects a workspace lock.
+- [x] Every reading reports its source layer.
+- [x] A single-owner install behaves as before with no extra prompts.
+- [x] Settings are stored with the workspace and survive a backup and restore.
 
 ### Verification
 
@@ -47,7 +47,7 @@ Rust tests for resolution and locking; a restore test; UI model test for the sou
 
 ### Evidence and closure
 
-None yet.
+Built 2026-12-02: `crates/atlas-core/src/settings.rs` (tables `setting_workspace`, `setting_person` in the workspace database, so they travel with its backups) and `tests/settings.rs` (7 tests: defaults, order, lock, lockable and type checks, actor on workspace changes, backup copy and reopen, bad stored value ignored). Two built-in settings exist only to exercise the store; no existing preference was moved. Not done: the UI model test for the source label, Tauri commands and TypeScript contract for readings, and owner review. The ticket stays in progress until those are done.
 
 ### Stop conditions
 

@@ -77,6 +77,8 @@ fn initialise(db: &Connection) -> Result<(), AtlasError> {
         .map_err(sql_error)?;
     db.execute_batch(crate::plugin_host::SCHEMA)
         .map_err(sql_error)?;
+    db.execute_batch(crate::settings::SCHEMA)
+        .map_err(sql_error)?;
     db.pragma_update(None, "application_id", APPLICATION_ID)
         .map_err(sql_error)?;
     db.pragma_update(None, "user_version", SCHEMA_VERSION)
@@ -174,6 +176,8 @@ impl Store {
         // Plugin tables are additive and need no version change, so a file
         // this version has opened still opens in the previous release.
         db.execute_batch(crate::plugin_host::SCHEMA)
+            .map_err(sql_error)?;
+        db.execute_batch(crate::settings::SCHEMA)
             .map_err(sql_error)?;
         Ok(Self { db })
     }

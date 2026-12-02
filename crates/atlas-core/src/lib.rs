@@ -17,6 +17,7 @@ pub mod plugin_sandbox;
 pub mod plugin_view;
 pub mod policy;
 pub mod safety_level;
+pub mod settings;
 mod sftp;
 pub mod ssh;
 pub mod store;
