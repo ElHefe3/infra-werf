@@ -1,6 +1,6 @@
 # D073 — Inventory of safety rules (T070)
 
-Date: 2026-12-02. State: hypothesis (inventory complete; the owner has not yet marked the rules). Affected tickets: T070, T071, T072. Related: [D070](D070-owner-adopts-pillars.md), [PILLARS.md](../PILLARS.md) P2, [SCOPE.md](../SCOPE.md).
+Date: 2026-12-02. State: resolved (inventory complete; the owner marked the rules on 2026-12-02). Affected tickets: T070, T071, T072. Related: [D070](D070-owner-adopts-pillars.md), [PILLARS.md](../PILLARS.md) P2, [SCOPE.md](../SCOPE.md).
 
 ## Finding
 
@@ -45,9 +45,24 @@ Nothing here changes behaviour. The strict default reproduces every value below.
 | 7 | Protected uploads stage, preview, then elevate | **Fixed** |
 | 8 | Tests never change real infrastructure | **Fixed**: a testing rule, not a runtime one |
 
-## What the owner marks
+## Owner decisions, 2026-12-02
 
-For each row, **Setting** means T070 builds the policy value and a test that the strict default refuses and a loosened value allows. **Fixed** and **Owner** rows stay constants. The groups that most change what a plugin can do are R04, R05, R06, R07, R12 and R18. The rest are limits and counts.
+The owner marked the rows as follows. For each **Setting**, T070 builds the policy value and a test that the strict default refuses and a loosened value allows.
+
+| Rows | Decision |
+| --- | --- |
+| R03, R09, R11, R13 (archive size), R16, R17 | **Settings.** All limits and counts, each keeping today's value as the strict default. |
+| R04, R05, R06, R07 | **Settings.** The terminal capability, the capabilities per extension point, the forbidden program list and the argument form. R08 (no shell, argument lists) stays fixed. |
+| R12 | **Setting, owner level only.** Only a plugin the owner installed and set to the owner level may have a looser page policy, with a visible warning. |
+| R18 | **Setting, narrowly.** The owner may widen where a named elevation exception applies. A plugin still never receives a sudo password, each privileged action still asks, and packs still cannot run sudo. |
+| R10 | **Fixed.** No host function returns keys, passwords or raw sessions. |
+| SCOPE.md rules 2, 3 and 5 | **Fixed.** Protected data on demand, keys outside the frontend and logs, and lock closing sessions. |
+| SCOPE.md rule 4 | **Fixed**, except as R18 narrows it. |
+| SCOPE.md rule 6 | **Setting** through R06 and R07; the owner's own terminal rule stays. |
+| R01, R02, R08, R13 (sources), R14, SCOPE.md rules 1, 7 and 8 | **Fixed**, as recommended. |
+| R15, R19 | Already the owner's choice; unchanged. |
+
+The three credential-adjacent groups the owner did not loosen (R10 and SCOPE rules 2, 3, 5) cannot be changed by any profile or trust level. A later change needs its own decision note.
 
 ## Consequence
 
@@ -55,4 +70,4 @@ T070 implements the policy object only for rows the owner marks as a setting. Tr
 
 ## Follow-up
 
-Owner marks the rows. T070 then implements them.
+T070 implements the policy object for the rows marked Setting (R03, R04, R05, R06, R07, R09, R11, R12, R13 size, R16, R17, R18), with the strict default reproducing today's values.
