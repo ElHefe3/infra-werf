@@ -18,9 +18,12 @@ While discussing where InfraWerf could go next, the owner asked for the product 
 - "Safety is a default" widens what plugin and policy tickets may propose. It does not change what is built today. [F20](../features/F20-plugin-permissions.md) and the exclusions in [F26](../features/F26-plugin-api-gaps.md) still describe the current behaviour until a ticket changes them under P2.
 - Multi-user is a direction, not a design. Today there is one owner and one PIN ([D067](D067-owner-pin.md)).
 
+## Confirmed on 2026-12-02
+
+- **Policy changes stay with the owner.** A plugin cannot edit the policy that limits it, and changing policy needs the owner's PIN. The owner confirmed this after it was proposed. Without it, loosening a rule would mean nothing, so tickets may rely on it. Under P2 it is the one thing about policy that is not itself a setting.
+
 ## Proposed, not yet decided
 
-- **Policy changes stay with the owner.** A plugin should not be able to edit the policy that limits it, and changing policy should need the owner's PIN. This was proposed in discussion so that loosening a rule stays meaningful. The owner has not confirmed it. Until they do, no ticket may rely on it.
 - **Plugin trust levels** (sandboxed, trusted, owner) and policy profiles (strict, balanced, open) were suggested as the shape of P2. Neither is chosen.
 
 ## Still open
