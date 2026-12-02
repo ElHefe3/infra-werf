@@ -1,6 +1,6 @@
 # Headless server threat model
 
-Status: **draft for owner review** (T068). Nothing here is built. The decisions it proposes are listed in [D071](discovery/D071-server-design-decisions.md); the owner accepts or changes each one before the certificate plan (T069) or any server code starts.
+Status: **accepted by the owner on 2026-12-02** ([T068 acceptance](evidence/T068-acceptance.md)). Nothing here is built. The decisions are listed in [D071](discovery/D071-server-design-decisions.md); the certificate plan (T069) follows from them.
 
 Direction already decided in [D070](discovery/D070-owner-adopts-pillars.md): a headless server holds shared configuration; the desktop app talks to it over gRPC with mutual TLS; people sign in with local accounts or OIDC; the local workspace stays usable without the server. Pillars [P1, P2, P4, P6, P7](PILLARS.md) apply.
 
@@ -41,7 +41,7 @@ This one choice removes the worst breach: taking over the server does not give a
 
 ## 4. Design requirements
 
-These are the proposals the owner accepts or changes (see D071).
+These are the accepted requirements (see D071).
 
 1. **No unauthenticated surface.** The server listens only on a private interface (LAN or tailnet), never a public one. The TLS handshake requires a valid client certificate before any request is parsed. Health checks use the same certificate. There is no development bypass.
 2. **Signed policy and plugins.** Policy, trust levels and plugin bundles carry the **owner's signature**. A client verifies the signature and refuses anything unsigned, altered or older than the version it already holds. The server stores and forwards them; it cannot create or change them. A client with no valid policy uses its last verified one, or strict.
