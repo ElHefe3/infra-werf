@@ -411,6 +411,10 @@ pub struct PluginView {
     pub grants: Vec<ServerGrant>,
     /// How it was installed; absent for a folder placed by hand.
     pub install: Option<crate::plugin_install::InstallRecordView>,
+    /// Its safety level: `sandboxed`, `trusted` or `owner` (T071).
+    pub safety_level: String,
+    /// Exactly which values that level changes; empty when sandboxed.
+    pub safety_effects: Vec<String>,
 }
 
 /// A folder in the plugins directory that is not a usable plugin.
@@ -1954,7 +1958,10 @@ impl Store {
             } else {
                 status(found, record)
             };
+            let level = self.plugin_level(&manifest.id)?;
             plugins.push(PluginView {
+                safety_level: level.word().to_string(),
+                safety_effects: crate::safety_level::describe(&crate::policy::current(), level),
                 id: manifest.id.clone(),
                 name: manifest.name.clone(),
                 version: manifest.version.clone(),

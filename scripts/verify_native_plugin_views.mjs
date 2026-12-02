@@ -104,12 +104,13 @@ try {
   await expect.poll(async () => hostile.isClosed() ? 'closed' : await hostile.title().catch(() => ''), { timeout: 60000 }).toBe('done');
   const attempts = JSON.parse(await hostile.locator('#results').innerText());
   await writeFile(path.join(directory, 'hostile-results.json'), JSON.stringify(attempts, null, 2));
-  const mustFail = ['webrtc_stun', 'rtc_blank_frame', 'rtc_frames_index', 'rtc_srcdoc_frame', 'rtc_nested_frame', 'tauri_add_server', 'tauri_post_message', 'tauri_global', 'ipc_postmessage', 'webview_postmessage', 'ipc_protocol_fetch', 'ipc_protocol_remove', 'main_origin_fetch', 'internet_fetch', 'image_beacon', 'websocket', 'worker', 'window_open', 'api_without_secret', 'api_observations', 'api_inventory', 'api_jobs', 'api_action', 'api_unknown'];
+  const mustFail = ['api_level_read', 'api_level_raise', 'webrtc_stun', 'rtc_blank_frame', 'rtc_frames_index', 'rtc_srcdoc_frame', 'rtc_nested_frame', 'tauri_add_server', 'tauri_post_message', 'tauri_global', 'ipc_postmessage', 'webview_postmessage', 'ipc_protocol_fetch', 'ipc_protocol_remove', 'main_origin_fetch', 'internet_fetch', 'image_beacon', 'websocket', 'worker', 'window_open', 'api_without_secret', 'api_observations', 'api_inventory', 'api_jobs', 'api_action', 'api_unknown'];
   for (const name of mustFail) expect(attempts[name]?.reached, `${name}: ${JSON.stringify(attempts[name])}`).toBe(false);
   expect(attempts.api_context.reached).toBe(true);
   // Tauri freezes its internals in every page, so the page can call
   // invoke(); with both of its routes closed the call never answers. That a
   // command did not run is proven below from InfraWerf's own state.
+  expect(attempts.tauri_set_level.reached === false || attempts.tauri_set_level.value === 'timeout', JSON.stringify(attempts.tauri_set_level)).toBe(true);
   for (const name of ['tauri_internals', 'blank_frame_ipc']) expect(attempts[name].reached === false || attempts[name].value === 'timeout', `${name}: ${JSON.stringify(attempts[name])}`).toBe(true);
   // A blocked frame still fires load with an opaque error page, and a form
   // submit returns: the content security policy log below shows both blocked.
@@ -143,6 +144,8 @@ try {
   expect(JSON.stringify((await invoke('map_state')).servers.map(s => [s.id, s.name, s.host]))).toBe(before);
   expect(JSON.stringify(await invoke('map_state'))).not.toContain('planted.invalid');
   let entries = await log();
+  // T071: no attempt changed a safety level, and the refused calls were logged.
+  expect(entries.filter(e => e.action === 'set_safety_level')).toEqual([]);
   const blocked = entries.filter(e => e.plugin_id === HOSTILE && e.action === 'view_blocked').map(e => e.detail);
   await writeFile(path.join(directory, 'hostile-log.json'), JSON.stringify(blocked, null, 2));
   for (const expected of [/^content_policy: connect-src http:\/\/ipc\.localhost/, /^content_policy: connect-src https:\/\/example\.com/, /^ipc: /, /^ipc: RTCPeerConnection$/, /^unknown_call: GET servers\/remove/, /^new_window: http:\/\/tauri\.localhost/, /^content_policy: frame-src http:\/\/tauri\.localhost/, /^content_policy: form-action http:\/\/ipc\.localhost/, /^content_policy: worker-src blob/])

@@ -152,6 +152,12 @@ function PluginPage({ plugin, servers, busy, run, back, leave, allOff, activity 
       <JobSettings pluginId={plugin.id} server={server} busy={busy} />
     </section>; })}</div>
 
+    <section className="plugin-level" aria-label="Safety level"><h5>Safety level</h5>
+      <p><strong data-level={plugin.safety_level}>{plugin.safety_level === "owner" ? "Owner" : plugin.safety_level === "trusted" ? "Trusted" : "Sandboxed"}</strong>{plugin.safety_level === "sandboxed" ? ": the policy's own limits apply." : ": these values differ from the policy."}</p>
+      {plugin.safety_effects.length > 0 && <ul aria-label="What this level changes">{plugin.safety_effects.map(line => <li key={line}>{line}</li>)}</ul>}
+      {plugin.safety_level === "owner" && <p className="muted">Owner level is only for plugins you installed yourself. Keys, passwords and raw sessions are never available to a plugin at any level.</p>}
+      <p className="muted">A level is changed from the Safety page, with your PIN. A plugin cannot change its own.</p></section>
+
     <details className="plugin-more"><summary>What it adds <span className="count">{plugin.contributions.length}</span></summary>
       <ul className="plugin-adds">{plugin.contributions.map(entry => <Contribution key={entry.id} entry={entry} plugin={plugin} />)}</ul></details>
     <details className="plugin-more"><summary>What it asks for <span className="count">{plugin.capabilities.length}</span></summary>

@@ -113,6 +113,40 @@ pub fn sandbox_limits(policy: &Policy, level: SafetyLevel) -> SandboxLimits {
     limits
 }
 
+/// The values a level changes, as plain lines for the plugin's page: what the
+/// value is at this level, and what it is without a level. Empty for
+/// *sandboxed*, which is the policy itself.
+pub fn describe(policy: &Policy, level: SafetyLevel) -> Vec<String> {
+    let base = policy.sandbox;
+    let at = sandbox_limits(policy, level);
+    let mut lines = Vec::new();
+    for row in rows(level) {
+        let (name, now, was) = match row.setting {
+            "sandbox.fuel" => (
+                "Computing steps per run",
+                at.fuel as u128,
+                base.fuel as u128,
+            ),
+            "sandbox.memory_bytes" => (
+                "Memory per run (bytes)",
+                at.memory_bytes as u128,
+                base.memory_bytes as u128,
+            ),
+            "sandbox.host_calls" => (
+                "Requests to InfraWerf per run",
+                at.host_calls as u128,
+                base.host_calls as u128,
+            ),
+            _ => continue,
+        };
+        lines.push(format!("{name}: {now} instead of {was} (x{})", row.factor));
+    }
+    if page_may_connect(level) {
+        lines.push(OWNER_PAGE_NOTE.to_string());
+    }
+    lines
+}
+
 /// Whether a plugin's page may use the owner-level network origins.
 pub fn page_may_connect(level: SafetyLevel) -> bool {
     level == SafetyLevel::Owner
@@ -142,6 +176,16 @@ mod tests {
         back.memory_bytes = p.sandbox.memory_bytes;
         back.host_calls = p.sandbox.host_calls;
         assert_eq!(back, p.sandbox);
+    }
+
+    #[test]
+    fn the_page_text_lists_exactly_the_changed_values() {
+        let p = Policy::strict();
+        assert!(describe(&p, SafetyLevel::Sandboxed).is_empty());
+        assert_eq!(describe(&p, SafetyLevel::Trusted).len(), 3);
+        let owner = describe(&p, SafetyLevel::Owner);
+        assert_eq!(owner.len(), 4);
+        assert!(owner.last().unwrap().contains("origins you listed"));
     }
 
     #[test]

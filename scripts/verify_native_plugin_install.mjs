@@ -89,6 +89,9 @@ try {
   expect(await folders()).toEqual([PACK]);
   await section.getByRole('button', { name: 'Configure Host basics', exact: true }).click();
   const pagePack = page.getByRole('region', { name: 'Host basics plugin', exact: true });
+  // T071: a new plugin is sandboxed and its page says so, with nothing changed.
+  await expect(pagePack.getByRole('region', { name: 'Safety level' })).toContainText('Sandboxed');
+  await expect(pagePack.getByRole('list', { name: 'What this level changes' })).toHaveCount(0);
   await pagePack.getByText('About and installation', { exact: true }).click();
   const record = pagePack.getByRole('definition').filter({ hasText: base });
   await expect(record).toContainText(`Downloaded from ${base}/good.zip`);
