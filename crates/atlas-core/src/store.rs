@@ -79,6 +79,7 @@ fn initialise(db: &Connection) -> Result<(), AtlasError> {
         .map_err(sql_error)?;
     db.execute_batch(crate::settings::SCHEMA)
         .map_err(sql_error)?;
+    db.execute_batch(crate::sync::SCHEMA).map_err(sql_error)?;
     db.pragma_update(None, "application_id", APPLICATION_ID)
         .map_err(sql_error)?;
     db.pragma_update(None, "user_version", SCHEMA_VERSION)
@@ -179,6 +180,7 @@ impl Store {
             .map_err(sql_error)?;
         db.execute_batch(crate::settings::SCHEMA)
             .map_err(sql_error)?;
+        db.execute_batch(crate::sync::SCHEMA).map_err(sql_error)?;
         Ok(Self { db })
     }
 

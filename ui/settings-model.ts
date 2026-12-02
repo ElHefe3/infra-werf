@@ -1,6 +1,6 @@
 // How a setting's source is shown (T073). Kept apart from any component so a
 // unit test can pin the wording.
-import type { SettingLayer, SettingReading, SettingValue } from "./contracts.gen.ts";
+import type { SettingLayer, SettingReading, SettingValue, SyncStatus, WorkspaceSync } from "./contracts.gen.ts";
 
 /** Where a value comes from, in the words the interface shows. */
 export function sourceLabel(reading: Pick<SettingReading, "layer" | "locked">): string {
@@ -28,3 +28,16 @@ export const SETTING_TEXT: Record<string, { title: string; help: string }> = {
   "activity.page_size": { title: "Activity entries per page", help: "How many entries the activity list loads at once." },
 };
 export function settingTitle(key: string): string { return SETTING_TEXT[key]?.title ?? key; }
+
+/** The workspace's sharing state in words, with how many changes wait. */
+export function syncLabel(status: Pick<SyncStatus, "state" | "queued" | "server">): string {
+  const waiting = status.queued === 1 ? "1 change" : `${status.queued} changes`;
+  const words: Record<WorkspaceSync, string> = {
+    local_only: "Local only: no server is set up.",
+    not_yet_shared: `Not yet shared: ${waiting} waiting for a server.`,
+    offline: `Offline: ${status.server ?? "the server"} cannot be reached; ${waiting} waiting.`,
+    out_of_sync: "Out of sync: the server refused or replaced a change.",
+    shared: `Shared with ${status.server ?? "the server"}.`,
+  };
+  return words[status.state];
+}

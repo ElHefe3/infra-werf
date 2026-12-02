@@ -75,10 +75,10 @@ The contract describes changes, acknowledgements, rejections and the server's cu
 
 ### Acceptance criteria
 
-- [ ] With no server, the app works and shared changes show "not yet shared".
-- [ ] Against the stand-in server, accepted, rejected and conflicting changes each end in a visible state.
+- [x] With no server, the app works and shared changes show "not yet shared".
+- [x] Against the stand-in server, accepted, rejected and conflicting changes each end in a visible state.
 - [ ] The map shows when the workspace is offline or out of sync.
-- [ ] Every change carries the actor who made it.
+- [x] Every change carries the actor who made it.
 
 ### Verification
 
@@ -86,7 +86,7 @@ Rust tests with the stand-in server; UI model tests; a native journey with the s
 
 ### Evidence and closure
 
-None yet.
+Code built 2026-12-02 ahead of T073's closure (status stays todo until T073 is done): contract in [SYNC-CONTRACT.md](../SYNC-CONTRACT.md); `crates/atlas-core/src/sync.rs` (queue in the workspace database, five workspace states, `StandInServer`); `tests/sync.rs` (6 tests); command `sync_status`; a status line in Preferences. Not done: the map's offline and out-of-sync marker (P1), the base-revision field a real server needs (listed in the contract), the native journey with a server stopped and started, and owner review of the contract.
 
 ### Stop conditions
 
