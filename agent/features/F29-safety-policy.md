@@ -16,7 +16,7 @@ Context: [D070](../discovery/D070-owner-adopts-pillars.md) records that safety i
 
 ## T070 — List every rule and put them behind a policy object
 
-<!-- atlas-ticket: {"id":"T070","feature":"F29","status":"ready","depends_on":["T041","T042"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T070","feature":"F29","status":"in_progress","depends_on":["T041","T042"],"evidence":null} -->
 
 **Pillars:** P2, P3, P4
 
@@ -49,7 +49,7 @@ Existing native suites and Rust tests; the new per-setting tests; owner review o
 
 ### Evidence and closure
 
-None yet.
+Inventory written 2026-12-02: [D073](../discovery/D073-safety-rule-inventory.md). The owner marks each row; then the policy object is built.
 
 ### Stop conditions
 
