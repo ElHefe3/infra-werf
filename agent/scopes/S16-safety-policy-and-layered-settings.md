@@ -1,24 +1,24 @@
 # S16 — Safety policy and layered settings
 
-<!-- atlas-scope: {"id":"S16","features":["F29","F30"],"depends_on":["S12","S14","S15"],"window":null,"deferred":true} -->
+<!-- atlas-scope: {"id":"S16","features":["F29","F30"],"depends_on":["S12","S15"],"window":2,"deferred":false} -->
 
 ## Outcome
 
-InfraWerf's safety rules become owner-controlled policy with sensible defaults, grouped into profiles and per-plugin trust levels. Settings come in layers (built-in, workspace, person), and a change to a shared setting that no server has accepted yet is shown honestly.
+InfraWerf's safety rules read from one owner-controlled policy with a strict default, and each plugin has a trust level. Settings come in layers (built-in, workspace, person), and a change to a shared setting that no server has accepted yet is shown honestly.
 
 ## Entry and sequence
 
-The owner decided the direction on 2026-12-02 ([D070](../discovery/D070-owner-adopts-pillars.md)); the [pillars](../PILLARS.md) govern every ticket. The owner activates S16 separately. It narrowly widens the [SCOPE.md](../SCOPE.md) exclusions on multi-user roles and on plugin limits, as set out below.
+The owner decided the direction on 2026-12-02 ([D070](../discovery/D070-owner-adopts-pillars.md)) and activated S16 the same day; the [pillars](../PILLARS.md) govern every ticket. It narrowly widens the [SCOPE.md](../SCOPE.md) exclusions on multi-user roles and on plugin limits, as set out below.
 
-F29 (policy) can start as soon as the scope is activated. F30 (layered settings) needs the F28 documents from [S15](S15-server-design.md) first, because they shape its sync contract.
+F29 (policy) and F30 (layered settings) are independent and can run in either order. F30's sync contract (T074) builds on the S15 certificate plan. The Safety settings page and its PIN gate are in [S17](S17-safety-settings-page.md), which waits for the owner PIN (T065, S14).
 
-**Scope dependencies:** [S12](S12-extensibility.md), [S14](S14-interface-look.md) (the owner PIN), [S15](S15-server-design.md). **Budget:** deferred; outside the core target.
+**Scope dependencies:** [S12](S12-extensibility.md), [S15](S15-server-design.md). **Budget:** owner-authorised extension; no fixed window.
 
 ## Feature batches
 
 | Feature | Tickets | Journey |
 | --- | --- | --- |
-| [F29](../features/F29-safety-policy.md) | T070–T072 | The owner opens Settings → Safety, sees every safety rule with its default, picks a profile, sets a plugin's trust level with the PIN, and sees loosened rules marked where they apply. |
+| [F29](../features/F29-safety-policy.md) | T070–T071 | The owner reads the inventory of every safety rule and marks each as a setting or fixed; the rules read from one policy that behaves exactly as today; a plugin gets a trust level that changes only the values its table lists. |
 | [F30](../features/F30-layered-settings.md) | T073–T074 | A setting resolves from built-in default, workspace and person; a change to a shared setting shows as "not yet shared" until a server accepts it. |
 
 Ticket status is canonical in the feature packets; scope progress is derived.
@@ -26,9 +26,9 @@ Ticket status is canonical in the feature packets; scope progress is derived.
 ## Acceptance gate
 
 - [ ] With the strict profile, every existing test and native suite behaves exactly as before.
-- [ ] Every rule that can be loosened is listed with its default, and a plugin cannot change policy.
+- [ ] Every rule that can be loosened is listed with its default, and a plugin cannot change its own trust level.
 - [ ] Settings resolve through the three layers and the shared-but-not-yet-synced state is visible on the map.
-- [ ] The owner accepts the Safety page and the layered settings on the installed build.
+- [ ] The owner accepts the layered settings on the installed build.
 
 ## Verification and refinement
 
@@ -43,4 +43,4 @@ Rust tests per rule in strict and in a loosened setting, the existing hostile-vi
 
 ## Exit
 
-Owner acceptance of the policy and settings journeys on the installed build.
+Owner acceptance of the policy inventory and the layered settings on the installed build.

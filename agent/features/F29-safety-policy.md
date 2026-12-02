@@ -1,22 +1,22 @@
-# F29 — Safety as owner-controlled policy
+# F29 — Safety rules as policy
 
-<!-- atlas-feature: {"id":"F29","scope":"S16","depends_on":["F20","F27"],"deferred":true} -->
+<!-- atlas-feature: {"id":"F29","scope":"S16","depends_on":["F20"],"deferred":false} -->
 
 ## Work packet
 
-**Outcome:** Every safety rule that can be loosened is a named setting with a default, grouped into profiles and per-plugin trust levels, changed only by the owner.
+**Outcome:** Every safety rule the owner agrees can be loosened is a named setting with a default, and each plugin has a trust level that overlays it.
 
-**User journey:** Open Settings → Safety → see every rule with its default and what it protects → pick a profile or change one value after entering the PIN → see the loosened rules marked on the plugin or screen they affect → find each change in the activity log.
+**User journey:** The owner reads the inventory of every safety rule and marks each as a setting or fixed → the rules read from one policy that behaves exactly as today → a plugin gets a trust level that changes only the values its table lists.
 
-**Scope:** [S16](../scopes/S16-safety-policy-and-layered-settings.md). **Feature prerequisites:** [F20](F20-plugin-permissions.md), [F27](F27-interface-look.md) (the owner PIN, T065).
+**Scope:** [S16](../scopes/S16-safety-policy-and-layered-settings.md). **Feature prerequisites:** [F20](F20-plugin-permissions.md). The Safety settings page and the PIN gate are in [F31](F31-safety-settings-page.md).
 
 Read [SCOPE.md](../SCOPE.md) for access boundaries; use [AGENT.md](../AGENT.md) for execution/proof rules. Ticket dependencies, not numeric ordering, control implementation.
 
-Context: [D070](../discovery/D070-owner-adopts-pillars.md) records that safety is a default, not a hard barrier; that only the owner may change policy, with the PIN; and that three trust levels (sandboxed, trusted, owner) and three profiles (strict, balanced, open) are adopted. Deferred until the owner activates it.
+Context: [D070](../discovery/D070-owner-adopts-pillars.md) records that safety is a default, not a hard barrier; that only the owner may change policy, with the PIN; and that three trust levels (sandboxed, trusted, owner) and three profiles (strict, balanced, open) are adopted. Activated by the owner on 2026-12-02.
 
 ## T070 — List every rule and put them behind a policy object
 
-<!-- atlas-ticket: {"id":"T070","feature":"F29","status":"deferred","depends_on":["T041","T042"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T070","feature":"F29","status":"ready","depends_on":["T041","T042"],"evidence":null} -->
 
 **Pillars:** P2, P3, P4
 
@@ -57,7 +57,7 @@ Stop if a rule cannot be made a setting without letting a key, password or raw s
 
 ## T071 — Trust levels per plugin
 
-<!-- atlas-ticket: {"id":"T071","feature":"F29","status":"deferred","depends_on":["T070"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T071","feature":"F29","status":"todo","depends_on":["T070"],"evidence":null} -->
 
 **Pillars:** P2, P3, P4
 
@@ -71,7 +71,7 @@ Changing a level from inside a plugin; automatic promotion; third-party plugins 
 
 ### Implementation and contracts
 
-A level is stored per plugin and applied as an overlay on the policy. Each level lists exactly which values it changes, in a table the owner can read on the plugin's page. Raising a level needs the owner's PIN and is recorded in the activity log with the previous level. A plugin's own code and manifest cannot request or read its level beyond what its page shows.
+A level is stored per plugin and applied as an overlay on the policy. Each level lists exactly which values it changes, in a table the owner can read on the plugin's page. Changing a level is recorded in the activity log with the previous level. The PIN gate that protects the change arrives with the Safety page ([T072](F31-safety-settings-page.md)); until then a level can be changed only through a test hook, not by the owner or a plugin. A plugin's own code and manifest cannot request or read its level beyond what its page shows.
 
 **Ticket dependencies:** [T070](#t070--list-every-rule-and-put-them-behind-a-policy-object).
 
@@ -79,7 +79,7 @@ A level is stored per plugin and applied as an overlay on the policy. Each level
 
 - [ ] A new plugin starts *sandboxed* and behaves exactly as today.
 - [ ] A trusted and an owner plugin each gain only the values their table lists.
-- [ ] Raising a level needs the PIN and appears in the activity log.
+- [ ] Every change of level appears in the activity log with the previous level.
 - [ ] A hostile plugin that tries to raise its own level is refused.
 
 ### Verification
@@ -93,43 +93,3 @@ None yet.
 ### Stop conditions
 
 Stop if a level requires a plugin to hold a secret it cannot hold today.
-
-## T072 — Profiles and the Safety settings page
-
-<!-- atlas-ticket: {"id":"T072","feature":"F29","status":"deferred","depends_on":["T071","T065"],"evidence":null} -->
-
-**Pillars:** P2, P4, P5, P6
-
-### Outcome and included work
-
-Three profiles (*strict*, *balanced*, *open*) and a Settings → Safety page. Strict is the default and today's behaviour. The page lists each setting, its default and its current value, and marks anything loosened. Only the owner, with the PIN, can change it.
-
-### Exclusions
-
-Per-person policy (that is [F30](F30-layered-settings.md)); synchronising policy to a server.
-
-### Implementation and contracts
-
-A profile is a named set of values over the policy. Any single value may differ from its profile and the page shows it as "changed from profile". Loosened settings also show as a badge on the plugin page or screen they affect. A change writes an activity-log entry naming who changed what from what to what. The page shows the simple profile first, then the per-setting list, then raw values (P5). A plugin has no way to call the policy-changing commands.
-
-**Ticket dependencies:** [T071](#t071--trust-levels-per-plugin), [T065](F27-interface-look.md).
-
-### Acceptance criteria
-
-- [ ] A fresh install is on strict and every existing check passes.
-- [ ] Switching to balanced or open changes exactly the values each profile lists, and the page shows them.
-- [ ] Changing policy needs the PIN; with no PIN set, a change asks the owner to set one first.
-- [ ] Every loosened setting shows where it applies and is in the activity log.
-- [ ] The hostile-view suite passes under strict and under open.
-
-### Verification
-
-Rust tests; UI model tests; the hostile-view suite in both profiles; a native journey on the installed build.
-
-### Evidence and closure
-
-None yet.
-
-### Stop conditions
-
-Stop if the page would let a plugin's code reach the policy-changing commands.

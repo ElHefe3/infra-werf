@@ -59,4 +59,4 @@ No decision is open. What remains is work, in this order:
 
 ## Follow-up
 
-The decisions became [S15](../scopes/S15-server-design.md) (active: the server threat model and certificate plan, T068–T069) and [S16](../scopes/S16-safety-policy-and-layered-settings.md) (deferred: the policy object, trust levels, profiles and layered settings, T070–T074). Each ticket cites pillars. S16 needs the owner's activation, and every rule in [SCOPE.md](../SCOPE.md) that could become a setting needs the owner's own decision first (T070).
+The decisions became [S15](../scopes/S15-server-design.md) (the server threat model and certificate plan, T068–T069; accepted), [S16](../scopes/S16-safety-policy-and-layered-settings.md) (the policy object, trust levels and layered settings, T070–T071 and T073–T074) and [S17](../scopes/S17-safety-settings-page.md) (the Safety page and PIN gate, T072, split out because it needs the owner PIN from S14). The owner activated S16 and S17 on 2026-12-02. Each ticket cites pillars. Every rule in [SCOPE.md](../SCOPE.md) that could become a setting needs the owner's own decision first (T070).
