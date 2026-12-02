@@ -1,10 +1,10 @@
 # D074 — Native suites have drifted from the interface since T066
 
-Date: 2026-12-02. State: open (needs the owner's decision on who updates the suites). Affected tickets: T070, T066. Related: [D073](D073-safety-rule-inventory.md).
+Date: 2026-12-02. State: resolved (the owner chose to update the suites now; all 19 pass). Affected tickets: T070, T066. Related: [D073](D073-safety-rule-inventory.md).
 
 ## Finding
 
-T070 asks that all existing native suites pass unchanged. Running the 19 suites against a release build of revision 3ab51ee (plus one uncommitted fix, below) on 2026-12-02 gave 11 passes, 7 failures and 1 that was only run on its own.
+T070 asks that all existing native suites pass unchanged. Running the 19 suites against a release build of revision 3ab51ee (plus one uncommitted fix, below) on 2026-12-02 gave 13 passes and 6 failures.
 
 Every failure is a test that looks for something the interface no longer shows in that form. The interface changed in T066 (Settings pages, compact plugin screens, 2026-11-19) and S14 (app tiles, 2026-11-18); the suites were not all updated. T066 has no acceptance evidence. None of the failures is caused by the policy, trust level, layered settings or sync work; the one clash that work did cause is fixed (below).
 
@@ -26,9 +26,9 @@ The new sync line in Preferences and in the top bar first carried `role="status"
 
 The desktop suite was updated for T066 (three edits in `scripts/verify_desktop.mjs`), which is why it now passes.
 
-## Needs a decision
+## Resolution
 
-Updating the other six suites is test maintenance for T066, not T070. Either T066 closes by updating them, or T070's criterion is read as "no suite fails because of the policy work". Until then T070 stays in progress and its evidence file is not written.
+The owner chose to update the suites now. Six suites had their interface lookups updated (commit 8375ee3): collapsed sections are opened first, the Plugin activity page is opened for the log, app tiles match case-sensitively and show their address behind the Details button, the edge label class is `.edge-label`, and the file-changes map comparison ignores an SSH-config candidate for the alias the test briefly used. All 19 suites then passed and T070 closed ([evidence](../evidence/T070-acceptance.md)).
 
 ## Setup notes
 

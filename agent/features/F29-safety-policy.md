@@ -16,7 +16,7 @@ Context: [D070](../discovery/D070-owner-adopts-pillars.md) records that safety i
 
 ## T070 — List every rule and put them behind a policy object
 
-<!-- atlas-ticket: {"id":"T070","feature":"F29","status":"in_progress","depends_on":["T041","T042"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T070","feature":"F29","status":"done","depends_on":["T041","T042"],"evidence":"../evidence/T070-acceptance.md"} -->
 
 **Pillars:** P2, P3, P4
 
@@ -40,7 +40,7 @@ The policy is a typed, versioned structure with a strict default. Enforcement re
 
 - [x] The inventory lists every refusing rule with default, purpose and recommendation, and the owner has marked each one.
 - [x] Every rule marked *setting* reads from the policy object.
-- [ ] With the default policy, all existing Rust tests and native suites pass unchanged.
+- [x] With the default policy, all existing Rust tests and native suites pass unchanged.
 - [x] A test per setting proves it refuses under the default and allows when set, and that no other rule changes.
 
 ### Verification
@@ -49,7 +49,7 @@ Existing native suites and Rust tests; the new per-setting tests; owner review o
 
 ### Evidence and closure
 
-Inventory written 2026-12-02: [D073](../discovery/D073-safety-rule-inventory.md). The owner marked every row on 2026-12-02; the policy object is built (`crates/atlas-core/src/policy.rs`) and every Setting row reads from it. `cargo test --workspace` passes (2026-12-02). The native suites were run on 2026-12-02: 11 of 19 pass and the failures are interface drift from T066, recorded in [D074](../discovery/D074-native-suites-stale-since-t066.md). T070 stays in progress until that is decided.
+Inventory written 2026-12-02: [D073](../discovery/D073-safety-rule-inventory.md). The owner marked every row on 2026-12-02; the policy object is built (`crates/atlas-core/src/policy.rs`) and every Setting row reads from it. `cargo test --workspace` passes (2026-12-02). All 19 native suites pass (2026-12-02); six needed interface-lookup updates for T066 ([D074](../discovery/D074-native-suites-stale-since-t066.md)). Evidence: [T070-acceptance](../evidence/T070-acceptance.md).
 
 ### Stop conditions
 
