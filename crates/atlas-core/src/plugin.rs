@@ -509,7 +509,10 @@ fn check_command(
         issues.add(
             ManifestRule::UnsafeArgument,
             format!("{at}.argv"),
-            format!("A command is a program and its arguments: 1 to {} entries.", packs.max_arguments),
+            format!(
+                "A command is a program and its arguments: 1 to {} entries.",
+                packs.max_arguments
+            ),
         );
     }
     let mut names = BTreeSet::new();
@@ -1482,7 +1485,10 @@ pub fn validate_manifest_with(
         issues.add(
             ManifestRule::TooLarge,
             "",
-            format!("A manifest is at most {} KiB.", policy.manifest.max_manifest_bytes / 1024),
+            format!(
+                "A manifest is at most {} KiB.",
+                policy.manifest.max_manifest_bytes / 1024
+            ),
         );
         return Err(issues.0);
     }
@@ -1617,7 +1623,10 @@ pub fn validate_manifest_with(
         issues.add(
             ManifestRule::TooManyContributions,
             "contributions",
-            format!("A plugin contributes at most {} things.", policy.manifest.max_contributions),
+            format!(
+                "A plugin contributes at most {} things.",
+                policy.manifest.max_contributions
+            ),
         );
     }
     let mut ids = BTreeSet::new();

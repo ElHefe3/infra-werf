@@ -29,10 +29,6 @@ use ts_rs::{Config, TS};
 /// The version of the view message API, part of its paths.
 pub const VIEW_API_VERSION: u32 = 1;
 pub const API_PREFIX: &str = "infrawerf/v1/";
-const MAX_HEADER_BYTES: usize = 16 * 1024;
-const MAX_BODY_BYTES: usize = 64 * 1024;
-const MAX_ASSET_BYTES: u64 = 5 * 1024 * 1024;
-const IO_TIMEOUT: Duration = Duration::from_secs(10);
 /// Requests carrying the view's secret served at once; one page needs few
 /// (T047 review, finding 4).
 pub const MAX_CONNECTIONS: usize = 16;
@@ -133,15 +129,43 @@ pub struct ViewServer {
     stop: Arc<AtomicBool>,
 }
 
+/// Limits in force: the strict values until the owner changes them.
+fn max_header_bytes() -> usize {
+    crate::policy::current().view.max_header_bytes
+}
+
+fn max_body_bytes() -> usize {
+    crate::policy::current().view.max_body_bytes
+}
+
+fn io_timeout() -> Duration {
+    Duration::from_secs(crate::policy::current().view.io_timeout_secs)
+}
+
 /// The files a view serves: read once, when it opens, by the same reader
 /// and limits as an install (links refused), keyed by their exact path.
 /// Nothing on disk is read while the view is open (T047 review, 7 and 8).
 pub type ViewFiles = std::collections::BTreeMap<String, Vec<u8>>;
 
 fn csp(token: &str) -> String {
+    content_security_policy(token, &crate::policy::ViewPolicy::default(), false)
+}
+
+/// The content policy of a plugin page. A page reaches only its own server
+/// unless the owner listed origins and the plugin is at the owner level (R12).
+pub fn content_security_policy(
+    token: &str,
+    view: &crate::policy::ViewPolicy,
+    owner_level: bool,
+) -> String {
+    let connect = if owner_level && !view.owner_level_connect_origins.is_empty() {
+        format!("'self' {}", view.owner_level_connect_origins.join(" "))
+    } else {
+        "'self'".to_owned()
+    };
     format!(
         "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; \
-         font-src 'self'; connect-src 'self'; media-src 'self'; frame-src 'none'; child-src 'none'; \
+         font-src 'self'; connect-src {connect}; media-src 'self'; frame-src 'none'; child-src 'none'; \
          worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; \
          frame-ancestors 'none'; report-uri /{token}/{API_PREFIX}csp-report"
     )
@@ -199,7 +223,8 @@ fn read_request(
     let started = Instant::now();
     let mut lines = 0usize;
     let request = (|| -> Option<Result<Request, ()>> {
-        let mut reader = BufReader::new(stream.take((MAX_HEADER_BYTES + MAX_BODY_BYTES) as u64));
+        let mut reader =
+            BufReader::new(stream.take((max_header_bytes() + max_body_bytes()) as u64));
         let mut head = Vec::new();
         loop {
             let deadline = if lines == 0 {
@@ -217,7 +242,7 @@ fn read_request(
                 return None;
             }
             head.extend_from_slice(&line);
-            if head.len() > MAX_HEADER_BYTES {
+            if head.len() > max_header_bytes() {
                 return None;
             }
             lines += 1;
@@ -265,10 +290,10 @@ fn read_request(
                 _ => {}
             }
         }
-        if length > MAX_BODY_BYTES {
+        if length > max_body_bytes() {
             return None;
         }
-        stream.set_read_timeout(Some(IO_TIMEOUT)).ok()?;
+        stream.set_read_timeout(Some(io_timeout())).ok()?;
         request.body = vec![0; length];
         reader.read_exact(&mut request.body).ok()?;
         Some(Ok(request))
@@ -333,7 +358,7 @@ fn handle(
     api: &dyn ViewApi,
     slots: &Slots,
 ) {
-    let _ = stream.set_write_timeout(Some(IO_TIMEOUT));
+    let _ = stream.set_write_timeout(Some(io_timeout()));
     let secret = format!("/{token}/");
     let released = AtomicBool::new(false);
     let release_pending = || {
@@ -346,7 +371,10 @@ fn handle(
         if !target.starts_with(&secret) {
             return true;
         }
-        let won = take(&slots.admitted, MAX_CONNECTIONS);
+        let won = take(
+            &slots.admitted,
+            crate::policy::current().view.max_connections,
+        );
         admitted.store(won, Ordering::SeqCst);
         won
     });
@@ -465,7 +493,7 @@ fn serve(
     // files added or changed since.
     match files
         .get(&parts.join("/"))
-        .filter(|bytes| bytes.len() as u64 <= MAX_ASSET_BYTES)
+        .filter(|bytes| bytes.len() as u64 <= crate::policy::current().view.max_asset_bytes)
     {
         Some(bytes) => respond(&mut stream, 200, content_type(rest), bytes, token),
         None => respond(&mut stream, 404, "text/plain", b"Not found", token),
@@ -495,7 +523,7 @@ impl ViewServer {
                         break;
                     }
                     let Ok(stream) = stream else { continue };
-                    if !take(&slots.pending, MAX_PENDING) {
+                    if !take(&slots.pending, crate::policy::current().view.max_pending) {
                         api.blocked("busy", "");
                         let _ = stream.shutdown(Shutdown::Both);
                         continue;

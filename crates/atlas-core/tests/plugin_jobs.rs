@@ -440,6 +440,48 @@ fn schedules_are_the_owners_per_server_and_pause_after_three_failures() {
 }
 
 #[test]
+fn a_wide_sudo_exception_needs_the_owners_policy_and_stops_counting_when_it_is_withdrawn() {
+    use atlas_core::policy::ElevationPolicy;
+    let mut f = fixture();
+    let (alpha, beta) = (f.alpha.clone(), f.beta.clone());
+    let plugins = f.plugins.clone();
+    f.enable(TrustLevel::ConfirmChanges, &alpha, &ALL);
+    let strict = ElevationPolicy::default();
+    let wide = ElevationPolicy {
+        exception_covers_all_actions: true,
+    };
+    assert!(
+        f.store
+            .plugin_set_elevation_under(&plugins, KEEPER, &alpha, "*", true, &strict)
+            .is_err(),
+        "strict refuses a wide exception"
+    );
+    f.store
+        .plugin_set_elevation_under(&plugins, KEEPER, &alpha, "*", true, &wide)
+        .unwrap();
+    for action in ["start-stopped", "restart-worker"] {
+        assert!(
+            f.store
+                .plugin_has_elevation_under(KEEPER, &alpha, action, &wide)
+                .unwrap(),
+            "{action}"
+        );
+        assert!(
+            !f.store
+                .plugin_has_elevation_under(KEEPER, &alpha, action, &strict)
+                .unwrap(),
+            "{action} no longer counts once the policy is strict again"
+        );
+    }
+    assert!(
+        !f.store
+            .plugin_has_elevation_under(KEEPER, &beta, "start-stopped", &wide)
+            .unwrap(),
+        "still one server only"
+    );
+}
+
+#[test]
 fn disabling_revoking_trust_or_removing_deletes_schedules_and_exceptions() {
     let mut f = fixture();
     let alpha = f.alpha.clone();

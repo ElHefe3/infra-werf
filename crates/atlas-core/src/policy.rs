@@ -371,8 +371,14 @@ mod tests {
     #[test]
     fn strict_is_todays_values() {
         let p = Policy::strict();
-        assert_eq!(p.manifest.max_manifest_bytes, crate::plugin::MAX_MANIFEST_BYTES);
-        assert_eq!(p.manifest.max_contributions, crate::plugin::MAX_PLUGIN_CONTRIBUTIONS);
+        assert_eq!(
+            p.manifest.max_manifest_bytes,
+            crate::plugin::MAX_MANIFEST_BYTES
+        );
+        assert_eq!(
+            p.manifest.max_contributions,
+            crate::plugin::MAX_PLUGIN_CONTRIBUTIONS
+        );
         assert_eq!(p.packs.max_arguments, crate::plugin::MAX_PACK_ARGUMENTS);
         assert_eq!(p.packs.max_parameters, crate::plugin::MAX_PACK_PARAMETERS);
         assert_eq!(p.sandbox, SandboxLimits::default());
@@ -400,7 +406,11 @@ mod tests {
             br#"{"version":1,"view":{"owner_level_connect_origins":["http://x.example"]}}"#,
             b"not json",
         ] {
-            assert!(Policy::from_json(bad).is_err(), "{}", String::from_utf8_lossy(bad));
+            assert!(
+                Policy::from_json(bad).is_err(),
+                "{}",
+                String::from_utf8_lossy(bad)
+            );
         }
     }
 

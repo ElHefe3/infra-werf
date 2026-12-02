@@ -39,9 +39,9 @@ The policy is a typed, versioned structure with a strict default. Enforcement re
 ### Acceptance criteria
 
 - [x] The inventory lists every refusing rule with default, purpose and recommendation, and the owner has marked each one.
-- [ ] Every rule marked *setting* reads from the policy object.
+- [x] Every rule marked *setting* reads from the policy object.
 - [ ] With the default policy, all existing Rust tests and native suites pass unchanged.
-- [ ] A test per setting proves it refuses under the default and allows when set, and that no other rule changes.
+- [x] A test per setting proves it refuses under the default and allows when set, and that no other rule changes.
 
 ### Verification
 
@@ -49,7 +49,7 @@ Existing native suites and Rust tests; the new per-setting tests; owner review o
 
 ### Evidence and closure
 
-Inventory written 2026-12-02: [D073](../discovery/D073-safety-rule-inventory.md). The owner marked every row on 2026-12-02; the policy object is built next for the rows marked Setting.
+Inventory written 2026-12-02: [D073](../discovery/D073-safety-rule-inventory.md). The owner marked every row on 2026-12-02; the policy object is built (`crates/atlas-core/src/policy.rs`) and every Setting row reads from it. `cargo test --workspace` passes (2026-12-02). The native suites have not been run; the owner runs them with InfraWerf closed, and T070 stays in progress until they pass.
 
 ### Stop conditions
 
