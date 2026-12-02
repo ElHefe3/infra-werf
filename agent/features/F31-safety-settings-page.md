@@ -48,7 +48,7 @@ Rust tests; UI model tests; the hostile-view suite in both profiles; a native jo
 
 ### Evidence and closure
 
-None yet.
+Code ahead of the gate, 2026-12-02 (status stays todo until T071 and T065 are done): `crates/atlas-core/src/profiles.rs` defines the three profiles and `Policy::loosened()`, which names every setting that differs from strict, with `tests/profiles.rs` (5 tests). The balanced and open values are proposals for the owner to accept. Not done: the Settings → Safety page, the PIN gate on changes, marks on the plugin or screen a loosened rule affects, the activity-log entry for each change, and the native journey.
 
 ### Stop conditions
 
