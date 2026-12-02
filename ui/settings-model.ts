@@ -21,3 +21,10 @@ export function canReset(reading: Pick<SettingReading, "layer">): boolean { retu
 export function showValue(value: SettingValue): string {
   return typeof value === "boolean" ? (value ? "On" : "Off") : String(value);
 }
+
+/** The words shown for each built-in setting. */
+export const SETTING_TEXT: Record<string, { title: string; help: string }> = {
+  "map.show_labels": { title: "Show labels on the map", help: "Draw each machine's name beside it." },
+  "activity.page_size": { title: "Activity entries per page", help: "How many entries the activity list loads at once." },
+};
+export function settingTitle(key: string): string { return SETTING_TEXT[key]?.title ?? key; }
