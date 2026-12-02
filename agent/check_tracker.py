@@ -260,8 +260,8 @@ def self_test(root):
 
     def pillar_ticket(extra):
         sections = ''.join(f'\n### {name}\n\nx\n' for name in SECTIONS if name != 'Acceptance criteria')
-        return (baseline[f01] + '\n## T068 — Pillar fixture\n\n'
-                '<!-- atlas-ticket: {"id":"T068","feature":"F01","status":"todo","depends_on":[]} -->\n'
+        return (baseline[f01] + '\n## T999 — Pillar fixture\n\n'
+                '<!-- atlas-ticket: {"id":"T999","feature":"F01","status":"todo","depends_on":[]} -->\n'
                 + extra + '\n### Acceptance criteria\n\n- [ ] x\n' + sections)
 
     cases = [
