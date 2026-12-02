@@ -47,7 +47,7 @@ Rust tests for resolution and locking; a restore test; UI model test for the sou
 
 ### Evidence and closure
 
-Built 2026-12-02: `crates/atlas-core/src/settings.rs` (tables `setting_workspace`, `setting_person` in the workspace database, so they travel with its backups) and `tests/settings.rs` (7 tests: defaults, order, lock, lockable and type checks, actor on workspace changes, backup copy and reopen, bad stored value ignored). Two built-in settings exist only to exercise the store; no existing preference was moved. Not done: the UI model test for the source label, Tauri commands and TypeScript contract for readings, and owner review. The ticket stays in progress until those are done.
+Built 2026-12-02: `crates/atlas-core/src/settings.rs` (tables `setting_workspace`, `setting_person` in the workspace database, so they travel with its backups) and `tests/settings.rs` (7 tests: defaults, order, lock, lockable and type checks, actor on workspace changes, backup copy and reopen, bad stored value ignored). Two built-in settings exist only to exercise the store; no existing preference was moved. Added the same day: TypeScript contracts for readings, Tauri commands `settings_state`, `setting_set` and `setting_clear` (the owner's own layer only; workspace values and locks have no interface until the owner PIN gate, T072), client methods, and `ui/settings-model.ts` with its test for the source label. Not done: a settings screen that shows the label, native journey and owner review. The ticket stays in progress until those are done.
 
 ### Stop conditions
 

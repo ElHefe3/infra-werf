@@ -13,6 +13,7 @@ use crate::{AtlasError, ErrorCode, Store};
 use chrono::Utc;
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
+use ts_rs::{Config, TS};
 
 /// Added without a schema version change, like the plugin tables.
 pub const SCHEMA: &str = "
@@ -35,11 +36,11 @@ pub enum SettingKind {
     Text,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(untagged)]
 pub enum SettingValue {
     Bool(bool),
-    Int(i64),
+    Int(i32),
     Text(String),
 }
 
@@ -79,7 +80,7 @@ pub const BUILT_IN: &[SettingDef] = &[
     },
 ];
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum SettingLayer {
     Default,
@@ -87,7 +88,7 @@ pub enum SettingLayer {
     Person,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct SettingReading {
     pub key: String,
     pub value: SettingValue,
@@ -285,4 +286,20 @@ impl Store {
             .optional()
             .map_err(sql_error)
     }
+}
+
+pub fn typescript_contracts(config: &Config) -> String {
+    [
+        SettingValue::decl(config),
+        SettingLayer::decl(config),
+        SettingReading::decl(config),
+    ]
+    .into_iter()
+    .map(|d| {
+        format!(
+            "export {d}
+"
+        )
+    })
+    .collect()
 }

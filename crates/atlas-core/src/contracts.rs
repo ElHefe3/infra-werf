@@ -515,6 +515,7 @@ pub fn typescript_contracts() -> String {
     output.push_str(&crate::plugin_sandbox::typescript_contracts(&cfg));
     output.push_str(&crate::plugin_jobs::typescript_contracts(&cfg));
     output.push_str(&crate::plugin_host::typescript_contracts(&cfg));
+    output.push_str(&crate::settings::typescript_contracts(&cfg));
     let mut output = output
         .lines()
         .map(str::trim_end)

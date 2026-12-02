@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { pinAware } from "./pin-model.ts";
-import type { MonitoringState, MonitoringPolicy, TunnelInfo, TunnelRequest, AppDiscovery, ExtensionCatalogue, PluginsState, PluginActivityLog, TrustLevel, Capability, PackServerState, PackMapState, PackAppsState, InstallRequest, InstallReport, UpdatePreview, PluginViewsState, ViewActionState, JobsState, JobAsk } from "./contracts.gen";
+import type { MonitoringState, MonitoringPolicy, TunnelInfo, TunnelRequest, AppDiscovery, ExtensionCatalogue, PluginsState, PluginActivityLog, TrustLevel, Capability, PackServerState, PackMapState, PackAppsState, InstallRequest, InstallReport, UpdatePreview, PluginViewsState, ViewActionState, JobsState, JobAsk, SettingReading, SettingValue } from "./contracts.gen";
 import { CONTRACT_VERSION, type AddRelationship, type AddServer, type MapState, type UpdateServer, type WorkspaceStatus, type OperationTicket, type SshVerification, type FileSession, type FileAction, type FileResult, type FileChange, type FileMutationPreview, type FileMutationReceipt, type LocalSelection, type TransferView, type ElevationPreview, type ElevationReceipt, type ProtectedPlacementRequest, type ProtectedPlacementStage, type ProtectedPlacementReceipt, type HealthProbeConfig, type HealthSnapshot, type InventoryRefreshResult, type TerminalPoll, type WorkloadInspection, type WorkloadAction, type WorkloadControlPreview, type WorkloadControlReceipt } from "./contracts.gen.ts";
 
 export type NativeTransport = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
@@ -33,6 +33,9 @@ export function createWorkspaceClient(transport: NativeTransport = pinAware(invo
     pickPluginSource: (folder: boolean) => transport<string | null>("plugin_pick_source", { folder }),
     enablePlugin: (pluginId: string, trust: TrustLevel) => request<PluginsState>("plugin_enable", { pluginId, trust }),
     disablePlugin: (pluginId: string) => request<PluginsState>("plugin_disable", { pluginId }),
+    settings: () => transport<SettingReading[]>("settings_state"),
+    setSetting: (key: string, value: SettingValue) => transport<SettingReading[]>("setting_set", { key, value }),
+    clearSetting: (key: string) => transport<SettingReading[]>("setting_clear", { key }),
     pluginActivity: (limit: number) => request<PluginActivityLog>("plugin_activity", { limit }),
     setAllPluginsOff: (off: boolean) => request<PluginsState>("plugins_set_all_off", { off }),
     revokeTrustedAutomation: (pluginId: string) => request<PluginsState>("plugin_revoke_trusted", { pluginId }),

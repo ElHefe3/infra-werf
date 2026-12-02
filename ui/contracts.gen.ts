@@ -603,3 +603,14 @@ export type JobEntry = { plugin_id: string, plugin_name: string, contribution_id
  * Declared actions the owner granted a sudo exception for here.
  */
 elevation_exceptions: Array<string>, };
+export type SettingValue = boolean | number | string;
+export type SettingLayer = "default" | "workspace" | "person";
+export type SettingReading = { key: string, value: SettingValue,
+/**
+ * Where the value came from.
+ */
+layer: SettingLayer,
+/**
+ * The workspace locked this setting, so a personal value is ignored.
+ */
+locked: boolean, };
