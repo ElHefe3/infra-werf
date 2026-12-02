@@ -542,3 +542,11 @@ img.app-icon { padding: 4px; background: rgba(255, 255, 255, .85); }
 :root[data-theme="dark"] .sync-ok { background: #1c2a22; color: #a8c9b0; border-color: #2a3731; }
 :root[data-theme="dark"] .sync-wait { background: #2a2512; color: #e3c87a; border-color: #4a4120; }
 :root[data-theme="dark"] .sync-warn { background: #301a19; color: #f0a39d; border-color: #5a2c29; }
+.layered-settings { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 14px; }
+.layered-settings li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; }
+.layered-settings label { display: contents; font-weight: 600; }
+.layered-settings input[type="number"] { width: 96px; justify-self: end; text-align: right; }
+.layered-settings input[type="checkbox"] { justify-self: end; width: 18px; height: 18px; }
+.layered-settings .muted { grid-column: 1 / -1; font-weight: 400; }
+.layered-settings button { grid-column: 1 / -1; justify-self: start; }
+[data-sync] { font-weight: 600; margin: 10px 0 0; }
