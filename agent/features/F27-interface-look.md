@@ -43,7 +43,7 @@ Plugin-controlled theming; changing remote-application windows.
 
 ### Evidence and closure
 
-Not yet accepted. Close with owner acceptance on the installed build against a real server, recorded in `agent/evidence/`.
+Accepted 2026-12-03 on the installed 0.1.13 build against `lab-server-4`: [T065-acceptance](../evidence/T065-acceptance.md). Finding: Lock now is covered by an open workspace dialog.
 
 ### Stop conditions
 
@@ -243,7 +243,7 @@ Stop if icons or the cache would need data beyond the discovery result.
 
 ## T065 — Owner PIN for sensitive details and protected views
 
-<!-- atlas-ticket: {"id":"T065","feature":"F27","status":"in_progress","depends_on":["T026"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T065","feature":"F27","status":"done","depends_on":["T026"],"evidence":"../evidence/T065-acceptance.md"} -->
 
 ### Outcome and included work
 
@@ -261,11 +261,11 @@ Windows Hello; encrypting data at rest; hiding server names or the map.
 
 ### Acceptance criteria
 
-- [ ] With a PIN set and locked, the protected commands refuse until the PIN is entered, then work for 5 minutes.
-- [ ] Fingerprints and app details are masked until unlocked and hide again when the unlock ends.
-- [ ] Only a salted hash is stored; wrong PINs are rate limited, also across a restart; removing `pin.json` removes the PIN.
-- [ ] "Lock now" closes open Files, Terminal, workload-details sessions and application windows.
-- [ ] Without a PIN, nothing changes.
+- [x] With a PIN set and locked, the protected commands refuse until the PIN is entered, then work for 5 minutes.
+- [x] Fingerprints and app details are masked until unlocked and hide again when the unlock ends.
+- [x] Only a salted hash is stored; wrong PINs are rate limited, also across a restart; removing `pin.json` removes the PIN.
+- [x] "Lock now" closes open Files, Terminal, workload-details sessions and application windows.
+- [x] Without a PIN, nothing changes.
 
 ### Verification
 
