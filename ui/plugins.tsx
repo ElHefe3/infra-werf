@@ -7,6 +7,7 @@ import { createWorkspaceClient } from "./workspace-client";
 import { errorMessage } from "./map-model";
 import { InstallForm, InstallRecord, UpdatePanel } from "./plugin-install";
 import { JobConsent, JobSettings } from "./plugin-jobs";
+import { loosenedNote } from "./safety-model";
 
 // Plugin permissions (S12/F20/T041). The Rust core finds plugins, stores what
 // the owner allowed and enforces it; these screens only show and edit that.
@@ -112,6 +113,8 @@ function Contribution({ entry, plugin }: { entry: PluginView["contributions"][nu
 function PluginPage({ plugin, servers, busy, run, back, leave, allOff, activity }: { leave: () => void; plugin: PluginView; servers: MapServer[]; busy: boolean; run: (action: () => Promise<PluginsState>, done: string) => Promise<void>; back: () => void; allOff: boolean; activity: PluginActivity[] }) {
   const [choice, setChoice] = useState<TrustLevel | null>(null);
   const [updating, setUpdating] = useState(false);
+  const [loosened, setLoosened] = useState(0);
+  useEffect(() => { client.policy().then(policy => setLoosened(policy.loosened_count), () => setLoosened(0)); }, [plugin.id, plugin.safety_level]);
   // A new review starts with nothing chosen.
   useEffect(() => setChoice(null), [plugin.id, plugin.status]);
   const grantable = plugin.capabilities.filter(entry => entry.kind !== "elevation");
@@ -156,6 +159,7 @@ function PluginPage({ plugin, servers, busy, run, back, leave, allOff, activity 
       <p><strong data-level={plugin.safety_level}>{plugin.safety_level === "owner" ? "Owner" : plugin.safety_level === "trusted" ? "Trusted" : "Sandboxed"}</strong>{plugin.safety_level === "sandboxed" ? ": the policy's own limits apply." : ": these values differ from the policy."}</p>
       {plugin.safety_effects.length > 0 && <ul aria-label="What this level changes">{plugin.safety_effects.map(line => <li key={line}>{line}</li>)}</ul>}
       {plugin.safety_level === "owner" && <p className="muted">Owner level is only for plugins you installed yourself. Keys, passwords and raw sessions are never available to a plugin at any level.</p>}
+      {loosened > 0 && <p className="loosened-note" data-loosened={loosened}>{loosenedNote(loosened)} They apply to this plugin; see Settings → Safety.</p>}
       <p className="muted">A level is changed from the Safety page, with your PIN. A plugin cannot change its own.</p></section>
 
     <details className="plugin-more"><summary>What it adds <span className="count">{plugin.contributions.length}</span></summary>

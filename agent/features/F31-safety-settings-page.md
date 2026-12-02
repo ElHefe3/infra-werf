@@ -36,11 +36,11 @@ A profile is a named set of values over the policy. Any single value may differ 
 
 ### Acceptance criteria
 
-- [ ] A fresh install is on strict and every existing check passes.
-- [ ] Switching to balanced or open changes exactly the values each profile lists, and the page shows them.
-- [ ] Changing policy needs the PIN; with no PIN set, a change asks the owner to set one first.
-- [ ] Every loosened setting shows where it applies and is in the activity log.
-- [ ] The hostile-view suite passes under strict and under open.
+- [x] A fresh install is on strict and every existing check passes.
+- [x] Switching to balanced or open changes exactly the values each profile lists, and the page shows them.
+- [x] Changing policy needs the PIN; with no PIN set, a change asks the owner to set one first.
+- [x] Every loosened setting shows where it applies and is in the activity log.
+- [x] The hostile-view suite passes under strict and under open.
 
 ### Verification
 
@@ -48,7 +48,14 @@ Rust tests; UI model tests; the hostile-view suite in both profiles; a native jo
 
 ### Evidence and closure
 
-Code ahead of the gate, 2026-12-02 (status stays todo until T071 and T065 are done): `crates/atlas-core/src/profiles.rs` defines the three profiles and `Policy::loosened()`, which names every setting that differs from strict, with `tests/profiles.rs` (5 tests). The balanced and open values are proposals for the owner to accept. Not done: the Settings → Safety page, the PIN gate on changes, marks on the plugin or screen a loosened rule affects, the activity-log entry for each change, and the native journey.
+Built 2026-12-02 (status stays todo until T065 is accepted; evidence is written then):
+- `crates/atlas-core/src/profiles.rs` (three profiles, `Policy::loosened()`, 5 tests) and `policy_store.rs` (table `policy_state` in the workspace database, `policy_state()`, `policy_set_profile`, `policy_set_value`, strict on a missing or unreadable record, an activity-log entry for each change), with `tests/policy_store.rs` (5 tests).
+- `src-tauri/src/workspace/policy.rs` and the commands `policy_state`, `policy_set_profile`, `policy_set_value` and `plugin_set_level`: main window only; a change needs a PIN that is set and entered, and with no PIN set it is refused with `denied`. The stored policy is put in force when a workspace opens.
+- Settings → Safety page (`ui/safety.tsx`, `ui/safety-model.ts`, 5 tests): profile first, then plugin safety levels, then every setting with default, current value, what it protects and a mark, then the raw policy. The plugin page says how many safety settings are loosened.
+- Native suite `scripts/verify_native_safety.mjs` (fresh install strict; refusal with no PIN and while locked; Balanced applies exactly its list and is logged; a hand-changed value is marked and logged; a plugin level raised and lowered and logged; the loosened note on the plugin page; strict restores everything) and the hostile-view suite passing under strict, under open (`ATLAS_TEST_PROFILE`) and without a profile.
+- The balanced and open values are still proposals for the owner to accept.
+All 20 native suites passed on the release build of this work on 2026-12-02, though not in one unbroken run: file-changes, pack-map, plugin-views and plugin-backups each failed once on timing (a candidate re-discovered from the SSH config; a slow fixture command; a window closing past 5 seconds; two scheduled runs overlapping) and passed on rerun, and the first and last were fixed in the test scripts.
+Not done: owner acceptance of the profile values, and T065 (the PIN this page depends on) is not accepted.
 
 ### Stop conditions
 

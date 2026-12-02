@@ -630,3 +630,37 @@ export type SyncStatus = { state: WorkspaceSync, server: string | null,
  * Changes still waiting for an answer.
  */
 queued: number, changes: Array<ChangeView>, };
+export type PolicyEntry = {
+/**
+ * Named as in the policy document, e.g. `schedule.min_minutes`.
+ */
+setting: string,
+/**
+ * Which part of the system it limits, in words.
+ */
+group: string,
+/**
+ * What the rule protects.
+ */
+protects: string, default: string, profile_value: string, current: string,
+/**
+ * Differs from the strict default.
+ */
+loosened: boolean,
+/**
+ * Differs from the profile the owner picked.
+ */
+changed_from_profile: boolean, };
+export type PolicyState = { contract_version: number,
+/**
+ * The profile the owner picked.
+ */
+profile: string,
+/**
+ * The profile the current values equal exactly, if any.
+ */
+matches_profile: string | null, entries: Array<PolicyEntry>, loosened_count: number,
+/**
+ * The whole policy document, for the raw view.
+ */
+raw: string, };

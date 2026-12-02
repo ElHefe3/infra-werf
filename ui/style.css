@@ -550,3 +550,19 @@ img.app-icon { padding: 4px; background: rgba(255, 255, 255, .85); }
 .layered-settings .muted { grid-column: 1 / -1; font-weight: 400; }
 .layered-settings button { grid-column: 1 / -1; justify-self: start; }
 [data-sync] { font-weight: 600; margin: 10px 0 0; }
+
+/* Settings → Safety (T072) */
+.safety-settings .profile-choice { display: grid; gap: 8px; margin: 12px 0; padding: 12px; border: 1px solid var(--line, #3a3f4b); border-radius: 8px; }
+.safety-settings .profile-choice label { display: flex; gap: 10px; align-items: flex-start; }
+.safety-settings .profile-choice small, .safety-settings .level-list small { display: block; opacity: .75; }
+.safety-settings .level-list { list-style: none; padding: 0; display: grid; gap: 8px; }
+.safety-settings .level-list li { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.safety-settings .safety-group { margin: 14px 0; }
+.safety-settings table { width: 100%; border-collapse: collapse; }
+.safety-settings th, .safety-settings td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line, #3a3f4b); vertical-align: middle; }
+.safety-settings td input { width: 12em; margin-right: 6px; }
+.safety-settings tr[data-loosened] code { color: var(--warn, #d9a441); }
+.safety-mark, .loosened-note { color: var(--warn, #d9a441); font-size: .85em; }
+.safety-settings pre { overflow: auto; max-height: 24em; }
+.safety-settings .profile-choice label { display: grid; grid-template-columns: 20px minmax(0, 1fr); justify-content: start; gap: 10px; }
+.safety-settings .profile-choice input { margin: 3px 0 0; width: auto; }

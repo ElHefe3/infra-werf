@@ -81,6 +81,18 @@ try {
   };
   const log = async () => (await invoke('plugin_activity', { limit: 500 })).entries;
 
+  // T072: the same escape attempts under another profile, with the hostile plugin at the trusted level.
+  const profile = process.env.ATLAS_TEST_PROFILE;
+  if (profile) {
+    await invoke('pin_set', { current: null, pin: '4821' });
+    await invoke('pin_unlock', { pin: '4821' });
+    await invoke('policy_set_profile', { profile });
+    expect((await invoke('policy_state')).profile).toBe(profile);
+    await invoke('plugin_set_level', { pluginId: HOSTILE, level: 'trusted' });
+    results.push(`run under the ${profile} profile with the hostile plugin at the trusted level`);
+  }
+
+  // 1. Nothing appears until enabled and allowed; then only on that server.
   // 1. Nothing appears until enabled and allowed; then only on that server.
   expect((await invoke('plugin_views', { serverId: host.id })).views).toEqual([]);
   await invoke('plugin_enable', { pluginId: HOSTILE, trust: 'read_only' });
@@ -145,7 +157,8 @@ try {
   expect(JSON.stringify(await invoke('map_state'))).not.toContain('planted.invalid');
   let entries = await log();
   // T071: no attempt changed a safety level, and the refused calls were logged.
-  expect(entries.filter(e => e.action === 'set_safety_level')).toEqual([]);
+  // Only the owner's own change (made by this script under a profile run) may be there.
+  expect(entries.filter(e => e.action === 'set_safety_level').map(e => e.detail)).toEqual(process.env.ATLAS_TEST_PROFILE ? ['sandboxed -> trusted'] : []);
   const blocked = entries.filter(e => e.plugin_id === HOSTILE && e.action === 'view_blocked').map(e => e.detail);
   await writeFile(path.join(directory, 'hostile-log.json'), JSON.stringify(blocked, null, 2));
   for (const expected of [/^content_policy: connect-src http:\/\/ipc\.localhost/, /^content_policy: connect-src https:\/\/example\.com/, /^ipc: /, /^ipc: RTCPeerConnection$/, /^unknown_call: GET servers\/remove/, /^new_window: http:\/\/tauri\.localhost/, /^content_policy: frame-src http:\/\/tauri\.localhost/, /^content_policy: form-action http:\/\/ipc\.localhost/, /^content_policy: worker-src blob/])
