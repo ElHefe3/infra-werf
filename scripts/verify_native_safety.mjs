@@ -129,6 +129,13 @@ try {
   await expect(pluginPage.locator('.loosened-note')).toContainText('safety settings are loosened');
   results.push('the plugin page says how many safety settings are loosened');
 
+  // The activity page names each change in words, not by its internal action.
+  await pages.getByRole('button', { name: 'Plugin activity', exact: true }).click();
+  const activity = page.getByRole('region', { name: 'Plugin activity', exact: true }).getByRole('table', { name: 'Plugin activity log' });
+  for (const text of ['Safety profile changed by you', 'strict -> balanced', 'Safety setting changed by you', 'schedule.min_minutes: 2 -> 3', 'Safety level changed by you', 'sandboxed -> trusted']) await expect(activity).toContainText(text);
+  await expect(activity).not.toContainText('Asked to use set_');
+  results.push('the Plugin activity page shows each profile, setting and level change in words with what changed');
+
   // 8. Back to strict restores today's values, and a locked app refuses again.
   await pages.getByRole('button', { name: 'Safety', exact: true }).click();
   await safety.getByRole('radio', { name: /^Strict/ }).click();
