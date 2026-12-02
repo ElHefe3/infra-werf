@@ -113,6 +113,29 @@ fn decode(def: &SettingDef, text: &str) -> Option<SettingValue> {
     (value.kind() == def.kind).then_some(value)
 }
 
+fn write_workspace(
+    db: &rusqlite::Connection,
+    actor: &str,
+    key: &str,
+    value: &SettingValue,
+    locked: bool,
+) -> Result<(), AtlasError> {
+    db.execute(
+        "INSERT INTO setting_workspace(key,value,locked,actor,changed_at) VALUES(?,?,?,?,?)
+         ON CONFLICT(key) DO UPDATE SET value=excluded.value,locked=excluded.locked,
+           actor=excluded.actor,changed_at=excluded.changed_at",
+        params![
+            key,
+            encode(value),
+            locked as i64,
+            actor,
+            Utc::now().to_rfc3339()
+        ],
+    )
+    .map_err(sql_error)?;
+    Ok(())
+}
+
 fn check(def: &SettingDef, value: &SettingValue) -> Result<(), AtlasError> {
     if value.kind() == def.kind {
         Ok(())
@@ -228,8 +251,9 @@ impl Store {
         Ok(())
     }
 
-    /// Sets the workspace value, naming who changed it. Locking is refused
-    /// for a setting whose definition does not allow it.
+    /// Sets the workspace value, naming who changed it, and queues the change
+    /// for sharing (T074). Locking is refused for a setting whose definition
+    /// does not allow it.
     pub fn set_workspace_setting(
         &mut self,
         defs: &[SettingDef],
@@ -246,21 +270,24 @@ impl Store {
         if actor.trim().is_empty() {
             return Err(AtlasError::new(ErrorCode::InvalidInput));
         }
-        self.db
-            .execute(
-                "INSERT INTO setting_workspace(key,value,locked,actor,changed_at) VALUES(?,?,?,?,?)
-                 ON CONFLICT(key) DO UPDATE SET value=excluded.value,locked=excluded.locked,
-                   actor=excluded.actor,changed_at=excluded.changed_at",
-                params![
-                    key,
-                    encode(value),
-                    locked as i64,
-                    actor,
-                    Utc::now().to_rfc3339()
-                ],
-            )
-            .map_err(sql_error)?;
-        Ok(())
+        let tx = self.db.transaction().map_err(sql_error)?;
+        write_workspace(&tx, actor, key, value, locked)?;
+        Store::enqueue_change(&tx, key, Some(value), locked, actor)?;
+        tx.commit().map_err(sql_error)
+    }
+
+    /// Stores a workspace value without queuing it: used when the server's
+    /// own value replaces the local one.
+    pub(crate) fn store_workspace_setting(
+        &mut self,
+        defs: &[SettingDef],
+        actor: &str,
+        key: &str,
+        value: &SettingValue,
+        locked: bool,
+    ) -> Result<(), AtlasError> {
+        check(def(defs, key)?, value)?;
+        write_workspace(&self.db, actor, key, value, locked)
     }
 
     pub fn clear_workspace_setting(
@@ -269,10 +296,14 @@ impl Store {
         key: &str,
     ) -> Result<(), AtlasError> {
         def(defs, key)?;
-        self.db
+        let tx = self.db.transaction().map_err(sql_error)?;
+        let removed = tx
             .execute("DELETE FROM setting_workspace WHERE key=?", [key])
             .map_err(sql_error)?;
-        Ok(())
+        if removed > 0 {
+            Store::enqueue_change(&tx, key, None, false, "owner")?;
+        }
+        tx.commit().map_err(sql_error)
     }
 
     /// Who last changed a workspace setting, if it has a value.
