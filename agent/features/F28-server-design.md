@@ -16,7 +16,7 @@ Context: [D070](../discovery/D070-owner-adopts-pillars.md) chose a headless serv
 
 ## T068 — Write the server threat model
 
-<!-- atlas-ticket: {"id":"T068","feature":"F28","status":"ready","depends_on":[],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T068","feature":"F28","status":"in_progress","depends_on":[],"evidence":null} -->
 
 **Pillars:** P7, P4, P2
 
@@ -45,9 +45,9 @@ Write the decisions as a discovery note linked from the document.
 
 ### Acceptance criteria
 
-- [ ] The threat model covers the assets, never-on-server list, actors, breach cases, audit and availability above.
-- [ ] Each risk names its mitigation or states it is accepted, with the reason.
-- [ ] A discovery note records the resulting decisions and is linked from the model.
+- [x] The threat model covers the assets, never-on-server list, actors, breach cases, audit and availability above.
+- [x] Each risk names its mitigation or states it is accepted, with the reason.
+- [x] A discovery note records the resulting decisions and is linked from the model.
 - [ ] The owner has read and accepted it, or listed the changes they want.
 
 ### Verification
@@ -56,7 +56,7 @@ Tracker and link check; review against the pillars; owner reading.
 
 ### Evidence and closure
 
-None yet.
+Draft written 2026-12-02: [SERVER-THREAT-MODEL.md](../SERVER-THREAT-MODEL.md) and [D071](../discovery/D071-server-design-decisions.md). The last criterion is open until the owner accepts or changes each proposed decision.
 
 ### Stop conditions
 

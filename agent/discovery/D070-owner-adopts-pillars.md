@@ -26,7 +26,7 @@ While discussing where InfraWerf could go next, the owner asked for the product 
 
 The owner answered the three open multi-user questions, and chose to leave trust levels for later:
 
-- **Shared configuration lives on a headless server.** The core runs as a service with one shared database, and the desktop app is one client of it. This is the direction, not a built feature. It also gives jobs a place to run with the app closed, which [F24](../features/F24-plugin-logic-automation.md) leaves open.
+- **Shared configuration lives on a headless server.** The core runs as a service with one shared database, and the desktop app is one client of it. This is the direction, not a built feature. Running jobs on the server with the app closed was considered and is **not** supported by the server design; see [D071](D071-server-design-decisions.md).
 - **Identities: local accounts and OIDC both.** The first version supports accounts held in the workspace and sign-in through an identity provider. A single-owner install still needs neither (P7).
 - **Shared by default, with a person overriding only where permitted:** policy and permissions (changed only by the owner), the map layout and server list, theme, look and density, and plugins with their settings. In practice a plugin is installed for everyone and enabled per person, and a person's theme is their own unless the workspace sets a house style.
 - **Plugin trust levels and policy profiles were left for later** at that point; they are settled below.
