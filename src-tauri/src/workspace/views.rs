@@ -618,7 +618,10 @@ impl Workspace {
             return Err(AtlasError::new(ErrorCode::Denied));
         }
         let files: atlas_core::plugin_view::ViewFiles = files.into_iter().collect();
-        let view_server = ViewServer::start(files, &source.entry, link.clone())
+        let level = self
+            .with_store(|store| store.plugin_level(&source.tab.plugin_id))
+            .unwrap_or(atlas_core::safety_level::SafetyLevel::Sandboxed);
+        let view_server = ViewServer::start_at(files, &source.entry, link.clone(), level)
             .map_err(|_| AtlasError::new(ErrorCode::IoFailure))?;
         let url: tauri::Url = view_server
             .url()

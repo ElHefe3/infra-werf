@@ -380,3 +380,22 @@ fn the_install_page_documents_every_code_and_limit() {
         assert!(page.contains(&limit), "{limit}");
     }
 }
+
+#[test]
+fn an_installed_plugin_may_be_set_to_the_owner_level_and_removal_forgets_it() {
+    use atlas_core::safety_level::SafetyLevel;
+    let mut f = fixture();
+    let report = f.install(&archive("good.zip"));
+    assert!(report.problem.is_none(), "{:?}", report.problem);
+    let plugins = f.plugins.clone();
+    f.store
+        .plugin_enable(&plugins, PACK, TrustLevel::ConfirmChanges)
+        .unwrap();
+    f.store
+        .plugin_set_level_gated(&plugins, PACK, SafetyLevel::Owner)
+        .unwrap();
+    assert_eq!(f.store.plugin_level(PACK).unwrap(), SafetyLevel::Owner);
+    let folder = f.view().unwrap().folder;
+    f.store.plugin_remove(&plugins, &folder).unwrap();
+    assert_eq!(f.store.plugin_level(PACK).unwrap(), SafetyLevel::Sandboxed);
+}
