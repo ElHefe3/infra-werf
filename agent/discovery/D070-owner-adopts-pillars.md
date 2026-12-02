@@ -59,4 +59,4 @@ No decision is open. What remains is work, in this order:
 
 ## Follow-up
 
-No scope or ticket was created. A first scope would most likely cover (1) moving the existing safety rules behind a policy object that behaves exactly as today, (2) moving built-in tabs onto the registries, and (3) a layered settings store. Each needs the owner's activation.
+The decisions became [S15](../scopes/S15-server-design.md) (active: the server threat model and certificate plan, T068–T069) and [S16](../scopes/S16-safety-policy-and-layered-settings.md) (deferred: the policy object, trust levels, profiles and layered settings, T070–T074). Each ticket cites pillars. S16 needs the owner's activation, and every rule in [SCOPE.md](../SCOPE.md) that could become a setting needs the owner's own decision first (T070).

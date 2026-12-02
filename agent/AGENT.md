@@ -14,7 +14,7 @@
 - **Core target:** Windows desktop 100% by the owner’s explicit 2026-10-26 decision. Mobile/coordinator is future S09; agents/rsync stay deferred. Run all remaining desktop batches sequentially without asking between batches; retain proportional proof/review and actual permission boundaries.
 - **Budget target:** two five-hour usage windows; a prioritisation target, not a quota or elapsed-time guarantee.
 - **Baseline:** A01 Python/SQLite/browser work is historical, with evidence in [IMPLEMENTATION.md](../IMPLEMENTATION.md). It does not complete new Rust/React/native tickets.
-- **Tracker:** 67 tickets / 27 features / 14 scopes: 54 core and 13 deferred tickets. Done=42, in progress=11, todo=1, deferred=13. Feature-packet ticket metadata is the sole status authority. S10/F16/T034 is the authorised dynamic desktop extension; mobile and server-agent deployment remain deferred.
+- **Tracker:** 74 tickets / 30 features / 16 scopes: 56 core and 18 deferred tickets. Done=42, in progress=11, ready=1, todo=2, deferred=18. Feature-packet ticket metadata is the sole status authority. S10/F16/T034 is the authorised dynamic desktop extension; mobile and server-agent deployment remain deferred.
 
 ## Read protocol
 
@@ -40,6 +40,8 @@
 | 12 | [S12 Extensibility](scopes/S12-extensibility.md) | [F18 extension points](features/F18-extension-points.md), [F19 plugin API](features/F19-plugin-api-manifest.md), [F20 permissions](features/F20-plugin-permissions.md), [F21 packs](features/F21-declarative-packs.md), [F22 install](features/F22-plugin-install-integrity.md), [F23 views](features/F23-plugin-views.md), [F24 logic/automation](features/F24-plugin-logic-automation.md), [F25 open source](features/F25-open-source-readiness.md) | T037–T052 | Owner-activated 2026-11-12 (D053); on branch `feature/s12-extensibility` until the feature set is done |
 | 13 | [S13 Plugin API, next version](scopes/S13-plugin-api-next.md) | [F26 API gaps](features/F26-plugin-api-gaps.md) | T054–T058 | Deferred; gaps found by the reference plugin (T051); separate owner activation after S12 |
 | 14 | [S14 Interface look](scopes/S14-interface-look.md) | [F27 look and layout](features/F27-interface-look.md) | T059–T067 | Owner-requested 2026-11-18 (D065); glass/classic, light/dark, canvas-first layout, map lines, app tiles, owner PIN, Settings pages, view job results |
+| 15 | [S15 Shared server design](scopes/S15-server-design.md) | [F28 server design](features/F28-server-design.md) | T068–T069 | Owner-decided 2026-12-02 (D070); threat model and certificate plan only, no server code |
+| 16 | [S16 Safety policy and layered settings](scopes/S16-safety-policy-and-layered-settings.md) | [F29 safety policy](features/F29-safety-policy.md), [F30 layered settings](features/F30-layered-settings.md) | T070–T074 | Deferred; separate owner activation; policy with trust levels and profiles, then layered settings |
 
 [S09 Future mobile](scopes/S09-future-mobile.md) retains T009–T011, Android adapters, pairing and phone acceptance for separate activation after desktop completion.
 

@@ -1,0 +1,93 @@
+# F30 — Layered settings
+
+<!-- atlas-feature: {"id":"F30","scope":"S16","depends_on":["F12","F28"],"deferred":true} -->
+
+## Work packet
+
+**Outcome:** A setting resolves through three layers (built-in default, workspace, person), and a change to a shared setting that no server has accepted yet is shown honestly.
+
+**User journey:** Change the theme → it is stored for you → a workspace sets a house style → your own choice still wins where the workspace allows it → change a shared setting while offline → see it marked "not yet shared" on the setting and on the map until a server accepts it.
+
+**Scope:** [S16](../scopes/S16-safety-policy-and-layered-settings.md). **Feature prerequisites:** [F12](F12-release-acceptance.md), [F28](F28-server-design.md).
+
+Read [SCOPE.md](../SCOPE.md) for access boundaries; use [AGENT.md](../AGENT.md) for execution/proof rules. Ticket dependencies, not numeric ordering, control implementation.
+
+Context: [D070](../discovery/D070-owner-adopts-pillars.md) settled the layers, that the server wins on shared settings, and that the local workspace stays usable without a server. No server exists yet, so this feature builds the local layers and the contract a server would use. Deferred until the owner activates it.
+
+## T073 — The layered settings store
+
+<!-- atlas-ticket: {"id":"T073","feature":"F30","status":"deferred","depends_on":["T026"],"evidence":null} -->
+
+**Pillars:** P6, P2, P7
+
+### Outcome and included work
+
+One settings store in `atlas-core` that resolves each setting from the built-in default, the workspace layer and the person layer, with a per-setting rule for whether the person may override the workspace value.
+
+### Exclusions
+
+A server; accounts; moving existing preferences (look, theme) unless the owner asks, and never silently.
+
+### Implementation and contracts
+
+Each setting declares its type, its default, its layer, and whether a workspace may lock it. Resolution order is person, then workspace, then default, except where the workspace has locked the setting. The workspace and person layers are stored beside the workspace database and included in its backups. A reading returns the value and the layer it came from, so the interface can show where a value comes from. On a single-owner install the owner is the only person and nothing asks for more.
+
+**Ticket dependencies:** [T026](F12-release-acceptance.md).
+
+### Acceptance criteria
+
+- [ ] Resolution follows the order above and respects a workspace lock.
+- [ ] Every reading reports its source layer.
+- [ ] A single-owner install behaves as before with no extra prompts.
+- [ ] Settings are stored with the workspace and survive a backup and restore.
+
+### Verification
+
+Rust tests for resolution and locking; a restore test; UI model test for the source label.
+
+### Evidence and closure
+
+None yet.
+
+### Stop conditions
+
+Stop if existing preferences cannot move without losing the owner's current choices.
+
+## T074 — Shared-setting sync contract and the "not yet shared" state
+
+<!-- atlas-ticket: {"id":"T074","feature":"F30","status":"deferred","depends_on":["T073","T069"],"evidence":null} -->
+
+**Pillars:** P1, P4, P6, P7
+
+### Outcome and included work
+
+A written sync contract between the desktop app and a future server, a local queue for changes to shared settings, and the "not yet shared" and "offline" states in the interface, tested against a stand-in server.
+
+### Exclusions
+
+The real server; the certificate authority; OIDC.
+
+### Implementation and contracts
+
+The contract describes changes, acknowledgements, rejections and the server's current value, and names the actor on every change. The queue keeps a change until a server accepts it, shows it as "not yet shared", and drops or replaces it when the server's value wins (server wins on shared settings). The map shows an offline or out-of-sync state for the workspace in the same way as for a machine (P1). The local workspace stays fully usable when no server is reachable.
+
+**Ticket dependencies:** [T073](#t073--the-layered-settings-store), [T069](F28-server-design.md).
+
+### Acceptance criteria
+
+- [ ] With no server, the app works and shared changes show "not yet shared".
+- [ ] Against the stand-in server, accepted, rejected and conflicting changes each end in a visible state.
+- [ ] The map shows when the workspace is offline or out of sync.
+- [ ] Every change carries the actor who made it.
+
+### Verification
+
+Rust tests with the stand-in server; UI model tests; a native journey with the server stopped and started.
+
+### Evidence and closure
+
+None yet.
+
+### Stop conditions
+
+Stop if the contract needs a key or secret to be sent to the server.
