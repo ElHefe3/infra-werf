@@ -691,6 +691,22 @@ fn all_off(db: &Connection) -> Result<bool, AtlasError> {
 
 /// Appends one entry and keeps the log within the history retention bound.
 /// Callers pass identifiers and fixed words only.
+/// One owner action on the safety policy, in the plugin activity log.
+pub(crate) fn record_policy_action(
+    db: &Connection,
+    action: &str,
+    detail: &str,
+) -> Result<(), AtlasError> {
+    record(
+        db,
+        ("infrawerf.policy", "Safety policy"),
+        None,
+        action,
+        ActivityOutcome::Done,
+        detail,
+    )
+}
+
 fn record(
     db: &Connection,
     plugin: (&str, &str),
@@ -2128,9 +2144,9 @@ impl Store {
 
     /// Changes a plugin's safety level and records the previous one.
     ///
-    /// **Not reachable by the owner or a plugin yet**: the PIN gate arrives
-    /// with the Safety page (T072). Only tests and that page call this. The
-    /// owner level needs a plugin the owner installed through InfraWerf.
+    /// Callable only from the owner's PIN-gated desktop command (T072) and
+    /// tests; no plugin path reaches it. The owner level needs a plugin the
+    /// owner installed through InfraWerf.
     #[doc(hidden)]
     pub fn plugin_set_level_gated(
         &mut self,

@@ -16,6 +16,7 @@ pub mod plugin_jobs;
 pub mod plugin_sandbox;
 pub mod plugin_view;
 pub mod policy;
+pub mod policy_store;
 pub mod profiles;
 pub mod safety_level;
 pub mod settings;

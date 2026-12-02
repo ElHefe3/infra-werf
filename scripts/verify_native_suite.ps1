@@ -24,7 +24,8 @@ $steps = @(
     @{ Name='plugin-update'; File='scripts/verify_native_plugin_update.mjs'; Arguments=@() },
     @{ Name='plugin-views'; File='scripts/verify_native_plugin_views.mjs'; Arguments=@() },
     @{ Name='plugin-jobs'; File='scripts/verify_native_plugin_jobs.mjs'; Arguments=@() },
-    @{ Name='plugin-backups'; File='scripts/verify_native_plugin_backups.mjs'; Arguments=@() }
+    @{ Name='plugin-backups'; File='scripts/verify_native_plugin_backups.mjs'; Arguments=@() },
+    @{ Name='safety'; File='scripts/verify_native_safety.mjs'; Arguments=@() }
 )
 if ($steps.Name -notcontains $StartAt) { throw 'Unknown starting suite.' }
 $started = $false

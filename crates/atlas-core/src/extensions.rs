@@ -562,6 +562,13 @@ pub fn builtin_with(disabled: &[String]) -> ExtensionRegistry {
             &[ReadSavedState],
         ),
         (
+            "builtin.app-settings.safety",
+            AppSettingsSection,
+            "Safety",
+            38,
+            &[ReadSavedState],
+        ),
+        (
             "builtin.app-settings.plugins",
             AppSettingsSection,
             "Plugins",
@@ -822,6 +829,7 @@ mod tests {
                 "Preferences",
                 "Menu layout",
                 "PIN",
+                "Safety",
                 "Plugins",
                 "Plugin activity"
             ]

@@ -8,6 +8,7 @@ mod jobs;
 mod monitoring;
 mod packs;
 mod pin;
+mod policy;
 mod tunnels;
 mod views;
 use atlas_core::{
@@ -61,7 +62,15 @@ impl Paths {
         }
     }
 
+    /// Opens the store and puts the owner's stored safety policy in force
+    /// (strict when none is stored, T072).
     fn open(&self) -> Result<Store, AtlasError> {
+        let store = self.open_store()?;
+        store.policy_activate();
+        Ok(store)
+    }
+
+    fn open_store(&self) -> Result<Store, AtlasError> {
         if self.database.exists() {
             return Store::open(&self.database);
         }
