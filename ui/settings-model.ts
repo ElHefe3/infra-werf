@@ -41,3 +41,14 @@ export function syncLabel(status: Pick<SyncStatus, "state" | "queued" | "server"
   };
   return words[status.state];
 }
+
+/** The mark the map's top bar shows for the workspace, or nothing when there is nothing to say. */
+export function syncBadge(status: Pick<SyncStatus, "state" | "queued">): { text: string; tone: "ok" | "wait" | "warn" } | null {
+  switch (status.state) {
+    case "local_only": return null;
+    case "shared": return { text: "Shared", tone: "ok" };
+    case "not_yet_shared": return { text: `Not yet shared (${status.queued})`, tone: "wait" };
+    case "offline": return { text: `Server offline (${status.queued})`, tone: "warn" };
+    case "out_of_sync": return { text: "Out of sync", tone: "warn" };
+  }
+}

@@ -77,7 +77,7 @@ The contract describes changes, acknowledgements, rejections and the server's cu
 
 - [x] With no server, the app works and shared changes show "not yet shared".
 - [x] Against the stand-in server, accepted, rejected and conflicting changes each end in a visible state.
-- [ ] The map shows when the workspace is offline or out of sync.
+- [x] The map shows when the workspace is offline or out of sync.
 - [x] Every change carries the actor who made it.
 
 ### Verification
@@ -86,7 +86,7 @@ Rust tests with the stand-in server; UI model tests; a native journey with the s
 
 ### Evidence and closure
 
-Code built 2026-12-02 ahead of T073's closure (status stays todo until T073 is done): contract in [SYNC-CONTRACT.md](../SYNC-CONTRACT.md); `crates/atlas-core/src/sync.rs` (queue in the workspace database, five workspace states, `StandInServer`); `tests/sync.rs` (6 tests); command `sync_status`; a status line in Preferences. Not done: the map's offline and out-of-sync marker (P1), the base-revision field a real server needs (listed in the contract), the native journey with a server stopped and started, and owner review of the contract.
+Code built 2026-12-02 ahead of T073's closure (status stays todo until T073 is done): contract in [SYNC-CONTRACT.md](../SYNC-CONTRACT.md); `crates/atlas-core/src/sync.rs` (queue in the workspace database, five workspace states, `StandInServer`); `tests/sync.rs` (6 tests); command `sync_status`; a status line in Preferences. The map's top bar now shows a mark for every state except local only (`syncBadge` in `ui/settings-model.ts`, tested; drawn in `ui/main.tsx`, not yet seen in the running app). Not done: the base-revision field a real server needs (listed in the contract), the native journey with a server stopped and started, and owner review of the contract.
 
 ### Stop conditions
 

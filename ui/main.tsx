@@ -18,7 +18,8 @@ import { MenuSystem, useMenu } from "./menu";
 import type { View } from "./menu-model";
 import type { MonitoringState, PackMapState } from "./contracts.gen";
 import { edgeLook, kindKey, kindsBetween } from "./pack-map-model";
-import type { MapServer, MapState, Relationship, WorkspaceStatus } from "./contracts.gen";
+import type { MapServer, MapState, Relationship, SyncStatus, WorkspaceStatus } from "./contracts.gen";
+import { syncBadge } from "./settings-model";
 import { CARD, errorMessage, labelSize, matches, observedLabel, pathPoints, placeLabels, reachabilityLabel, routeEdges, workloads, type Point, type Port, type Side } from "./map-model";
 import "@xyflow/react/dist/style.css";
 import "./style.css";
@@ -178,6 +179,9 @@ function App() {
   const [packs, setPacks] = useState<PackMapState | null>(null);
   const [,setLiveClock]=useState(0);
   const [status, setStatus] = useState<WorkspaceStatus | null>(null);
+  const [sync, setSync] = useState<SyncStatus | null>(null);
+  // The sharing state follows every change to the workspace.
+  useEffect(() => { client.syncStatus().then(setSync, () => setSync(null)); }, [state]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   // A confirmation fades after a moment; errors stay until dismissed.
@@ -248,7 +252,7 @@ function App() {
   }
   return <ExtensionsContext.Provider value={extensions}><PackMapContext.Provider value={packs}><div className={`app-shell ${menu.layout.open ? "" : "menu-hidden"}`}>
     <MenuSystem groups={extensions?.menu ?? []} view={view} go={setView} menu={menu} quit={() => { if (isTauri()) void getCurrentWindow().close().catch(e => setError(errorMessage(e))); }} />
-    <div className="app-main"><header className="topbar"><div className="topbar-title"><strong className="wordmark">InfraWerf</strong><span>/</span> Homelab</div><dl className="topbar-stats" aria-label="Workspace summary"><div title={`${visibleState?.servers.length ?? 0} active on the map`}><dt>Servers</dt><dd>{state ? state.servers.length : "—"}</dd></div><div title="Saved services and containers"><dt>Workloads</dt><dd>{state ? countWorkloads.toLocaleString() : "—"}</dd></div><div title="Stale or not yet observed"><dt>Need observation</dt><dd>{state ? state.servers.filter(s => s.freshness !== "saved").length : "—"}</dd></div><div title={`Servers with a saved inventory · ${visibleState?.servers.filter(s=>["offline","unreachable"].includes(liveStatus(s).kind)).length ?? 0} offline or unreachable`}><dt>Inventories</dt><dd>{state ? state.servers.filter(s => s.inventory).length : "—"}</dd></div></dl><div className="topbar-end"><button className="primary add-server" disabled={!available} onClick={() => setModal({ kind: "add" })}><span>＋</span> Add server</button><button className="look-switch" onClick={toggleLook}>{look === "glass" ? "◑ Classic look" : "◐ Glass look"}</button><button className="look-switch" onClick={toggleTheme}>{theme === "dark" ? "☀ Light mode" : "☾ Dark mode"}</button><LockButton /><span className="local-badge" title="Saved inventory stays on this PC. Protected operations require an authenticated connection. Phone coordinator: unavailable."><i /> Local</span></div></header>
+    <div className="app-main"><header className="topbar"><div className="topbar-title"><strong className="wordmark">InfraWerf</strong><span>/</span> Homelab</div><dl className="topbar-stats" aria-label="Workspace summary"><div title={`${visibleState?.servers.length ?? 0} active on the map`}><dt>Servers</dt><dd>{state ? state.servers.length : "—"}</dd></div><div title="Saved services and containers"><dt>Workloads</dt><dd>{state ? countWorkloads.toLocaleString() : "—"}</dd></div><div title="Stale or not yet observed"><dt>Need observation</dt><dd>{state ? state.servers.filter(s => s.freshness !== "saved").length : "—"}</dd></div><div title={`Servers with a saved inventory · ${visibleState?.servers.filter(s=>["offline","unreachable"].includes(liveStatus(s).kind)).length ?? 0} offline or unreachable`}><dt>Inventories</dt><dd>{state ? state.servers.filter(s => s.inventory).length : "—"}</dd></div></dl><div className="topbar-end"><button className="primary add-server" disabled={!available} onClick={() => setModal({ kind: "add" })}><span>＋</span> Add server</button><button className="look-switch" onClick={toggleLook}>{look === "glass" ? "◑ Classic look" : "◐ Glass look"}</button><button className="look-switch" onClick={toggleTheme}>{theme === "dark" ? "☀ Light mode" : "☾ Dark mode"}</button><LockButton />{(badge => badge && <span className={`sync-badge sync-${badge.tone}`} role="status" title="Whether shared settings have reached the server">{badge.text}</span>)(sync && syncBadge(sync))}<span className="local-badge" title="Saved inventory stays on this PC. Protected operations require an authenticated connection. Phone coordinator: unavailable."><i /> Local</span></div></header>
       <main className="desktop-main">
         <div className={`feedback ${error || busy || notice ? "shown" : ""}`} aria-live="polite">{error ? <div role="alert" className="error-banner"><span>{error}</span><button disabled={busy || !isTauri()} onClick={() => void refresh()}>Retry load</button><button aria-label="Dismiss error" onClick={() => setError("")}>×</button></div> : <span className="save-message">{busy ? "Saving to this PC…" : notice}</span>}</div>
         {!inspector && view === "topology" && <button className="panel-toggle inspector-open" aria-label="Show inspector" title="Show inspector" aria-expanded="false" aria-controls="inspector" onClick={() => setInspector(true)}>◨</button>}

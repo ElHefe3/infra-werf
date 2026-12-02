@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { syncLabel, canChange, canReset, showValue, sourceLabel } from "./settings-model.ts";
+import { syncBadge, syncLabel, canChange, canReset, showValue, sourceLabel } from "./settings-model.ts";
 
 test("each layer has its own label and a lock is stated", () => {
   assert.equal(sourceLabel({ layer: "default", locked: false }), "Built-in default");
@@ -24,4 +24,12 @@ test("the sharing state is stated plainly with the waiting count", () => {
   assert.equal(syncLabel({ state: "offline", queued: 3, server: "lab" }), "Offline: lab cannot be reached; 3 changes waiting.");
   assert.match(syncLabel({ state: "out_of_sync", queued: 0, server: "lab" }), /^Out of sync/);
   assert.equal(syncLabel({ state: "shared", queued: 0, server: "lab" }), "Shared with lab.");
+});
+
+test("the map shows nothing for a local-only workspace and a mark for every other state", () => {
+  assert.equal(syncBadge({ state: "local_only", queued: 0 }), null);
+  assert.deepEqual(syncBadge({ state: "shared", queued: 0 }), { text: "Shared", tone: "ok" });
+  assert.deepEqual(syncBadge({ state: "not_yet_shared", queued: 2 }), { text: "Not yet shared (2)", tone: "wait" });
+  assert.deepEqual(syncBadge({ state: "offline", queued: 1 }), { text: "Server offline (1)", tone: "warn" });
+  assert.deepEqual(syncBadge({ state: "out_of_sync", queued: 0 }), { text: "Out of sync", tone: "warn" });
 });

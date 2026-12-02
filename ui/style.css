@@ -535,3 +535,10 @@ img.app-icon { padding: 4px; background: rgba(255, 255, 255, .85); }
 .plugin-install .install-kind input { width: auto; margin: 0; }
 .plugin-install > button.primary { justify-self: start; width: auto; padding-inline: 22px; }
 .plugin-install .install-checks summary { cursor: pointer; font-size: 12px; }
+.sync-badge { border: 1px solid var(--border, #dfe8da); padding: 5px 9px; border-radius: 5px; font-size: 11px; letter-spacing: .3px; cursor: help; }
+.sync-ok { background: #f0f5eb; color: #4f6a49; }
+.sync-wait { background: #fff7e0; color: #7a5a00; border-color: #e8d49a; }
+.sync-warn { background: #fdeceb; color: #9b2c25; border-color: #e6b3af; }
+:root[data-theme="dark"] .sync-ok { background: #1c2a22; color: #a8c9b0; border-color: #2a3731; }
+:root[data-theme="dark"] .sync-wait { background: #2a2512; color: #e3c87a; border-color: #4a4120; }
+:root[data-theme="dark"] .sync-warn { background: #301a19; color: #f0a39d; border-color: #5a2c29; }
