@@ -18,7 +18,7 @@
 
 ## Read protocol
 
-1. Read this guide and [SCOPE.md](SCOPE.md). Consult [STACK.md](../STACK.md) for stack/access detail not in the active packet.
+1. Read this guide, [SCOPE.md](SCOPE.md) and the [pillars](PILLARS.md). Consult [STACK.md](../STACK.md) for stack/access detail not in the active packet.
 2. Open the selected scope and one feature packet; then its dependency evidence and relevant discoveries/source files.
 3. Do not reread the whole tracker or transcript every turn. [WORKFLOW.md](../WORKFLOW.md) supplies chat continuity if needed.
 4. Resume from the checkpoint/evidence, not a fresh investigation. The recovered transcript is in the parent project folder; its product decisions are already extracted.
@@ -48,6 +48,7 @@ Use this order by default. S05 depends on S03, so an authorised independent feat
 ## Delivery contract
 
 - The documentation task establishes this tracker only. Once the owner authorises a scope/batch, its listed tickets may proceed in dependency order without repeated approval for routine reversible work; actual permission boundaries still apply.
+- From T068, every ticket cites the pillars it serves (`**Pillars:** P1, P4`) and links a discovery note for any pillar it cannot meet; the tracker check enforces this. A change to a pillar is weighed as W1, W2 or W3 as set out in [PILLARS.md](PILLARS.md).
 - Deliver one feature/user journey at a time. State its outcome, ticket boundary, proof and stopping condition before implementation. Capture adjacent discoveries as separate work.
 - States: `todo`, `ready`, `in_progress`, `blocked`, `done`, `deferred`. Ready/in-progress tickets require completed dependencies. Only T001 starts ready; deferred tickets require explicit activation.
 - Desktop-first phased entry may explicitly declare `scope_entry` mapping a prerequisite scope to completed prerequisite ticket IDs. The checker requires nonempty, unique, real dependency IDs belonging to that scope; ordinary entry still requires the full scope. This changes scheduling only: overall scope/release/phone acceptance and evidence rules remain unchanged. Never use entry metadata as an operation-authority or security exception.
