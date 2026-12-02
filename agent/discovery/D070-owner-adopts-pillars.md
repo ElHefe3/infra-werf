@@ -35,12 +35,20 @@ The owner answered the three open multi-user questions, and chose to leave trust
 - **Shared by default, with a person overriding only where permitted:** policy and permissions (changed only by the owner), the map layout and server list, theme, look and density, and plugins with their settings. In practice a plugin is installed for everyone and enabled per person, and a person's theme is their own unless the workspace sets a house style.
 - **Plugin trust levels and policy profiles stay proposed.** They will be settled when the policy-object ticket is written, so the decision rests on real code.
 
+## Server answers, 2026-12-02
+
+The owner settled the four questions the multi-user answers left open:
+
+- **Offline use:** the local workspace stays usable. The app can run alone with no server. When it has a server it syncs shared settings, and the map shows a clear offline state when the server is unreachable (P1).
+- **PIN and accounts:** each person has their own PIN for hiding details and protected views ([D067](D067-owner-pin.md)). Changing policy needs a separate check using the owner's PIN, as confirmed above.
+- **Migration:** a guided import turns an existing single-owner workspace into the first user and first workspace of a server, and makes that person the owner. The local copy stays as a backup until the owner removes it.
+- **Server review:** a written threat model and a decision record come before any code or any activated ticket. They cover what the server exposes, how people authenticate, how SSH keys and secrets stay off it, and what happens if it is breached. An independent review is not required by this decision.
+
 ## Still open
 
-- **How the desktop app talks to the server:** the transport, how offline use behaves, and whether the local workspace stays usable without a server.
-- **How the PIN relates to accounts.** Today the PIN belongs to the one owner ([D067](D067-owner-pin.md)); with accounts, each person needs their own and the owner's still gates policy.
-- **Migration:** how an existing single-owner workspace becomes the first user and the first workspace of a server.
-- **Security of the server itself:** it widens what the app exposes on a network, so it needs its own review before any ticket is activated.
+- **How the desktop app talks to the server:** the transport and how conflicts between local and shared settings are resolved.
+- **The threat model itself,** which is the first piece of work for the server.
+- **Trust levels and policy profiles** (above), settled with the policy-object ticket.
 
 ## Follow-up
 
