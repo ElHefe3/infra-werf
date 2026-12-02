@@ -5,8 +5,8 @@
 //! character set, never a fixed rule: they do not allow the terminal
 //! capability, add forbidden-program exceptions, widen capabilities, allow a
 //! wide sudo exception or list page origins, because those are separate
-//! choices the owner makes one at a time. Values here are proposals until the
-//! owner accepts them (T072).
+//! choices the owner makes one at a time. The owner accepted these values on
+//! 2026-12-02 (D075).
 use crate::policy::Policy;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -39,12 +39,11 @@ impl Profile {
                 p.manifest.max_contributions = 128;
                 p.packs.max_arguments = 32;
                 p.packs.max_argument_chars = 400;
-                p.packs.extra_argument_characters = "*?".into();
                 p.sandbox.fuel = 100_000_000;
                 p.sandbox.memory_bytes = 32 * 1024 * 1024;
                 p.sandbox.host_calls = 400;
                 p.install.max_archive_bytes = 20 * 1024 * 1024;
-                p.schedule.min_minutes = 1;
+                p.schedule.min_minutes = 2;
                 p.schedule.failure_limit = 5;
                 p.commands.max_output_bytes = 256 * 1024;
                 p.commands.max_duration_secs = 120;
@@ -54,7 +53,7 @@ impl Profile {
                 p.manifest.max_contributions = 256;
                 p.packs.max_arguments = 64;
                 p.packs.max_argument_chars = 1000;
-                p.packs.extra_argument_characters = "*?[]{}~".into();
+                p.packs.extra_argument_characters = "*?".into();
                 p.sandbox.fuel = 400_000_000;
                 p.sandbox.memory_bytes = 64 * 1024 * 1024;
                 p.sandbox.host_calls = 1000;

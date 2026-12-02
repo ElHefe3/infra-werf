@@ -81,3 +81,4 @@ Link important discoveries from affected feature packets and the checkpoint. Nev
 - [D072 Certificate plan for the headless server](D072-certificate-plan.md)
 - [D073 Inventory of safety rules](D073-safety-rule-inventory.md)
 - [D074 Native suites have drifted from the interface since T066](D074-native-suites-stale-since-t066.md)
+- [D075 Owner accepts the balanced and open profile values](D075-profile-values-accepted.md)

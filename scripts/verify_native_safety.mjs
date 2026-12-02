@@ -84,24 +84,24 @@ try {
   const balanced = await invoke('policy_state');
   expect([balanced.profile, balanced.matches_profile]).toEqual(['balanced', 'balanced']);
   const loosened = balanced.entries.filter(e => e.loosened).map(e => e.setting).sort();
-  expect(loosened).toEqual(['commands.max_duration_secs', 'commands.max_output_bytes', 'install.max_archive_bytes', 'manifest.max_contributions', 'manifest.max_manifest_bytes', 'packs.extra_argument_characters', 'packs.max_argument_chars', 'packs.max_arguments', 'sandbox.fuel', 'sandbox.host_calls', 'sandbox.memory_bytes', 'schedule.failure_limit', 'schedule.min_minutes']);
+  expect(loosened).toEqual(['commands.max_duration_secs', 'commands.max_output_bytes', 'install.max_archive_bytes', 'manifest.max_contributions', 'manifest.max_manifest_bytes', 'packs.max_argument_chars', 'packs.max_arguments', 'sandbox.fuel', 'sandbox.host_calls', 'sandbox.memory_bytes', 'schedule.failure_limit', 'schedule.min_minutes']);
   expect(balanced.entries.filter(e => !e.loosened).every(e => e.current === e.default)).toBe(true);
   expect((await log())[0][0]).toBe('set_policy_profile');
   await page.screenshot({ path: path.join(directory, 'safety-balanced.png'), fullPage: true });
   results.push(`Balanced loosened exactly ${loosened.length} settings, all in its list; nothing else moved, and the profile change is in the activity log`);
 
   // 5. One value changed by hand is marked "Changed from profile".
-  await safety.getByLabel('schedule.min_minutes value').fill('2');
+  await safety.getByLabel('schedule.min_minutes value').fill('3');
   await safety.getByRole('button', { name: 'Save schedule.min_minutes' }).click();
   await expect(safety.locator('[data-safety-message]')).toHaveText('schedule.min_minutes saved.');
   await expect(safety.getByLabel('Profile status')).toContainText('some values were changed by hand');
   await expect(safety.locator('tr', { hasText: 'schedule.min_minutes' }).locator('.safety-mark')).toHaveText('Changed from profile');
-  expect((await log()).at(-1)).toEqual(['set_policy_value', 'schedule.min_minutes: 1 -> 2']);
+  expect((await log()).at(-1)).toEqual(['set_policy_value', 'schedule.min_minutes: 2 -> 3']);
   await safety.getByLabel('schedule.min_minutes value').fill('0');
   await safety.getByRole('button', { name: 'Save schedule.min_minutes' }).click();
   await expect(safety.getByRole('alert')).toBeVisible();
-  expect((await invoke('policy_state')).entries.find(e => e.setting === 'schedule.min_minutes').current).toBe('2');
-  results.push('editing schedule.min_minutes to 2 was logged as "1 -> 2" and marked "Changed from profile"; 0 was refused and the value stayed 2');
+  expect((await invoke('policy_state')).entries.find(e => e.setting === 'schedule.min_minutes').current).toBe('3');
+  results.push('editing schedule.min_minutes to 3 was logged as "2 -> 3" and marked "Changed from profile"; 0 was refused and the value stayed 3');
 
   // 6. A plugin's safety level is changed from the page, and logged.
   const report = await invoke('plugin_install', { request: { source: { kind: 'folder', path: path.join(root, 'examples/homelab-map') } } });
