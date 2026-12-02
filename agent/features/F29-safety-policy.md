@@ -49,7 +49,7 @@ Existing native suites and Rust tests; the new per-setting tests; owner review o
 
 ### Evidence and closure
 
-Inventory written 2026-12-02: [D073](../discovery/D073-safety-rule-inventory.md). The owner marked every row on 2026-12-02; the policy object is built (`crates/atlas-core/src/policy.rs`) and every Setting row reads from it. `cargo test --workspace` passes (2026-12-02). The native suites have not been run; the owner runs them with InfraWerf closed, and T070 stays in progress until they pass.
+Inventory written 2026-12-02: [D073](../discovery/D073-safety-rule-inventory.md). The owner marked every row on 2026-12-02; the policy object is built (`crates/atlas-core/src/policy.rs`) and every Setting row reads from it. `cargo test --workspace` passes (2026-12-02). The native suites were run on 2026-12-02: 11 of 19 pass and the failures are interface drift from T066, recorded in [D074](../discovery/D074-native-suites-stale-since-t066.md). T070 stays in progress until that is decided.
 
 ### Stop conditions
 

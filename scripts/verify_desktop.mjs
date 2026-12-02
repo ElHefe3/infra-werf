@@ -148,6 +148,8 @@ try {
   await pluginsSection.getByRole('button', { name: 'Configure Backup overview', exact: true }).click();
   const pluginPage = page.getByRole('region', { name: 'Backup overview plugin', exact: true });
   // Consent: every requested capability in plain language, and no trust level chosen for the owner.
+  // The plugin page keeps this section collapsed (T066); open it first.
+  await pluginPage.getByText('What it asks for', { exact: false }).first().click();
   const asks = pluginPage.getByRole('list', { name: 'Requested capabilities' });
   await expect(asks.getByRole('listitem')).toHaveCount(3);
   await expect(asks).toContainText('Sign in to this server through InfraWerf with your existing SSH access. The plugin never receives your keys or a raw session.');
@@ -236,8 +238,10 @@ try {
   await expect(pluginPage.getByRole('button', { name: 'Revoke trusted automation', exact: true })).toHaveCount(0);
   expect((await invoke('plugins_state')).plugins[0]).toMatchObject({ status: 'enabled', trust: 'confirm_changes' });
   expect(await ask(core, 'ssh_session')).toBe('allowed');
+  await pluginPage.getByText('Recent activity', { exact: false }).first().click();
   await expect(pluginPage.getByRole('table', { name: 'Backup overview recent activity' })).toContainText('Trusted automation revoked by you');
   // The log: every call with plugin, server, action and outcome, and every change the owner made.
+  await page.getByRole('navigation', { name: 'Settings pages' }).getByRole('button', { name: 'Plugin activity', exact: true }).click();
   const activitySection = page.getByRole('region', { name: 'Plugin activity', exact: true });
   await activitySection.getByRole('button', { name: 'Refresh activity', exact: true }).click();
   const activityTable = activitySection.getByRole('table', { name: 'Plugin activity log' });

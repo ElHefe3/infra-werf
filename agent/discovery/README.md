@@ -80,3 +80,4 @@ Link important discoveries from affected feature packets and the checkpoint. Nev
 - [D071 Decisions from the server threat model](D071-server-design-decisions.md)
 - [D072 Certificate plan for the headless server](D072-certificate-plan.md)
 - [D073 Inventory of safety rules](D073-safety-rule-inventory.md)
+- [D074 Native suites have drifted from the interface since T066](D074-native-suites-stale-since-t066.md)
