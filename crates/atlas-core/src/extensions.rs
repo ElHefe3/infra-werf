@@ -224,11 +224,12 @@ impl ExtensionRegistry {
             return Err(invalid());
         }
         let declared: BTreeSet<Capability> = contribution.capabilities.iter().copied().collect();
+        let policy = crate::policy::current();
         if declared.is_empty()
             || declared.len() != contribution.capabilities.len()
             || declared
                 .iter()
-                .any(|capability| !contribution.point.permitted().contains(capability))
+                .any(|capability| !policy.capabilities.permits(contribution.point, *capability))
         {
             return Err(invalid());
         }
