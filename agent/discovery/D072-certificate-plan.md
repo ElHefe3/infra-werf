@@ -1,6 +1,6 @@
 # D072 — Certificate plan for the headless server
 
-Date: 2026-12-02. State: hypothesis (drafted for owner review under T069; nothing is built or created). Affected tickets: T069, T074. Related: [SERVER-THREAT-MODEL.md](../SERVER-THREAT-MODEL.md), [D071](D071-server-design-decisions.md), [D070](D070-owner-adopts-pillars.md).
+Date: 2026-12-02. State: resolved (accepted by the owner on 2026-12-02, unchanged; nothing is built or created). Affected tickets: T069, T074. Related: [SERVER-THREAT-MODEL.md](../SERVER-THREAT-MODEL.md), [D071](D071-server-design-decisions.md), [D070](D070-owner-adopts-pillars.md).
 
 ## Summary
 
@@ -87,6 +87,6 @@ A revoked certificate also stops working within one certificate life (7 days) ev
 - [T074](../features/F30-layered-settings.md) must treat "certificate expiring", "revoked" and "clock wrong" as visible states, not silent failures.
 - A single-owner install has no authority, no invites and no server until the owner chooses to add one (P2).
 
-## Still to decide
+## Left to the server scope
 
-The owner may change the lifetimes above, and chooses whether OIDC re-verification is on by default. Library choices (for the certificate and TLS code) are left to the server scope.
+Library choices for the certificate and TLS code, and the final algorithm check. The lifetimes and OIDC re-verification are accepted as defaults and remain settings.
