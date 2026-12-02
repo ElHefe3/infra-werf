@@ -64,7 +64,7 @@ Stop if the design needs a private key or sudo password to reach the server; tha
 
 ## T069 — Plan the certificate lifecycle
 
-<!-- atlas-ticket: {"id":"T069","feature":"F28","status":"in_progress","depends_on":["T068"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T069","feature":"F28","status":"done","depends_on":["T068"],"evidence":"../evidence/T069-acceptance.md"} -->
 
 **Pillars:** P7, P4
 
@@ -87,7 +87,7 @@ Decide and record: where the authority's key lives and who can use it; certifica
 - [x] Issue, join, rotate and revoke are each described step by step with who performs them.
 - [x] The loss or theft of the authority key and of a client key each have a stated recovery.
 - [x] The plan uses no unauthenticated listener and no TLS-validation bypass.
-- [ ] The owner has accepted the plan.
+- [x] The owner has accepted the plan.
 
 ### Verification
 
@@ -95,7 +95,7 @@ Tracker and link check; review against the threat model; owner reading.
 
 ### Evidence and closure
 
-Draft written 2026-12-02: [D072](../discovery/D072-certificate-plan.md). The last criterion is open until the owner accepts or changes it.
+Accepted by the owner on 2026-12-02: [T069 acceptance](../evidence/T069-acceptance.md) and [D072](../discovery/D072-certificate-plan.md).
 
 ### Stop conditions
 

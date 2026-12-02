@@ -1,6 +1,6 @@
 # S15 — Shared server design
 
-<!-- atlas-scope: {"id":"S15","features":["F28"],"depends_on":["S12"],"window":2,"deferred":false} -->
+<!-- atlas-scope: {"id":"S15","features":["F28"],"depends_on":["S12"],"window":2,"deferred":false,"evidence":"../evidence/S15-acceptance.md"} -->
 
 ## Outcome
 
@@ -24,9 +24,9 @@ Ticket status is canonical in the feature packets; scope progress is derived.
 
 ## Acceptance gate
 
-- [ ] The owner has accepted the server threat model.
-- [ ] The owner has accepted the certificate plan.
-- [ ] No behaviour, data or access boundary changed.
+- [x] The owner has accepted the server threat model.
+- [x] The owner has accepted the certificate plan.
+- [x] No behaviour, data or access boundary changed.
 
 ## Verification and refinement
 
