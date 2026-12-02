@@ -28,7 +28,7 @@ export function LayeredSettings({ client }: { client: WorkspaceClient }) {
   }
   return <>
     <p className="muted">Your choices for how InfraWerf looks and behaves. Each shows where its value comes from; a workspace can lock a value, and then it cannot be changed here.</p>
-    {sync && <p role="status" data-sync={sync.state}>{syncLabel(sync)}</p>}
+    {sync && <p data-sync={sync.state}>{syncLabel(sync)}</p>}
     {failure && <p role="alert" className="error">{failure}</p>}
     {!readings && !failure && <p className="muted">Loading…</p>}
     {readings && <ul className="layered-settings">{readings.map(reading => <li key={reading.key}>
