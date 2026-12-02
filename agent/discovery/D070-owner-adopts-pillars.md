@@ -26,11 +26,21 @@ While discussing where InfraWerf could go next, the owner asked for the product 
 
 - **Plugin trust levels** (sandboxed, trusted, owner) and policy profiles (strict, balanced, open) were suggested as the shape of P2. Neither is chosen.
 
+## Multi-user answers, 2026-12-02
+
+The owner answered the three open multi-user questions, and chose to leave trust levels for later:
+
+- **Shared configuration lives on a headless server.** The core runs as a service with one shared database, and the desktop app is one client of it. This is the direction, not a built feature. It also gives jobs a place to run with the app closed, which [F24](../features/F24-plugin-logic-automation.md) leaves open.
+- **Identities: local accounts and OIDC both.** The first version supports accounts held in the workspace and sign-in through an identity provider. A single-owner install still needs neither (P7).
+- **Shared by default, with a person overriding only where permitted:** policy and permissions (changed only by the owner), the map layout and server list, theme, look and density, and plugins with their settings. In practice a plugin is installed for everyone and enabled per person, and a person's theme is their own unless the workspace sets a house style.
+- **Plugin trust levels and policy profiles stay proposed.** They will be settled when the policy-object ticket is written, so the decision rests on real code.
+
 ## Still open
 
-- **Where shared configuration lives.** The app is a desktop program over a local SQLite workspace. Several people sharing one system need either a shared store or a headless server that the desktop app is one client of. This decides most of P7.
-- **Where identities come from:** local accounts, or an identity provider such as OIDC.
-- **Which settings are shared and which personal.** P6 gives the layers; the split per setting is undecided.
+- **How the desktop app talks to the server:** the transport, how offline use behaves, and whether the local workspace stays usable without a server.
+- **How the PIN relates to accounts.** Today the PIN belongs to the one owner ([D067](D067-owner-pin.md)); with accounts, each person needs their own and the owner's still gates policy.
+- **Migration:** how an existing single-owner workspace becomes the first user and the first workspace of a server.
+- **Security of the server itself:** it widens what the app exposes on a network, so it needs its own review before any ticket is activated.
 
 ## Follow-up
 
