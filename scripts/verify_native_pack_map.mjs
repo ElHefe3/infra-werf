@@ -134,7 +134,9 @@ try {
   const workspace = page.getByRole('dialog', { name: 'Map fixture host', exact: true });
   await workspace.getByRole('tab', { name: 'Apps', exact: true }).click();
   const fromPlugins = workspace.getByLabel('Applications from plugins', { exact: true });
-  await expect(fromPlugins).toContainText('localhost:8099/status · from Homelab map');
+  await workspace.getByRole('button', { name: 'Details for Status page', exact: true }).click();
+  await expect(fromPlugins).toContainText('localhost:8099/status');
+  await expect(fromPlugins).toContainText('Homelab map');
   await fromPlugins.getByRole('button', { name: 'Open Status page', exact: true }).click();
   await expect(workspace.getByRole('status')).toContainText('Status page opened in its own window through a private tunnel.', { timeout: 30000 });
   let tunnels = await invoke('tunnel_list');
@@ -210,7 +212,7 @@ try {
   expect(edges.map(e => [e.source, e.target, e.label, e.kind])).toEqual([[host.id, backup.id, 'nightly', { plugin_id: MAP, kind_id: 'backs-up-to', title: 'Backs up to' }]]);
   const path0 = page.locator('.react-flow__edge-path').first();
   await expect(path0).toHaveAttribute('style', /stroke: (rgb\(91, 132, 177\)|#5b84b1).*stroke-dasharray: 7(px)?,? 5/);
-  await expect(page.locator('.react-flow__edge-text').first()).toHaveText('Backs up to: nightly');
+  await expect(page.locator('.edge-label').first()).toHaveText('Backs up to: nightly');
   // Not between servers it is not allowed on, and not through the plain path.
   expect(await rejected('add_relationship', { input: { source: host.id, target: third.id, label: 'x', kind: { plugin_id: MAP, contribution_id: 'backs-up-to' } } })).toBe('denied');
   expect(await rejected('add_relationship', { input: { source: host.id, target: backup.id, label: 'y', kind: { plugin_id: MAP, contribution_id: 'status-page' } } })).toBe('denied');
@@ -218,7 +220,7 @@ try {
   await page.screenshot({ path: path.join(directory, 'relationship-kind.png') });
   // Disabling the plugin keeps the documented title and returns to the plain line.
   await invoke('plugin_disable', { pluginId: MAP });
-  await expect(page.locator('.react-flow__edge-text').first()).toHaveText('Backs up to: nightly', { timeout: 10000 });
+  await expect(page.locator('.edge-label').first()).toHaveText('Backs up to: nightly', { timeout: 10000 });
   await expect(path0).not.toHaveAttribute('style', /dasharray/, { timeout: 10000 });
   edges = (await invoke('map_state')).edges;
   expect(edges[0].kind.title).toBe('Backs up to');

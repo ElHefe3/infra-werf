@@ -89,6 +89,7 @@ try {
   expect(await folders()).toEqual([PACK]);
   await section.getByRole('button', { name: 'Configure Host basics', exact: true }).click();
   const pagePack = page.getByRole('region', { name: 'Host basics plugin', exact: true });
+  await pagePack.getByText('About and installation', { exact: true }).click();
   const record = pagePack.getByRole('definition').filter({ hasText: base });
   await expect(record).toContainText(`Downloaded from ${base}/good.zip`);
   await expect(pagePack.getByLabel('Archive SHA-256', { exact: true })).toHaveText(sha256(goodZip));
@@ -192,6 +193,7 @@ try {
   expect(owner).toEqual([['install', PACK, 'address'], ['remove', PACK, ''], ['install', PACK, 'archive'], ['install', MAP, 'folder'], ['remove', MAP, ''], ['install', MAP, 'folder']]);
   // History from before the removal is kept.
   expect(log.some(e => e.plugin_id === MAP && e.action === 'enable')).toBe(true);
+  await page.getByRole('navigation', { name: 'Settings pages' }).getByRole('button', { name: 'Plugin activity', exact: true }).click();
   const activity = page.getByRole('region', { name: 'Plugin activity', exact: true }).getByRole('table', { name: 'Plugin activity log' });
   for (const text of ['Installed by you', 'From an HTTPS address · disabled until you enable it', 'Removed by you, with its permissions']) await expect(activity).toContainText(text);
   results.push('removing the changed plugin deleted its folder, trust, permissions and record; installing it again gave a disabled plugin with no permissions and a verified hash; the activity log shows every install and removal and keeps the earlier history');

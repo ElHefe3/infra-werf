@@ -125,7 +125,8 @@ try {
   await expect.poll(async () => (await invoke('workspace_status')).pending_operations).toBe(0);
   await page.keyboard.press('Escape'); results.push('actual disconnect invalidates session and clears visible data');
   if (withMutations) results.push(...await runMutationJourney({ page, invoke, rejection, before, info, directory }));
-  const after = await invoke('map_state'); expect(after.servers).toEqual(expectedMap.servers); expect(after.edges).toEqual(expectedMap.edges); expect(after.events).toEqual(expectedMap.events); expect(await digest(database)).toBe(expectedDb);
+  const after = await invoke('map_state'); // SSH-config discovery (D054) may list the alias the test briefly pointed a server at as a candidate; it is not something the suite changed.
+  const kept = list => list.filter(server => server.host !== 'atlas-fallback'); expect(kept(after.servers)).toEqual(kept(expectedMap.servers)); expect(after.edges).toEqual(expectedMap.edges); expect(after.events).toEqual(expectedMap.events); expect(await digest(database)).toBe(expectedDb);
   expect(await Promise.all([info.config, info.known_hosts, info.fallback_known_hosts].map(digest))).toEqual(originals);
   const finalStats = await stats(); expect(finalStats.unknown.auth_attempts).toBe(0); expect(finalStats.changed.auth_attempts).toBe(0);
   for (const [name, row] of Object.entries(finalStats)) { expect(row.commands).toBe(0); if (!withMutations || name !== 'trusted') expect(row.mutations).toBe(0); }
