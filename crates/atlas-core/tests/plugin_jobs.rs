@@ -686,3 +686,55 @@ fn the_systemd_backups_job_checks_each_backup_service_and_reports_the_failing_on
     assert_eq!(result["failing"], 2);
     assert_eq!(result["backups"][1]["result"], "exit-code");
 }
+
+#[test]
+fn a_new_plugin_is_sandboxed_and_a_level_change_is_logged_with_the_previous_level() {
+    use atlas_core::plugin_host::ACTION_SET_LEVEL;
+    use atlas_core::safety_level::SafetyLevel;
+    let mut f = fixture();
+    let alpha = f.alpha.clone();
+    let plugins = f.plugins.clone();
+    f.enable(TrustLevel::ConfirmChanges, &alpha, &ALL);
+    assert_eq!(
+        f.store.plugin_level(KEEPER).unwrap(),
+        SafetyLevel::Sandboxed
+    );
+    f.store
+        .plugin_set_level_gated(&plugins, KEEPER, SafetyLevel::Trusted)
+        .unwrap();
+    assert_eq!(f.store.plugin_level(KEEPER).unwrap(), SafetyLevel::Trusted);
+    let entry = f.last();
+    assert_eq!(entry.action, ACTION_SET_LEVEL);
+    assert_eq!(entry.detail, "sandboxed -> trusted");
+    f.store
+        .plugin_set_level_gated(&plugins, KEEPER, SafetyLevel::Sandboxed)
+        .unwrap();
+    assert_eq!(f.last().detail, "trusted -> sandboxed");
+}
+
+#[test]
+fn the_owner_level_is_refused_for_a_plugin_the_owner_did_not_install_and_disabling_resets_it() {
+    use atlas_core::safety_level::SafetyLevel;
+    let mut f = fixture();
+    let alpha = f.alpha.clone();
+    let plugins = f.plugins.clone();
+    f.enable(TrustLevel::ConfirmChanges, &alpha, &ALL);
+    assert!(
+        f.store
+            .plugin_set_level_gated(&plugins, KEEPER, SafetyLevel::Owner)
+            .is_err(),
+        "a folder dropped in by hand has no install record"
+    );
+    assert_eq!(
+        f.store.plugin_level(KEEPER).unwrap(),
+        SafetyLevel::Sandboxed
+    );
+    f.store
+        .plugin_set_level_gated(&plugins, KEEPER, SafetyLevel::Trusted)
+        .unwrap();
+    f.store.plugin_disable(&plugins, KEEPER).unwrap();
+    assert_eq!(
+        f.store.plugin_level(KEEPER).unwrap(),
+        SafetyLevel::Sandboxed
+    );
+}

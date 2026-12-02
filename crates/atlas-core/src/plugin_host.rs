@@ -17,10 +17,11 @@
 use crate::extensions::{Capability, ExtensionPoint};
 use crate::pack::{PackAppView, PackRelationshipKindView};
 use crate::plugin::{MANIFEST_FILE, PluginManifest, validate_manifest_with};
+use crate::safety_level::SafetyLevel;
 use crate::store::sql_error;
 use crate::*;
 use chrono::Utc;
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -55,6 +56,8 @@ CREATE TABLE IF NOT EXISTS plugin_schedule (
 CREATE TABLE IF NOT EXISTS plugin_elevation (
  plugin_id TEXT NOT NULL, server_id TEXT NOT NULL REFERENCES servers(id) ON DELETE CASCADE, action_id TEXT NOT NULL,
  granted_at TEXT NOT NULL, PRIMARY KEY(plugin_id, server_id, action_id));
+CREATE TABLE IF NOT EXISTS plugin_level (
+ plugin_id TEXT PRIMARY KEY, level TEXT NOT NULL, changed_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS edge_kind (
  edge_id TEXT PRIMARY KEY REFERENCES edges(id) ON DELETE CASCADE,
  plugin_id TEXT NOT NULL, kind_id TEXT NOT NULL, title TEXT NOT NULL);
@@ -66,6 +69,8 @@ pub const ACTION_ENABLE: &str = "enable";
 pub const ACTION_DISABLE: &str = "disable";
 pub const ACTION_SET_PERMISSIONS: &str = "set_permissions";
 pub const ACTION_REVOKE_TRUSTED: &str = "revoke_trusted_automation";
+/// A plugin's safety level changed; the detail is "previous -> new".
+pub const ACTION_SET_LEVEL: &str = "set_safety_level";
 pub const ACTION_ALL_OFF: &str = "all_plugins_off";
 pub const ACTION_ALL_ON: &str = "all_plugins_on";
 /// One run of a pack command; the log's detail is the contribution's ID.
@@ -1394,6 +1399,9 @@ impl Store {
                 .execute("DELETE FROM plugin_state WHERE plugin_id=?", [id])
                 .map_err(sql_error)?;
             transaction
+                .execute("DELETE FROM plugin_level WHERE plugin_id=?", [id])
+                .map_err(sql_error)?;
+            transaction
                 .execute("DELETE FROM plugin_grant WHERE plugin_id=?", [id])
                 .map_err(sql_error)?;
             record(
@@ -1452,6 +1460,7 @@ impl Store {
                 "plugin_install",
                 "plugin_schedule",
                 "plugin_elevation",
+                "plugin_level",
             ] {
                 transaction
                     .execute(&format!("DELETE FROM {table} WHERE plugin_id=?"), [id])
@@ -1632,6 +1641,9 @@ impl Store {
             } else if files_were_changed {
                 transaction
                     .execute("DELETE FROM plugin_state WHERE plugin_id=?", [plugin])
+                    .map_err(sql_error)?;
+                transaction
+                    .execute("DELETE FROM plugin_level WHERE plugin_id=?", [plugin])
                     .map_err(sql_error)?;
             }
             // Otherwise the recorded review is for the old manifest, so the
@@ -2089,6 +2101,75 @@ impl Store {
         )
     }
 
+    /// A plugin's safety level. A plugin nobody changed is sandboxed.
+    pub fn plugin_level(&self, plugin: &str) -> Result<SafetyLevel, AtlasError> {
+        let word: Option<String> = self
+            .db
+            .query_row(
+                "SELECT level FROM plugin_level WHERE plugin_id=?",
+                [plugin],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(sql_error)?;
+        // An unreadable value is the strictest level, never a looser one.
+        Ok(word
+            .as_deref()
+            .and_then(SafetyLevel::parse)
+            .unwrap_or(SafetyLevel::Sandboxed))
+    }
+
+    /// Changes a plugin's safety level and records the previous one.
+    ///
+    /// **Not reachable by the owner or a plugin yet**: the PIN gate arrives
+    /// with the Safety page (T072). Only tests and that page call this. The
+    /// owner level needs a plugin the owner installed through InfraWerf.
+    #[doc(hidden)]
+    pub fn plugin_set_level_gated(
+        &mut self,
+        directory: &Path,
+        plugin: &str,
+        level: SafetyLevel,
+    ) -> Result<(), AtlasError> {
+        let (installed, _) = discover(directory);
+        let found = installed
+            .iter()
+            .find(|p| p.manifest.id == plugin)
+            .ok_or_else(|| AtlasError::new(ErrorCode::NotFound))?;
+        if level == SafetyLevel::Owner {
+            let installed_by_owner: bool = self
+                .db
+                .query_row(
+                    "SELECT EXISTS(SELECT 1 FROM plugin_install WHERE plugin_id=?)",
+                    [plugin],
+                    |row| row.get(0),
+                )
+                .map_err(sql_error)?;
+            if !installed_by_owner {
+                return Err(AtlasError::new(ErrorCode::Conflict));
+            }
+        }
+        let previous = self.plugin_level(plugin)?;
+        if previous == level {
+            return Ok(());
+        }
+        self.db
+            .execute(
+                "INSERT INTO plugin_level(plugin_id,level,changed_at) VALUES(?,?,?)
+                 ON CONFLICT(plugin_id) DO UPDATE SET level=excluded.level,changed_at=excluded.changed_at",
+                params![plugin, level.word(), Utc::now().to_rfc3339()],
+            )
+            .map_err(sql_error)?;
+        record(
+            &self.db,
+            (plugin, &found.manifest.name),
+            None,
+            ACTION_SET_LEVEL,
+            ActivityOutcome::Done,
+            &format!("{} -> {}", previous.word(), level.word()),
+        )
+    }
+
     /// Takes trusted automation away from a plugin without disabling it:
     /// from now on each change needs the owner's confirmation.
     pub fn plugin_revoke_trusted(
@@ -2169,6 +2250,10 @@ impl Store {
         let removed = self
             .db
             .execute("DELETE FROM plugin_state WHERE plugin_id=?", [plugin])
+            .map_err(sql_error)?;
+        // Disabling forgets the level too: enabling again starts sandboxed.
+        self.db
+            .execute("DELETE FROM plugin_level WHERE plugin_id=?", [plugin])
             .map_err(sql_error)?;
         if removed == 0 {
             return Err(AtlasError::new(ErrorCode::NotFound));

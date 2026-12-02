@@ -300,3 +300,23 @@ fn r09_and_r11_strict_limits_are_todays_values() {
     assert_eq!(round.sandbox.fuel, 1_000);
     assert_eq!(round.sandbox.memory_bytes, strict.sandbox.memory_bytes);
 }
+
+#[test]
+fn t071_only_the_owner_level_page_gets_the_listed_origins_and_levels_scale_only_listed_limits() {
+    use atlas_core::safety_level::{SafetyLevel, page_may_connect, sandbox_limits};
+    let strict = Policy::strict();
+    assert_eq!(
+        sandbox_limits(&strict, SafetyLevel::Sandboxed),
+        strict.sandbox
+    );
+    let owner = sandbox_limits(&strict, SafetyLevel::Owner);
+    assert_eq!(owner.recursion_depth, strict.sandbox.recursion_depth);
+    assert_eq!(owner.module_bytes, strict.sandbox.module_bytes);
+    assert!(owner.fuel > strict.sandbox.fuel);
+    assert!(page_may_connect(SafetyLevel::Owner));
+    assert!(!page_may_connect(SafetyLevel::Trusted));
+    // No host function lets a plugin read or change a level.
+    for (name, _, _) in atlas_core::plugin_sandbox::HOST_FUNCTIONS {
+        assert!(!name.contains("level"), "{name}");
+    }
+}

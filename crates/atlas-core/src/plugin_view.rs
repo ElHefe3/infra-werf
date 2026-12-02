@@ -147,8 +147,19 @@ fn io_timeout() -> Duration {
 /// Nothing on disk is read while the view is open (T047 review, 7 and 8).
 pub type ViewFiles = std::collections::BTreeMap<String, Vec<u8>>;
 
+/// Tokens of pages whose plugin is at the owner level (T071). The level is
+/// fixed when the page starts; a token is removed when its server drops.
+static OWNER_PAGES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+fn owner_page(token: &str) -> bool {
+    OWNER_PAGES
+        .lock()
+        .map(|pages| pages.iter().any(|t| t == token))
+        .unwrap_or(false)
+}
+
 fn csp(token: &str) -> String {
-    content_security_policy(token, &crate::policy::ViewPolicy::default(), false)
+    content_security_policy(token, &crate::policy::current().view, owner_page(token))
 }
 
 /// The content policy of a plugin page. A page reaches only its own server
@@ -505,6 +516,22 @@ impl ViewServer {
     /// Starts serving `files` on a random loopback port. `entry` is the
     /// page the view opens.
     pub fn start(files: ViewFiles, entry: &str, api: Arc<dyn ViewApi>) -> std::io::Result<Self> {
+        Self::start_at(
+            files,
+            entry,
+            api,
+            crate::safety_level::SafetyLevel::Sandboxed,
+        )
+    }
+
+    /// As `start`, for a plugin at a safety level. Only the owner level may
+    /// use the origins the policy lists for plugin pages.
+    pub fn start_at(
+        files: ViewFiles,
+        entry: &str,
+        api: Arc<dyn ViewApi>,
+        level: crate::safety_level::SafetyLevel,
+    ) -> std::io::Result<Self> {
         let files = Arc::new(files);
         let slots = Arc::new(Slots {
             pending: AtomicUsize::new(0),
@@ -514,6 +541,11 @@ impl ViewServer {
         let port = listener.local_addr()?.port();
         let token = uuid::Uuid::new_v4().simple().to_string();
         let stop = Arc::new(AtomicBool::new(false));
+        if crate::safety_level::page_may_connect(level)
+            && let Ok(mut pages) = OWNER_PAGES.lock()
+        {
+            pages.push(token.clone());
+        }
         let (flag, secret) = (stop.clone(), token.clone());
         std::thread::Builder::new()
             .name(format!("plugin-view-{port}"))
@@ -563,6 +595,9 @@ impl ViewServer {
 impl Drop for ViewServer {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::SeqCst);
+        if let Ok(mut pages) = OWNER_PAGES.lock() {
+            pages.retain(|t| t != &self.token);
+        }
         // Wake the accept loop so it sees the flag and the port closes.
         let _ = TcpStream::connect_timeout(
             &std::net::SocketAddr::from(([127, 0, 0, 1], self.port)),

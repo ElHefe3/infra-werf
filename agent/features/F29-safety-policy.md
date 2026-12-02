@@ -77,9 +77,9 @@ A level is stored per plugin and applied as an overlay on the policy. Each level
 
 ### Acceptance criteria
 
-- [ ] A new plugin starts *sandboxed* and behaves exactly as today.
-- [ ] A trusted and an owner plugin each gain only the values their table lists.
-- [ ] Every change of level appears in the activity log with the previous level.
+- [x] A new plugin starts *sandboxed* and behaves exactly as today.
+- [x] A trusted and an owner plugin each gain only the values their table lists.
+- [x] Every change of level appears in the activity log with the previous level.
 - [ ] A hostile plugin that tries to raise its own level is refused.
 
 ### Verification
@@ -88,7 +88,7 @@ Rust tests per level; the hostile-view fixture extended with a level-change atte
 
 ### Evidence and closure
 
-None yet.
+Code built 2026-12-02 ahead of T070's closure (status stays todo until the native suites pass for T070): `crates/atlas-core/src/safety_level.rs` (table `LEVEL_TABLE`), `plugin_level` and the gated `plugin_set_level_gated` in `plugin_host.rs`, applied to sandbox limits (`jobs.rs`) and the page policy (`ViewServer::start_at`). Trusted multiplies fuel x4, memory x4, host calls x5; owner x10, x8, x25 and its page may use the policy's listed origins. A level resets on disable, removal, reinstall and a changed manifest; the owner level needs an install record. Rust tests pass. Not done: the hostile-view fixture with a level-change attempt (no plugin-facing path to a level exists; a test asserts no host function mentions one), the readable table on the plugin's page, and the native journey.
 
 ### Stop conditions
 
