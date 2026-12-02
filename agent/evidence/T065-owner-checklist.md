@@ -2,8 +2,8 @@
 
 Not evidence yet: this is what the owner runs. The results become `T065-acceptance.md`. Also covers the T072 Safety page, which depends on the PIN.
 
-**Build:** InfraWerf 0.1.13, NSIS installer from revision `7b44131` (hash recorded at install).
-**Workspace:** the owner's own (`%APPDATA%\dev.atlas.workspace`), backed up first to `pre-0.1.13-install-<time>` with SHA-256 sums.
+**Build:** InfraWerf 0.1.13, NSIS installer from revision `2ff1cff`, installed 2026-12-03. Installer SHA-256 `DBCC3C717B6A2A220DED82CCD5C0BFF3A5676B0FFE24AC8D1868DDE16E6FB087`; installed `atlas-native.exe` SHA-256 `01FC66199BB3004413CA2462AE4C7B1A17638446EE11B4D1C78352D8284A33D4`.
+**Workspace:** the owner's own (`%APPDATA%\dev.atlas.workspace`), backed up first to `pre-0.1.13-install-20261203-000315` with SHA-256 sums (`SHA256SUMS`).
 **Server:** `spare-pc`. Every step only reads; nothing is changed on the server and no sudo is used.
 
 A PIN was already set on 2026-11-18 (`pin.json` exists). If you do not remember it, quit InfraWerf, delete `pin.json`, start again and set a new one. The backup keeps the old file.
