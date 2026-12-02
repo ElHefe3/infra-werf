@@ -39,6 +39,7 @@ const OWNER_ACTION: Record<string, string> = {
   all_plugins_off: "All plugins turned off by you", all_plugins_on: "Plugins turned back on by you",
   install: "Installed by you", remove: "Removed by you, with its permissions", update: "Updated by you", open_view: "View opened by you",
   set_schedule: "Schedule set by you", elevation_exception: "Sudo exception changed by you",
+  set_policy_profile: "Safety profile changed by you", set_policy_value: "Safety setting changed by you", set_safety_level: "Safety level changed by you",
 };
 const SOURCE: Record<string, string> = { folder: "From a folder", archive: "From an archive file", address: "From an HTTPS address" };
 const RUN_OUTCOME: Record<string, string> = { done: "Finished", cancelled: "Cancelled: its permissions changed while it ran", failed: "Failed: nothing was read", refused: "Refused: the plugin is not installed" };
@@ -62,7 +63,7 @@ export function describeActivity(entry: PluginActivity): { action: string; outco
     : { action: `Its view asked to run "${entry.detail}"`, outcome: entry.outcome === "refused" ? "Refused: not allowed on this server" : "Shown to you to decide" };
   if (entry.action === "run_command") return { action: entry.outcome === "refused" ? "Asked to run a command" : `Ran its command "${entry.detail}"`, outcome: RUN_OUTCOME[entry.outcome] ?? entry.outcome };
   const owner = OWNER_ACTION[entry.action];
-  if (owner) return { action: owner, outcome: entry.action === "enable" ? trustLabel(entry.detail as TrustLevel) : entry.action === "set_permissions" ? (entry.detail || "Everything withdrawn") : entry.action === "revoke_trusted_automation" ? "Now: changes with confirmation" : entry.action === "install" ? `${SOURCE[entry.detail] ?? entry.detail} · disabled until you enable it` : entry.action === "set_schedule" || entry.action === "elevation_exception" ? entry.detail : entry.action === "update" ? (entry.outcome === "failed" ? `Not applied (${entry.detail}); the installed version is unchanged` : `Version ${entry.detail}`) : "" };
+  if (owner) return { action: owner, outcome: entry.action === "enable" ? trustLabel(entry.detail as TrustLevel) : entry.action === "set_permissions" ? (entry.detail || "Everything withdrawn") : entry.action === "revoke_trusted_automation" ? "Now: changes with confirmation" : entry.action === "install" ? `${SOURCE[entry.detail] ?? entry.detail} · disabled until you enable it` : entry.action === "set_schedule" || entry.action === "elevation_exception" || entry.action.startsWith("set_policy_") || entry.action === "set_safety_level" ? entry.detail : entry.action === "update" ? (entry.outcome === "failed" ? `Not applied (${entry.detail}); the installed version is unchanged` : `Version ${entry.detail}`) : "" };
   const outcome = entry.outcome === "allowed" ? "Allowed" : entry.outcome === "needs_confirmation" ? "Allowed after your confirmation" : `Refused: ${REFUSAL[entry.detail as Refusal] ?? entry.detail}`;
   return { action: `Asked to use ${entry.action}`, outcome };
 }
