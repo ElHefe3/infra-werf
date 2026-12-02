@@ -78,3 +78,4 @@ Link important discoveries from affected feature packets and the checkpoint. Nev
 - [D069 Triage of the first security-scan results](D069-security-scan-triage-2026-11-20.md)
 - [D070 The owner adopts product pillars](D070-owner-adopts-pillars.md)
 - [D071 Decisions from the server threat model](D071-server-design-decisions.md)
+- [D072 Certificate plan for the headless server](D072-certificate-plan.md)
