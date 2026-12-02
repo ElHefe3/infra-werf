@@ -77,4 +77,4 @@ Link important discoveries from affected feature packets and the checkpoint. Nev
 - [D068 The glib advisory affects a Linux-only dependency](D068-glib-advisory-is-linux-only.md)
 - [D069 Triage of the first security-scan results](D069-security-scan-triage-2026-11-20.md)
 - [D070 The owner adopts product pillars](D070-owner-adopts-pillars.md)
-- [D071 Proposed decisions from the server threat model](D071-server-design-decisions.md)
+- [D071 Decisions from the server threat model](D071-server-design-decisions.md)
