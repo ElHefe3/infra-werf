@@ -2,9 +2,9 @@
 
 Not evidence yet: this is what the owner runs. The results become `T075-acceptance.md` and `S18-acceptance.md`.
 
-**Build:** InfraWerf 0.1.17, `target\release\bundle\nsis\InfraWerf_0.1.17_x64-setup.exe`, built 2026-12-03 from `239b7fe`. Installer SHA-256 `46488A90DB9BBBF8FF687EB94CA164D55ED388E1788A19C733AE6BC22203608C`. The full native suite (21 steps) passed on the release binary of this code, over several runs: `ssh` and `files` were updated for the close dialog; `file-changes`, `plugin-views` and `settings` each failed once on timing and passed on rerun (in the `settings` failure the screen showed the right values just after the check gave up).
-**Installed:** 2026-12-03, silent install, registry shows 0.1.17; installed `atlas-native.exe` SHA-256 `6FAE1F2A81DE2FF4FAA705B00EC55898DFD98CEF6F66BB5174C108BC3FAB1D09`.
-**Workspace:** your own, backed up first to `%APPDATA%\dev.atlas.workspace\pre-0.1.17-install-20261203-161818` (with `SHA256SUMS`; copies match the originals).
+**Build:** InfraWerf 0.1.18, `target\release\bundle\nsis\InfraWerf_0.1.18_x64-setup.exe`, built 2026-12-03 from `b3ab4d1`. Installer SHA-256 `DF7C99B4424A9E712F9EFC17E84136C449E558934CA64177F84AF85725410F1E`. The full native suite (21 steps) passed on the release binary of this code; `plugin-views` failed once at its view-text check and passed on rerun. 0.1.17 was installed first; checking it on your workspace found one live check shown as "Checking 3 servers over SSH", fixed in 0.1.18.
+**Installed:** 2026-12-03, silent install, registry shows 0.1.18; installed `atlas-native.exe` SHA-256 `935DC5F744D47E4DD5F776CCA63C26664A12E9A3D2395C914119BA78F608BE16`.
+**Workspace:** your own, backed up first to `%APPDATA%\dev.atlas.workspace\pre-0.1.18-install-20261203-200315` (with `SHA256SUMS`; copies match the originals).
 
 ## T075
 
