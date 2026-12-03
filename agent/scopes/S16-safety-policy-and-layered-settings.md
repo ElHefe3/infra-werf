@@ -1,6 +1,6 @@
 # S16 — Safety policy and layered settings
 
-<!-- atlas-scope: {"id":"S16","features":["F29","F30"],"depends_on":["S12","S15"],"window":2,"deferred":false} -->
+<!-- atlas-scope: {"id":"S16","features":["F29","F30"],"depends_on":["S12","S15"],"window":2,"deferred":false,"evidence":"../evidence/S16-acceptance.md"} -->
 
 ## Outcome
 
@@ -25,10 +25,10 @@ Ticket status is canonical in the feature packets; scope progress is derived.
 
 ## Acceptance gate
 
-- [ ] With the strict profile, every existing test and native suite behaves exactly as before.
-- [ ] Every rule that can be loosened is listed with its default, and a plugin cannot change its own trust level.
-- [ ] Settings resolve through the three layers and the shared-but-not-yet-synced state is visible on the map.
-- [ ] The owner accepts the layered settings on the installed build.
+- [x] With the strict profile, every existing test and native suite behaves exactly as before.
+- [x] Every rule that can be loosened is listed with its default, and a plugin cannot change its own trust level.
+- [x] Settings resolve through the three layers and the shared-but-not-yet-synced state is visible on the map.
+- [x] The owner accepts the layered settings on the installed build.
 
 ## Verification and refinement
 

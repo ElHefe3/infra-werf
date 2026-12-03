@@ -1,6 +1,6 @@
 # S17 — Safety settings page
 
-<!-- atlas-scope: {"id":"S17","features":["F31"],"depends_on":["S12","S14","S16"],"window":2,"deferred":false} -->
+<!-- atlas-scope: {"id":"S17","features":["F31"],"depends_on":["S12","S14","S16"],"window":2,"deferred":false,"evidence":"../evidence/S17-acceptance.md"} -->
 
 ## Outcome
 
@@ -22,10 +22,10 @@ Ticket status is canonical in the feature packets; scope progress is derived.
 
 ## Acceptance gate
 
-- [ ] A fresh install is on strict and every existing check passes.
-- [ ] Changing policy needs the PIN, and a plugin cannot reach the policy-changing commands.
-- [ ] Every loosened setting shows where it applies and is in the activity log.
-- [ ] The owner accepts the Safety page on the installed build.
+- [x] A fresh install is on strict and every existing check passes.
+- [x] Changing policy needs the PIN, and a plugin cannot reach the policy-changing commands.
+- [x] Every loosened setting shows where it applies and is in the activity log.
+- [x] The owner accepts the Safety page on the installed build.
 
 ## Verification and refinement
 
