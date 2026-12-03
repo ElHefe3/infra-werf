@@ -64,6 +64,14 @@ Install or update to Containers 1.2.0 from `a new folder\infrawerf-containers\pl
 - [x] Schedule its job (or wait for the schedule); after a run, the plugin's Containers tab shows container tiles with state, health and image, without pressing Run.
 - [x] Remove the Read saved state grant: the tab says it is not granted instead of showing data. Grant it again.
 
+## Recheck on 0.1.15 (T060, T066)
+
+**Build:** InfraWerf 0.1.15, installer SHA-256 `049153126854BCAF5FF98B065B59EA94E8475FDA8C1981AC473F32F964E43E49`, built 2026-12-03 from `7a95d96` plus the version bump; adds the plugin-list remove confirmation fix. `verify_native_plugin_install` (with the new list-row check) and `verify_native_safety` pass on it. Installed 2026-12-03 11:22 over 0.1.14 (silent NSIS, exit 0); installed `atlas-native.exe` SHA-256 `334B0B9C7D44861D06CF95DFFD2C8333F962068DE731644109616183E5D5A357`. Workspace backed up first to `pre-0.1.15-install-20261203-112252` (SHA-256 in `SHA256SUMS`).
+
+- [ ] T066: Settings → Plugins → Remove on a plugin's row: the confirmation sits inside the row below the name, covers nothing, and is readable in dark mode. Press Keep it.
+- [ ] T060: text, status pills, buttons, inputs, dialogs and map relationship labels are legible in dark, in both looks (the box above left unticked).
+- [ ] The Settings page list shows **Safety** between PIN and Plugins.
+
 ## Reply
 
 Tell me which boxes passed, which you skipped, and anything that looked wrong. I write one acceptance file per ticket and close those that pass; when all eight pass, S14 is complete.
