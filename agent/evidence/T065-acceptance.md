@@ -24,7 +24,7 @@ The owner asked for the checks to be run for them ("continue, I am willing to ri
 
 ## Findings, not blocking
 
-- **Lock now is covered by the workspace dialog.** While a server's workspace is open, the top-bar Lock now button cannot be clicked; the owner must close the workspace first. Lock now itself works.
+- **Lock now is covered by the workspace dialog.** While a server's workspace is open, the top-bar Lock now button cannot be clicked; the owner must close the workspace first. Lock now itself works. Fixed in `615aebd`: the workspace dialog has its own Lock now button, covered by step 9 of `scripts/verify_native_safety.mjs` (passed on the release build). Not yet in an installed build.
 - **Files and the PIN share a 5-minute clock.** An idle Files session locks itself at about the same time the unlock ends, so masking is usually seen as the session closing.
 
 ## Also verified (T072)
