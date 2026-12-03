@@ -71,9 +71,11 @@ try {
     for (const context of browser.contexts()) for (const candidate of context.pages()) if (candidate.url().startsWith('http://127.0.0.1:')) found.push(candidate);
     return found;
   };
-  const awaitView = async entry => {
+  // Both test plugins serve their view at /view/index.html, so a page that is
+  // still closing must not be taken for the next view.
+  const awaitView = async (entry, exclude = []) => {
     for (let i = 0; i < 100; i++) {
-      const found = (await viewPages()).find(p => p.url().endsWith(entry));
+      const found = (await viewPages()).find(p => p.url().endsWith(entry) && !p.isClosed() && !exclude.includes(p));
       if (found) return found;
       await delay(200);
     }
@@ -171,8 +173,8 @@ try {
 
   // 3. The example view reads what its grants allow and asks to run a command.
   await workspace.getByRole('tab', { name: 'Host dashboard', exact: true }).click();
-  const dashboard = await awaitView('/view/index.html');
   await expect.poll(() => hostile.isClosed()).toBe(true);
+  const dashboard = await awaitView('/view/index.html', [hostile]);
   // Requests that never reached the view (here, the page's own call without
   // the secret) are not charged to the plugin: one row counts them at close.
   await expect.poll(async () => (await log()).some(e => e.plugin_id === HOSTILE && e.action === 'view_blocked' && /^\d+ requests from outside the view were refused/.test(e.detail))).toBe(true);

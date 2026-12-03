@@ -7,6 +7,7 @@ import { errorMessage } from "./map-model";
 import { LayeredSettings } from "./layered-settings";
 import { SafetySettings } from "./safety";
 import { PluginActivitySection, PluginsSection } from "./plugins";
+import { missingSectionsNotice } from "./settings-model";
 
 // Application-wide Settings (D055, T052): everything about InfraWerf itself
 // that is not tied to one server. The core registers each section at the
@@ -59,6 +60,8 @@ export const SETTINGS_PAGES: { id: string; title: string; sections: string[] }[]
   { id: "plugins", title: "Plugins", sections: ["builtin.app-settings.plugins"] },
   { id: "activity", title: "Plugin activity", sections: ["builtin.app-settings.plugin-activity"] },
 ];
+const SECTION_TITLES: Record<string, string> = { "builtin.app-settings.history-retention": "History retention", "builtin.app-settings.preferences": "Preferences", "builtin.app-settings.ssh-discovery": "SSH alias discovery", "builtin.app-settings.menu-layout": "Menu layout" };
+function titleOf(id: string, page: string): string { return SECTION_TITLES[id] ?? page; }
 /** The page each section is on; anything not listed goes to "Other". */
 export function pageOf(sectionId: string): string { return SETTINGS_PAGES.find(page => page.sections.includes(sectionId))?.id ?? "other"; }
 // The page last shown, kept while InfraWerf runs.
@@ -82,10 +85,13 @@ export function SettingsScreen({ sections, monitoring, client, reload, resetMenu
   useEffect(() => { if (pluginFocus) { lastPage = "plugins"; setPageState("plugins"); } }, [pluginFocus]);
   const current = pages.find(entry => entry.id === page) ?? pages[0];
   const shown = sections.filter(section => pageOf(section.contribution.id) === current?.id);
+  // Every built-in section should be here; say so plainly if one is not.
+  const missing = missingSectionsNotice(SETTINGS_PAGES.flatMap(page => page.sections.map(id => ({ id, title: titleOf(id, page.title) }))), sections.map(section => section.contribution.id));
   return <div className="settings-screen settings-paged">
     <nav className="settings-nav" aria-label="Settings pages"><h2>Settings</h2>{pages.map(entry => <button key={entry.id} className={entry.id === current?.id ? "active" : ""} aria-current={entry.id === current?.id ? "page" : undefined} onClick={() => setPage(entry.id)}>{entry.title}</button>)}</nav>
     <div className="settings-page">
       {failure && <p className="form-error" role="alert">{failure}</p>}{message && <p role="status">{message}</p>}
+      {missing && <p className="form-error" role="alert" data-missing-sections>{missing}</p>}
       {shown.map(({ contribution, renderer }) => <section className="settings-section" key={contribution.id} aria-label={contribution.title}><h3>{contribution.title}</h3>{renderer(context)}</section>)}
       {!sections.length && <p className="empty-copy">No application settings are available.</p>}
     </div>

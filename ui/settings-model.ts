@@ -72,3 +72,14 @@ export function syncBadge(status: Pick<SyncStatus, "state" | "queued">): { text:
     case "out_of_sync": return { text: "Out of sync", tone: "warn" };
   }
 }
+
+/**
+ * InfraWerf's own Settings sections that did not arrive. The core always
+ * registers them, so a gap means the interface was handed something else;
+ * the notice names what is missing and what came, to tell the developer.
+ */
+export function missingSectionsNotice(expected: readonly { id: string; title: string }[], present: readonly string[]): string | null {
+  const missing = expected.filter(section => !present.includes(section.id));
+  if (!missing.length) return null;
+  return `Some of InfraWerf's own settings did not load: ${missing.map(s => s.title).join(", ")}. Quit and reopen InfraWerf. If this happens again, tell the developer: ${present.length} sections arrived (${present.join(", ") || "none"}).`;
+}

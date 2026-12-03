@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { changeLabel, syncBadge, syncLabel, canChange, canReset, showValue, sourceLabel, unresolved, workspaceLabel } from "./settings-model.ts";
+import { missingSectionsNotice, changeLabel, syncBadge, syncLabel, canChange, canReset, showValue, sourceLabel, unresolved, workspaceLabel } from "./settings-model.ts";
 
 test("the workspace layer's own value is stated, with its lock", () => {
   assert.equal(workspaceLabel({ workspace: null, locked: false }), "No workspace value.");
@@ -45,4 +45,12 @@ test("the map shows nothing for a local-only workspace and a mark for every othe
   assert.deepEqual(syncBadge({ state: "not_yet_shared", queued: 2 }), { text: "Not yet shared (2)", tone: "wait" });
   assert.deepEqual(syncBadge({ state: "offline", queued: 1 }), { text: "Server offline (1)", tone: "warn" });
   assert.deepEqual(syncBadge({ state: "out_of_sync", queued: 0 }), { text: "Out of sync", tone: "warn" });
+});
+
+test("missing built-in Settings sections are named, with what arrived", () => {
+  const expected = [{ id: "a", title: "General" }, { id: "b", title: "Safety" }, { id: "c", title: "Preferences" }];
+  assert.equal(missingSectionsNotice(expected, ["a", "b", "c"]), null);
+  const notice = missingSectionsNotice(expected, ["a"]);
+  assert.match(notice!, /did not load: Safety, Preferences\./);
+  assert.match(notice!, /1 sections arrived \(a\)/);
 });
