@@ -20,3 +20,13 @@ The owner accepted [SYNC-CONTRACT.md](../SYNC-CONTRACT.md), including the base r
 ## Left behind
 
 The workspace changes made during the review stay queued as "Not yet shared" on the owner's workspace, since no server exists. The settings and queue tables can be restored from `pre-0.1.16-install-20261203-134343` if the owner wants the mark gone.
+
+## Recheck, 2026-12-03
+
+The first review was ticked in a run of InfraWerf whose Settings had no Preferences section (and no Safety page), so the workspace-value steps could not have been done then; the workspace database held no workspace value and an empty queue. Cause not found; Settings now names any missing built-in section (`512cdfd`). The steps were redone by the owner on 0.1.16-0.1.18 and checked in the workspace database and on screen:
+
+- Steps 1-3: the owner's own value 90, then the workspace value 90 locked by the owner, with one queued change; the screen read "Set by the workspace (locked)", "Workspace value: 90, locked." and the top bar "Not yet shared (1)".
+- Step 4: the value, its source and the queued change were unchanged after several restarts and the upgrades to 0.1.17 and 0.1.18.
+- Step 5: Remove workspace value asked for the PIN (the owner entered it) and removed the workspace value; the removal was queued as a change with the owner as actor.
+
+Afterwards, as the owner asked, the settings and queue tables were emptied to match the pre-0.1.16 backup (the current database was backed up first to `pre-settings-restore-20261203-230954`); the integrity check passed and the "Not yet shared" mark is gone.

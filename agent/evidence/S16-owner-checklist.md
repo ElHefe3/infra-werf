@@ -25,3 +25,5 @@ The owner ran this on 2026-12-03 and ticked every box. The results are in `T073-
 ## Reply
 
 Tell me which boxes passed, anything that looked wrong, and whether to put the settings tables back from the backup. When all pass I close T073 and T074, then S16, which also lets T072 (the Safety page) close.
+
+**Recheck:** the first ticks were made in a run without the Preferences section; the workspace-value steps were redone and checked on 2026-12-03, recorded in [T073-acceptance](T073-acceptance.md#recheck-2026-12-03).
