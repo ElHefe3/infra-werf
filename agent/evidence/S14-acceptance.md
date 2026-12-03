@@ -33,4 +33,4 @@ The owner reviewed the installed builds 0.1.13 (T065), 0.1.14 and 0.1.15 on thei
 - Lock now was covered by an open workspace dialog (found in T065): fixed in `615aebd`, in 0.1.14.
 - The plugin list's remove confirmation covered the row (found in T066): fixed in `7a95d96`, in 0.1.15.
 - On 0.1.14 the owner's screenshot showed no Safety page in Settings; on 0.1.15 it is there. Not reproduced; cause unknown.
-- An idle Files session locks at about the same moment the 5-minute PIN unlock ends (T065). Recorded, not changed.
+- An idle Files session locks at about the same moment the 5-minute PIN unlock ends (T065). Recorded, not changed. Explained 2026-12-03: two separate 5-minute timers. A Files session closes after 5 minutes without activity (`crates/atlas-core/src/files.rs`, with a 30-minute absolute limit); the PIN unlock lasts 5 minutes (`pin.rs`, `UNLOCK_FOR`) and its expiry closes nothing (only Lock now closes sessions). Unlocking and opening Files together starts both at once. Not a bug; the idle limit is a security choice and can change only on the owner's decision.
