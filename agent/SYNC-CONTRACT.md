@@ -22,6 +22,7 @@ Keys, passwords, PINs or PIN hashes, protected data, raw sessions, and anything 
 | `locked` | Whether the workspace locks the setting |
 | `actor` | Who made the change (P7); never empty |
 | `made_at` | When it was made locally |
+| `base_revision` | The server revision of this key the change was made on top of, as last told to this PC by an `accepted` or `conflict` reply; absent if this PC never saw the server's value |
 
 **Reply** (server to client), exactly one per change:
 
@@ -29,7 +30,7 @@ Keys, passwords, PINs or PIN hashes, protected data, raw sessions, and anything 
 | --- | --- | --- |
 | `accepted(revision)` | The server stored it | Marks the change shared |
 | `rejected(reason)` | The server refuses it (for example the actor's role) | Keeps the local value, marks the change rejected, and shows the workspace as out of sync until the owner dismisses it |
-| `conflict(value, locked, revision)` | The server already holds a different value | **The server wins**: the local value is replaced with the server's, and the change is shown as replaced |
+| `conflict(value, locked, revision)` | The server holds the key at a revision other than the change's `base_revision` (someone else changed it since) | **The server wins**: the local value is replaced with the server's, and the change is shown as replaced |
 | no reply | The server cannot be reached | The change stays queued and shows "not yet shared" |
 
 A change with an `id` the server already applied gets the same reply again.
@@ -40,6 +41,8 @@ A change with an `id` the server already applied gets the same reply again.
 2. Changes are sent in the order they were made, one at a time; a failure to reach the server stops the pass and leaves the rest queued.
 3. A queued change stays until the server answers. It is not dropped because time has passed.
 4. Answers are kept for display until the owner dismisses them.
+5. The client remembers, per key, the last revision the server told it. A new change records it as `base_revision`.
+6. When a change is accepted, this PC's later queued changes to the same key are rebased onto the accepted revision, since they were made on top of it. After a conflict they keep their old base: they were made before this PC saw the server's value, so the server wins over them too.
 
 ## States the interface shows (P1)
 
@@ -55,7 +58,6 @@ Out of sync outranks offline, offline outranks not yet shared.
 
 ## Open for the server scope
 
-- **Base revision.** The real server decides a conflict by comparing the revision a change was made against with its own. The `Change` message needs a `base_revision` field for that; the stand-in decides by remembering which keys another person changed, so the field is not yet in the queue.
 - **Dismissed history.** How long answered changes are kept is a setting to define.
 
 ## Transport
