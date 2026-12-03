@@ -75,7 +75,11 @@ try {
   await page.screenshot({ path: path.join(directory, 'native-files-large.png') }); await home();
   await page.screenshot({ path: path.join(directory, 'native-files-home.png') });
   results.push('native root/home/deep/350-entry paging, Unicode/spaces/non-UTF8, exact u64 stat, symlink identity/follow and denied paths');
-  await invoke('plugin:window|close', { label: 'main' }); await expect(dialog.getByRole('alert')).toContainText('Lock open sessions'); expect(app.exitCode).toBe(null);
+  // T075: closing with an open session asks; keeping it open changes nothing.
+  await invoke('plugin:window|close', { label: 'main' });
+  const ask = page.getByRole('dialog', { name: 'InfraWerf is still working', exact: true });
+  await expect(ask).toContainText('An open files or terminal session');
+  await ask.getByRole('button', { name: /^Keep InfraWerf open/ }).click(); await expect(ask).not.toBeVisible(); expect(app.exitCode).toBe(null);
   await dialog.getByRole('button', { name: 'Lock session', exact: true }).click();
   await expect(dialog.locator('.file-list')).toHaveCount(0); await expect(dialog.locator('.file-session')).toHaveCount(0);
   await expect.poll(async () => (await invoke('workspace_status')).pending_operations).toBe(0);
