@@ -216,9 +216,18 @@ mod tests {
         assert_eq!(
             state.items,
             vec![
-                WorkItem { kind: WorkKind::Request, count: 1 },
-                WorkItem { kind: WorkKind::ReachabilityCheck, count: 1 },
-                WorkItem { kind: WorkKind::LiveCheck, count: 2 },
+                WorkItem {
+                    kind: WorkKind::Request,
+                    count: 1
+                },
+                WorkItem {
+                    kind: WorkKind::ReachabilityCheck,
+                    count: 1
+                },
+                WorkItem {
+                    kind: WorkKind::LiveCheck,
+                    count: 2
+                },
             ]
         );
     }
@@ -258,11 +267,23 @@ mod tests {
         work.begin(WorkKind::LiveCheck).unwrap();
         work.begin_part(WorkKind::LiveCheck).unwrap();
         work.begin_part(WorkKind::LiveCheck).unwrap();
-        assert_eq!(work.state().items, vec![WorkItem { kind: WorkKind::LiveCheck, count: 1 }]);
+        assert_eq!(
+            work.state().items,
+            vec![WorkItem {
+                kind: WorkKind::LiveCheck,
+                count: 1
+            }]
+        );
         assert!(!work.request_close());
         work.end(WorkKind::LiveCheck);
         // A step that outlives its check is still shown, as one.
-        assert_eq!(work.state().items, vec![WorkItem { kind: WorkKind::LiveCheck, count: 1 }]);
+        assert_eq!(
+            work.state().items,
+            vec![WorkItem {
+                kind: WorkKind::LiveCheck,
+                count: 1
+            }]
+        );
         work.end_part(WorkKind::LiveCheck);
         work.end_part(WorkKind::LiveCheck);
         assert!(work.state().items.is_empty());

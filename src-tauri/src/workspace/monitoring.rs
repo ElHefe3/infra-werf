@@ -149,7 +149,9 @@ impl Workspace {
                 .due
                 .get(&record.server_id)
                 .is_none_or(|(revision, _)| revision != &record.revision);
-            let Ok(operation) = self.begin_as(atlas_core::work::WorkKind::LiveCheck) else { return };
+            let Ok(operation) = self.begin_as(atlas_core::work::WorkKind::LiveCheck) else {
+                return;
+            };
             scheduler.running.insert(record.server_id.clone());
             let workspace = self.clone();
             let failed_id = record.server_id.clone();

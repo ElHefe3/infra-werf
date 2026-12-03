@@ -19,15 +19,14 @@ pub fn hostname(value: &str) -> Result<String, AtlasError> {
         return Ok(value);
     }
     // Scoped IPv6 addresses are accepted without permitting SSH option syntax.
-    if let Some((address, scope)) = value.split_once('%') {
-        if address.parse::<std::net::Ipv6Addr>().is_ok()
-            && !scope.is_empty()
-            && scope
-                .bytes()
-                .all(|c| c.is_ascii_alphanumeric() || b"_.:-".contains(&c))
-        {
-            return Ok(value);
-        }
+    if let Some((address, scope)) = value.split_once('%')
+        && address.parse::<std::net::Ipv6Addr>().is_ok()
+        && !scope.is_empty()
+        && scope
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b"_.:-".contains(&c))
+    {
+        return Ok(value);
     }
     let valid = value.trim_end_matches('.').split('.').all(|label| {
         !label.is_empty()

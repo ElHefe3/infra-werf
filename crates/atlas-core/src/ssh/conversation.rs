@@ -110,72 +110,6 @@ pub(crate) fn authenticated_host_key(
         })
 }
 
-#[cfg(test)]
-mod trust_path_tests {
-    use super::*;
-
-    #[test]
-    fn configured_public_key_is_recovered_from_literal_and_escaped_diagnostics() {
-        let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join("known hosts");
-        let bytes = b"synthetic public host key";
-        let public = STANDARD.encode(bytes);
-        let fingerprint = format!("SHA256:{}", STANDARD_NO_PAD.encode(Sha256::digest(bytes)));
-        std::fs::write(&path, format!("fixture ssh-ed25519 {public}\n")).unwrap();
-        let sources = known_host_sources(&format!("userknownhostsfile {}\n", path.display()));
-        let diagnostic = |value: &str| {
-            format!("debug1: sshconnect.c:check_host_key():123 (pid=456): Found key in {value}:1")
-        };
-        let literal = path.to_string_lossy();
-        let escaped = literal.replace('\\', "\\\\");
-        for spelling in [literal.as_ref(), escaped.as_str()] {
-            assert!(
-                authenticated_host_key(&sources, &diagnostic(spelling), &fingerprint).is_some()
-            );
-        }
-        assert!(authenticated_host_key(&sources, &diagnostic(&literal), "SHA256:wrong").is_none());
-        assert!(authenticated_host_key(&[], &diagnostic(&literal), &fingerprint).is_none());
-        let sibling = directory.path().join("private-key");
-        std::fs::copy(&path, &sibling).unwrap();
-        assert!(
-            authenticated_host_key(
-                &sources,
-                &diagnostic(&sibling.to_string_lossy()),
-                &fingerprint
-            )
-            .is_none()
-        );
-        let suffix_sources =
-            known_host_sources(&format!("userknownhostsfile {}.other\n", path.display()));
-        assert!(
-            authenticated_host_key(&suffix_sources, &diagnostic(&literal), &fingerprint).is_none()
-        );
-        let spoof = diagnostic(&literal).replace("sshconnect.c", "remote.c");
-        assert!(authenticated_host_key(&sources, &spoof, &fingerprint).is_none());
-        assert!(
-            authenticated_host_key(
-                &sources,
-                &diagnostic(&literal).replace(":1", ":0"),
-                &fingerprint
-            )
-            .is_none()
-        );
-    }
-
-    #[test]
-    #[cfg(windows)]
-    fn decoding_preserves_unc_prefix_and_mixed_separators() {
-        assert_eq!(
-            diagnostic_path(r"C:\\Users\\Example User/.ssh/known_hosts"),
-            r"C:\Users\Example User/.ssh/known_hosts"
-        );
-        assert_eq!(
-            diagnostic_path(r"\\\\server\\share\\known_hosts"),
-            r"\\server\share\known_hosts"
-        );
-    }
-}
-
 fn fail(code: ErrorCode) -> AtlasError {
     AtlasError::new(code)
 }
@@ -554,4 +488,70 @@ fn conversation(
     let _ = out_reader.join();
     let _ = err_reader.join();
     result
+}
+
+#[cfg(test)]
+mod trust_path_tests {
+    use super::*;
+
+    #[test]
+    fn configured_public_key_is_recovered_from_literal_and_escaped_diagnostics() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("known hosts");
+        let bytes = b"synthetic public host key";
+        let public = STANDARD.encode(bytes);
+        let fingerprint = format!("SHA256:{}", STANDARD_NO_PAD.encode(Sha256::digest(bytes)));
+        std::fs::write(&path, format!("fixture ssh-ed25519 {public}\n")).unwrap();
+        let sources = known_host_sources(&format!("userknownhostsfile {}\n", path.display()));
+        let diagnostic = |value: &str| {
+            format!("debug1: sshconnect.c:check_host_key():123 (pid=456): Found key in {value}:1")
+        };
+        let literal = path.to_string_lossy();
+        let escaped = literal.replace('\\', "\\\\");
+        for spelling in [literal.as_ref(), escaped.as_str()] {
+            assert!(
+                authenticated_host_key(&sources, &diagnostic(spelling), &fingerprint).is_some()
+            );
+        }
+        assert!(authenticated_host_key(&sources, &diagnostic(&literal), "SHA256:wrong").is_none());
+        assert!(authenticated_host_key(&[], &diagnostic(&literal), &fingerprint).is_none());
+        let sibling = directory.path().join("private-key");
+        std::fs::copy(&path, &sibling).unwrap();
+        assert!(
+            authenticated_host_key(
+                &sources,
+                &diagnostic(&sibling.to_string_lossy()),
+                &fingerprint
+            )
+            .is_none()
+        );
+        let suffix_sources =
+            known_host_sources(&format!("userknownhostsfile {}.other\n", path.display()));
+        assert!(
+            authenticated_host_key(&suffix_sources, &diagnostic(&literal), &fingerprint).is_none()
+        );
+        let spoof = diagnostic(&literal).replace("sshconnect.c", "remote.c");
+        assert!(authenticated_host_key(&sources, &spoof, &fingerprint).is_none());
+        assert!(
+            authenticated_host_key(
+                &sources,
+                &diagnostic(&literal).replace(":1", ":0"),
+                &fingerprint
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn decoding_preserves_unc_prefix_and_mixed_separators() {
+        assert_eq!(
+            diagnostic_path(r"C:\\Users\\Example User/.ssh/known_hosts"),
+            r"C:\Users\Example User/.ssh/known_hosts"
+        );
+        assert_eq!(
+            diagnostic_path(r"\\\\server\\share\\known_hosts"),
+            r"\\server\share\known_hosts"
+        );
+    }
 }

@@ -1001,9 +1001,7 @@ mod tests {
     #[test]
     fn parser_bounds_logs_and_keeps_protocol_looking_log_lines_as_data() {
         let id = "wl1_0000000000000000000000000000000000000000000000000000000000000000";
-        let sample = format!(
-            "ATLAS_WORKLOAD_V1\nSTATE\trunning\nDETAIL\tActive state\tactive\nLOG_STATE\tavailable\nLOGS_TRUNCATED\tfalse\nLOGS_BEGIN\nordinary\nLOGS_BEGIN\nlog data\n"
-        );
+        let sample = "ATLAS_WORKLOAD_V1\nSTATE\trunning\nDETAIL\tActive state\tactive\nLOG_STATE\tavailable\nLOGS_TRUNCATED\tfalse\nLOGS_BEGIN\nordinary\nLOGS_BEGIN\nlog data\n".to_string();
         let parsed = parse_workload_inspection(&sample, id).unwrap();
         assert_eq!(parsed.workload_id, id);
         assert_eq!(parsed.state, WorkloadState::Running);
