@@ -473,13 +473,19 @@ impl Workspace {
     /// Admits an operation: of the kind this thread is doing, or else a
     /// request from the owner.
     pub fn begin(self: &Arc<Self>) -> Result<Operation, AtlasError> {
-        let kind = CURRENT_WORK.with(|current| current.get()).unwrap_or(WorkKind::Request);
-        self.begin_as(kind)
+        match CURRENT_WORK.with(|current| current.get()) {
+            // A step inside a check or job: counted, not shown as more work.
+            Some(kind) => {
+                self.work.lock().map_err(|_| failure())?.begin_part(kind)?;
+                Ok(Operation(self.clone(), kind, true))
+            }
+            None => self.begin_as(WorkKind::Request),
+        }
     }
 
     pub fn begin_as(self: &Arc<Self>, kind: WorkKind) -> Result<Operation, AtlasError> {
         self.work.lock().map_err(|_| failure())?.begin(kind)?;
-        Ok(Operation(self.clone(), kind))
+        Ok(Operation(self.clone(), kind, false))
     }
 
     /// The same lock admits operations and closes the app, avoiding a race
@@ -1356,11 +1362,15 @@ impl Workspace {
     }
 }
 
-pub struct Operation(Arc<Workspace>, WorkKind);
+pub struct Operation(Arc<Workspace>, WorkKind, bool);
 impl Drop for Operation {
     fn drop(&mut self) {
         if let Ok(mut work) = self.0.work.lock() {
-            work.end(self.1);
+            if self.2 {
+                work.end_part(self.1);
+            } else {
+                work.end(self.1);
+            }
         }
     }
 }
@@ -1448,7 +1458,7 @@ mod tests {
         let state = workspace.work_state().unwrap();
         assert_eq!(
             state.items.iter().map(|i| (i.kind, i.count)).collect::<Vec<_>>(),
-            vec![(WorkKind::Request, 1), (WorkKind::LiveCheck, 2)]
+            vec![(WorkKind::Request, 1), (WorkKind::LiveCheck, 1)]
         );
         // A refused close changes nothing; background work still starts.
         assert!(!workspace.request_close());

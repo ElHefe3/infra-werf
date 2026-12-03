@@ -67,6 +67,10 @@ pub struct WorkState {
 #[derive(Debug, Default)]
 pub struct WorkRegister {
     counts: BTreeMap<WorkKind, u32>,
+    /// Of `counts`, the operations that are steps inside another piece of
+    /// work of the same kind (an SSH check inside a live check): they keep a
+    /// close waiting but are not shown as more work.
+    parts: BTreeMap<WorkKind, u32>,
     mode: CloseMode,
     closed: bool,
 }
@@ -89,13 +93,20 @@ impl WorkRegister {
         Ok(())
     }
 
+    /// Admits a step inside running work of `kind`, under the same rules.
+    pub fn begin_part(&mut self, kind: WorkKind) -> Result<(), AtlasError> {
+        self.begin(kind)?;
+        *self.parts.entry(kind).or_default() += 1;
+        Ok(())
+    }
+
     pub fn end(&mut self, kind: WorkKind) {
-        if let Some(count) = self.counts.get_mut(&kind) {
-            *count = count.saturating_sub(1);
-            if *count == 0 {
-                self.counts.remove(&kind);
-            }
-        }
+        decrement(&mut self.counts, kind);
+    }
+
+    pub fn end_part(&mut self, kind: WorkKind) {
+        decrement(&mut self.parts, kind);
+        decrement(&mut self.counts, kind);
     }
 
     pub fn running(&self) -> u32 {
@@ -148,10 +159,22 @@ impl WorkRegister {
                 .iter()
                 .map(|(kind, count)| WorkItem {
                     kind: *kind,
-                    count: *count,
+                    // At least one: steps can outlive the work that began them.
+                    count: count
+                        .saturating_sub(self.parts.get(kind).copied().unwrap_or(0))
+                        .max(1),
                 })
                 .collect(),
             closing: self.mode,
+        }
+    }
+}
+
+fn decrement(map: &mut BTreeMap<WorkKind, u32>, kind: WorkKind) {
+    if let Some(count) = map.get_mut(&kind) {
+        *count = count.saturating_sub(1);
+        if *count == 0 {
+            map.remove(&kind);
         }
     }
 }
@@ -227,6 +250,23 @@ mod tests {
         assert!(work.begin(WorkKind::Request).is_err());
         work.end(WorkKind::PluginJob);
         assert!(work.close_due());
+    }
+
+    #[test]
+    fn steps_inside_work_keep_a_close_waiting_but_are_not_shown_as_more_work() {
+        let mut work = WorkRegister::default();
+        work.begin(WorkKind::LiveCheck).unwrap();
+        work.begin_part(WorkKind::LiveCheck).unwrap();
+        work.begin_part(WorkKind::LiveCheck).unwrap();
+        assert_eq!(work.state().items, vec![WorkItem { kind: WorkKind::LiveCheck, count: 1 }]);
+        assert!(!work.request_close());
+        work.end(WorkKind::LiveCheck);
+        // A step that outlives its check is still shown, as one.
+        assert_eq!(work.state().items, vec![WorkItem { kind: WorkKind::LiveCheck, count: 1 }]);
+        work.end_part(WorkKind::LiveCheck);
+        work.end_part(WorkKind::LiveCheck);
+        assert!(work.state().items.is_empty());
+        assert!(work.request_close());
     }
 
     #[test]
