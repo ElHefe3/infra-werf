@@ -45,6 +45,39 @@ impl Workspace {
         state
     }
 
+    /// Sets the workspace's value for a setting (T073), optionally locking
+    /// it, and queues the change for sharing (T074). The owner is the actor.
+    pub fn workspace_setting_set(
+        &self,
+        key: &str,
+        value: &atlas_core::settings::SettingValue,
+        locked: bool,
+    ) -> Result<Vec<atlas_core::settings::SettingReading>, AtlasError> {
+        self.require_owner()?;
+        self.with_store(|store| {
+            store.set_workspace_setting(
+                atlas_core::settings::BUILT_IN,
+                atlas_core::settings::OWNER,
+                key,
+                value,
+                locked,
+            )?;
+            store.settings()
+        })
+    }
+
+    /// Removes the workspace's value so the default answers; queued too.
+    pub fn workspace_setting_clear(
+        &self,
+        key: &str,
+    ) -> Result<Vec<atlas_core::settings::SettingReading>, AtlasError> {
+        self.require_owner()?;
+        self.with_store(|store| {
+            store.clear_workspace_setting(atlas_core::settings::BUILT_IN, key)?;
+            store.settings()
+        })
+    }
+
     pub fn plugin_set_level(
         &self,
         plugin: &str,

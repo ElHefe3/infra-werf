@@ -1,4 +1,5 @@
 mod apps;
+mod standin_sync;
 mod workspace;
 
 use atlas_core::files::{
@@ -1149,6 +1150,64 @@ fn setting_set(
         store.settings()
     })
 }
+/// Sets the workspace's value (T073): main window only, PIN required.
+#[tauri::command]
+fn workspace_setting_set(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    key: String,
+    value: atlas_core::settings::SettingValue,
+    locked: bool,
+) -> Result<Vec<atlas_core::settings::SettingReading>, AtlasError> {
+    local_desktop(&window)?;
+    let _operation = workspace.inner().begin()?;
+    workspace.workspace_setting_set(&key, &value, locked)
+}
+/// Removes the workspace's value: main window only, PIN required.
+#[tauri::command]
+fn workspace_setting_clear(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    key: String,
+) -> Result<Vec<atlas_core::settings::SettingReading>, AtlasError> {
+    local_desktop(&window)?;
+    let _operation = workspace.inner().begin()?;
+    workspace.workspace_setting_clear(&key)
+}
+/// Test builds only (`standin-sync`): configure the stand-in sync server.
+#[tauri::command]
+fn standin_sync(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    online: bool,
+    refuse: Vec<String>,
+    hold: Option<standin_sync::Hold>,
+) -> Result<atlas_core::sync::SyncStatus, AtlasError> {
+    local_desktop(&window)?;
+    standin_sync::configure(&workspace, online, refuse, hold)
+}
+/// Test builds only (`standin-sync`): offer the queue to the stand-in.
+#[tauri::command]
+fn standin_sync_pass(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+) -> Result<atlas_core::sync::SyncStatus, AtlasError> {
+    local_desktop(&window)?;
+    standin_sync::pass(&workspace)
+}
+/// The owner has seen a refused or replaced change (T074).
+#[tauri::command]
+fn sync_dismiss(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    id: String,
+) -> Result<atlas_core::sync::SyncStatus, AtlasError> {
+    local_desktop(&window)?;
+    workspace.with_store(|store| {
+        store.sync_dismiss(&id)?;
+        store.sync_status()
+    })
+}
 /// Removes the owner's own value so the workspace or default answers.
 #[tauri::command]
 fn setting_clear(
@@ -1466,7 +1525,7 @@ pub fn run() {
             }
         }
     })
-    .invoke_handler(tauri::generate_handler![policy_state, policy_set_profile, policy_set_value, plugin_set_level, sync_status, settings_state, setting_set, setting_clear, extensions_state, plugins_state, plugin_enable, plugin_disable, plugin_install, plugin_update_check, plugin_update_apply, plugin_update_discard, plugin_remove, plugin_pick_source, plugin_set_grant, plugin_authorize, plugin_activity, plugins_set_all_off, plugin_revoke_trusted, pack_state, pack_run, plugin_jobs, plugin_job_run, plugin_job_answer, plugin_job_asks, plugin_job_cancel, plugin_set_schedule, plugin_set_elevation, plugin_views, plugin_view_open, plugin_view_bounds, plugin_view_close, plugin_views_open, plugin_view_answer, pack_map, pack_apps, apps::pack_app_open, apps::tunnel_open, apps::tunnel_discover, apps::tunnel_close, apps::tunnel_close_all, apps::tunnel_list, apps::tunnel_focus, monitoring_accept_identity, monitoring_state, monitoring_configure, monitoring_history_limit, monitoring_discover, foundation_status, workspace_status, map_state, retry_workspace, add_server, update_server, remove_server, add_relationship, remove_relationship, import_reports, ssh_prepare, ssh_verify, ssh_cancel, health_configure, health_status, health_cancel, inventory_refresh, files_prepare, pin_status,
+    .invoke_handler(tauri::generate_handler![policy_state, policy_set_profile, policy_set_value, plugin_set_level, sync_status, sync_dismiss, standin_sync, standin_sync_pass, settings_state, setting_set, setting_clear, workspace_setting_set, workspace_setting_clear, extensions_state, plugins_state, plugin_enable, plugin_disable, plugin_install, plugin_update_check, plugin_update_apply, plugin_update_discard, plugin_remove, plugin_pick_source, plugin_set_grant, plugin_authorize, plugin_activity, plugins_set_all_off, plugin_revoke_trusted, pack_state, pack_run, plugin_jobs, plugin_job_run, plugin_job_answer, plugin_job_asks, plugin_job_cancel, plugin_set_schedule, plugin_set_elevation, plugin_views, plugin_view_open, plugin_view_bounds, plugin_view_close, plugin_views_open, plugin_view_answer, pack_map, pack_apps, apps::pack_app_open, apps::tunnel_open, apps::tunnel_discover, apps::tunnel_close, apps::tunnel_close_all, apps::tunnel_list, apps::tunnel_focus, monitoring_accept_identity, monitoring_state, monitoring_configure, monitoring_history_limit, monitoring_discover, foundation_status, workspace_status, map_state, retry_workspace, add_server, update_server, remove_server, add_relationship, remove_relationship, import_reports, ssh_prepare, ssh_verify, ssh_cancel, health_configure, health_status, health_cancel, inventory_refresh, files_prepare, pin_status,
             pin_unlock,
             pin_lock,
             pin_set,

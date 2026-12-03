@@ -555,6 +555,11 @@ img.app-icon { padding: 4px; background: rgba(255, 255, 255, .85); }
 .layered-settings input[type="checkbox"] { justify-self: end; width: 18px; height: 18px; }
 .layered-settings .muted { grid-column: 1 / -1; font-weight: 400; }
 .layered-settings button { grid-column: 1 / -1; justify-self: start; }
+.layered-settings .workspace-layer { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 0 0; border-top: 1px dashed var(--border); font-size: 13px; }
+.layered-settings .workspace-layer label.inline-check { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; }
+.layered-settings .workspace-layer button { grid-column: auto; }
+.sync-unresolved { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.sync-unresolved li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 [data-sync] { font-weight: 600; margin: 10px 0 0; }
 
 /* Settings → Safety (T072) */

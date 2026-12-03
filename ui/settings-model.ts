@@ -42,6 +42,26 @@ export function syncLabel(status: Pick<SyncStatus, "state" | "queued" | "server"
   return words[status.state];
 }
 
+/** Dispatched on `window` after a shared setting changes, so the top bar refreshes. */
+export const SYNC_CHANGED = "infrawerf:sync-changed";
+
+/** The workspace layer's own value for a setting, in words. */
+export function workspaceLabel(reading: Pick<SettingReading, "workspace" | "locked">): string {
+  if (reading.workspace === null) return "No workspace value.";
+  return `Workspace value: ${showValue(reading.workspace)}${reading.locked ? ", locked" : ""}.`;
+}
+
+/** Changes the server refused or replaced that the owner has not dismissed. */
+export function unresolved(status: Pick<SyncStatus, "changes">): SyncStatus["changes"] {
+  return status.changes.filter(change => change.state === "rejected" || change.state === "replaced");
+}
+
+/** One refused or replaced change, in words. */
+export function changeLabel(change: Pick<SyncStatus["changes"][number], "key" | "state" | "detail">): string {
+  const what = settingTitle(change.key);
+  return change.state === "rejected" ? `${what}: the server refused it (${change.detail}).` : `${what}: ${change.detail}; your value was replaced.`;
+}
+
 /** The mark the map's top bar shows for the workspace, or nothing when there is nothing to say. */
 export function syncBadge(status: Pick<SyncStatus, "state" | "queued">): { text: string; tone: "ok" | "wait" | "warn" } | null {
   switch (status.state) {

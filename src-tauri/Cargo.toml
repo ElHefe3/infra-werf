@@ -21,6 +21,12 @@ chrono = { version = "=0.4.45", default-features = false, features = ["clock", "
 zeroize = "=1.9.1"
 tempfile = "=3.27.0"
 
+[features]
+# Test builds only: an in-memory stand-in sync server the native journey can
+# switch off and on (T074). The installer build never enables it; without it
+# the two stand-in commands answer "not found".
+standin-sync = []
+
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "=2.5.4"
 tauri-plugin-dialog = "=2.8.3"

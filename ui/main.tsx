@@ -19,7 +19,7 @@ import type { View } from "./menu-model";
 import type { MonitoringState, PackMapState } from "./contracts.gen";
 import { edgeLook, kindKey, kindsBetween } from "./pack-map-model";
 import type { MapServer, MapState, Relationship, SyncStatus, WorkspaceStatus } from "./contracts.gen";
-import { syncBadge } from "./settings-model";
+import { SYNC_CHANGED, syncBadge } from "./settings-model";
 import { CARD, errorMessage, labelSize, matches, observedLabel, pathPoints, placeLabels, reachabilityLabel, routeEdges, workloads, type Point, type Port, type Side } from "./map-model";
 import "@xyflow/react/dist/style.css";
 import "./style.css";
@@ -182,6 +182,8 @@ function App() {
   const [sync, setSync] = useState<SyncStatus | null>(null);
   // The sharing state follows every change to the workspace.
   useEffect(() => { client.syncStatus().then(setSync, () => setSync(null)); }, [state]);
+  // ...and every change to a shared setting, which does not touch the map.
+  useEffect(() => { const update = () => void client.syncStatus().then(setSync, () => setSync(null)); window.addEventListener(SYNC_CHANGED, update); return () => window.removeEventListener(SYNC_CHANGED, update); }, [client]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   // A confirmation fades after a moment; errors stay until dismissed.

@@ -621,7 +621,16 @@ layer: SettingLayer,
 /**
  * The workspace locked this setting, so a personal value is ignored.
  */
-locked: boolean, };
+locked: boolean,
+/**
+ * The workspace layer's own value, shown even when a personal value
+ * answers instead.
+ */
+workspace: SettingValue | null,
+/**
+ * Whether a workspace may lock this setting.
+ */
+lockable: boolean, };
 export type ChangeState = "queued" | "accepted" | "rejected" | "replaced" | "dismissed";
 export type WorkspaceSync = "local_only" | "not_yet_shared" | "offline" | "out_of_sync" | "shared";
 export type ChangeView = { id: string, key: string, actor: string, made_at: string, state: ChangeState, detail: string, };
