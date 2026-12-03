@@ -3,7 +3,8 @@ import type { CloseMode, WorkItem, WorkKind, WorkState } from "./contracts.gen.t
 // Work in progress and closing while busy (T075).
 
 const PHRASES: Record<WorkKind, (n: number) => string> = {
-  request: n => n === 1 ? "Finishing something you asked for" : `Finishing ${n} things you asked for`,
+  // One action can run several steps, so requests are not counted.
+  request: () => "Finishing something you asked for",
   reachability_check: n => n === 1 ? "Checking whether a server responds" : `Checking whether ${n} servers respond`,
   live_check: n => n === 1 ? "Checking a server over SSH" : `Checking ${n} servers over SSH`,
   ssh_discovery: () => "Reading your SSH configuration",
