@@ -420,19 +420,18 @@ fn serve(
     api: &dyn ViewApi,
     request: Request,
 ) {
-    let mut stream = stream;
     // The page's own origin only: no other host name (DNS rebinding), and
     // no request from another site.
     let origin = format!("http://127.0.0.1:{port}");
     if request.host.as_deref() != Some(&origin["http://".len()..]) {
         api.blocked("wrong_host", request.host.as_deref().unwrap_or(""));
-        respond(&mut stream, 403, "text/plain", b"Forbidden", token);
+        respond(stream, 403, "text/plain", b"Forbidden", token);
         return;
     }
     let path = request.target.split(['?', '#']).next().unwrap_or_default();
     let Some(rest) = path.strip_prefix(&format!("/{token}/")) else {
         api.blocked("no_secret", "");
-        respond(&mut stream, 404, "text/plain", b"Not found", token);
+        respond(stream, 404, "text/plain", b"Not found", token);
         return;
     };
     if let Some(call) = rest.strip_prefix(API_PREFIX) {
@@ -444,7 +443,7 @@ fn serve(
         if cross_site {
             api.blocked("cross_origin", request.origin.as_deref().unwrap_or(""));
             json(
-                &mut stream,
+                stream,
                 &ApiReply::refused(403, "cross_origin", "Requests come from the view only."),
                 token,
             );
@@ -473,31 +472,31 @@ fn serve(
                 "content_policy",
                 &format!("{directive} {}", blocked_target(blocked)),
             );
-            json(&mut stream, &ApiReply::ok(serde_json::json!({})), token);
+            json(stream, &ApiReply::ok(serde_json::json!({})), token);
             return;
         }
         if request.method != "GET" && request.method != "POST" {
             json(
-                &mut stream,
+                stream,
                 &ApiReply::refused(405, "method", "Use GET or POST."),
                 token,
             );
             return;
         }
         let reply = api.call(&request.method, call, &request.body);
-        json(&mut stream, &reply, token);
+        json(stream, &reply, token);
         return;
     }
     if request.method != "GET" {
-        respond(&mut stream, 405, "text/plain", b"Method not allowed", token);
+        respond(stream, 405, "text/plain", b"Method not allowed", token);
         return;
     }
     let Ok(parts) = clean_path(rest) else {
-        respond(&mut stream, 404, "text/plain", b"Not found", token);
+        respond(stream, 404, "text/plain", b"Not found", token);
         return;
     };
     if parts.iter().any(|part| part.starts_with('.')) {
-        respond(&mut stream, 404, "text/plain", b"Not found", token);
+        respond(stream, 404, "text/plain", b"Not found", token);
         return;
     }
     // Exactly a file the view read when it opened: no short names, no
@@ -506,8 +505,8 @@ fn serve(
         .get(&parts.join("/"))
         .filter(|bytes| bytes.len() as u64 <= crate::policy::current().view.max_asset_bytes)
     {
-        Some(bytes) => respond(&mut stream, 200, content_type(rest), bytes, token),
-        None => respond(&mut stream, 404, "text/plain", b"Not found", token),
+        Some(bytes) => respond(stream, 200, content_type(rest), bytes, token),
+        None => respond(stream, 404, "text/plain", b"Not found", token),
     }
     let _ = stream.shutdown(Shutdown::Both);
 }
@@ -792,12 +791,11 @@ mod tests {
             .set_read_timeout(Some(Duration::from_secs(2)))
             .unwrap();
         let mut nothing = Vec::new();
-        assert_eq!(
+        assert!(
             extra
                 .read_to_end(&mut nothing)
                 .map(|n| n == 0)
-                .unwrap_or(true),
-            true
+                .unwrap_or(true)
         );
         std::thread::sleep(REQUEST_LINE_DEADLINE + Duration::from_millis(500));
         let page = get(port, &format!("/{secret}/view/index.html"), &host, "");

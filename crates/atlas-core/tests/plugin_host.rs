@@ -968,7 +968,7 @@ fn pack_badges_apps_and_relationship_kinds_appear_only_where_the_owner_allowed_t
         .unwrap();
     assert_eq!(badges(&f), [(alpha.clone(), "system-state".to_owned())]);
     assert_eq!(kinds(&f).len(), 1);
-    assert_eq!(kinds(&f)[0].server_ids, [alpha.clone()]);
+    assert_eq!(kinds(&f)[0].server_ids, std::slice::from_ref(&alpha));
     assert!(apps(&f, &alpha).is_empty());
     assert_eq!(
         f.store

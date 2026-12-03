@@ -477,12 +477,11 @@ impl Queue {
                     .session
                     .upgrade()
                     .is_some_and(|session| session.valid(policy))
+                    && let Ok(mut view) = record.view.lock()
                 {
-                    if let Ok(mut view) = record.view.lock() {
-                        view.remote = None;
-                        view.local_name = None;
-                        view.checksum = None;
-                    }
+                    view.remote = None;
+                    view.local_name = None;
+                    view.checksum = None;
                 }
             }
         }
@@ -1258,10 +1257,9 @@ fn download(
             )
         })
         && context.checkpoint().is_ok()
+        && client.close_dir(&handle, context).is_err()
     {
-        if client.close_dir(&handle, context).is_err() {
-            session.closed.store(true, Ordering::Release);
-        }
+        session.closed.store(true, Ordering::Release);
     }
     result
 }

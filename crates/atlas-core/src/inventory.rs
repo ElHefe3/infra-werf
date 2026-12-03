@@ -487,10 +487,10 @@ impl Store {
                 )
                 .optional()
                 .map_err(sql_error)?;
-            if let (Some(a), Some(b)) = (&by_key, &by_host) {
-                if a.0 != b.0 {
-                    return Err(AtlasError::new(ErrorCode::Conflict));
-                }
+            if let (Some(a), Some(b)) = (&by_key, &by_host)
+                && a.0 != b.0
+            {
+                return Err(AtlasError::new(ErrorCode::Conflict));
             }
             if by_key.is_none()
                 && by_host
@@ -621,6 +621,77 @@ fn field(row: &Value, name: &str, required: bool) -> Result<String, AtlasError> 
     }
 }
 
+/// Reconstruct the approved baseline; excluded/raw fields are never returned.
+pub fn classify(raw: &Value, now: DateTime<Utc>) -> Result<BaselineInventory, AtlasError> {
+    if serde_json::to_vec(raw).map_err(|_| invalid())?.len() > MAX_REPORT_BYTES {
+        return Err(invalid());
+    }
+    if !raw.is_object() {
+        return Err(invalid());
+    }
+    let hostname = validation::hostname(
+        raw.get("hostname")
+            .and_then(Value::as_str)
+            .ok_or_else(invalid)?,
+    )?;
+    let collected_at = validation::text(
+        raw.get("collected_at")
+            .and_then(Value::as_str)
+            .ok_or_else(invalid)?,
+        64,
+        false,
+    )?;
+    validation::observation_time(&collected_at, now)?;
+    let count = |key: &str| -> Result<u64, AtlasError> {
+        raw.get(key)
+            .and_then(Value::as_u64)
+            .filter(|n| *n > 0 && *n < 1_000_000_000_000)
+            .ok_or_else(invalid)
+    };
+    let rows = |key: &str| -> Result<&[Value], AtlasError> {
+        match raw.get(key) {
+            None => Ok(&[]),
+            Some(Value::Array(rows)) if rows.len() <= 1024 && rows.iter().all(Value::is_object) => {
+                Ok(rows)
+            }
+            _ => Err(invalid()),
+        }
+    };
+    let services = rows("services")?
+        .iter()
+        .map(|row| {
+            Ok(ServiceSummary {
+                scope: field(row, "scope", false)?,
+                name: field(row, "name", true)?,
+                state: field(row, "state", false)?,
+                substate: field(row, "substate", false)?,
+            })
+        })
+        .collect::<Result<Vec<_>, AtlasError>>()?;
+    let containers = rows("containers")?
+        .iter()
+        .map(|row| {
+            Ok(ContainerSummary {
+                scope: field(row, "scope", false)?,
+                engine: field(row, "engine", false)?,
+                name: field(row, "name", true)?,
+                image: field(row, "image", false)?,
+                state: field(row, "state", false)?,
+            })
+        })
+        .collect::<Result<Vec<_>, AtlasError>>()?;
+    Ok(BaselineInventory {
+        hostname,
+        collected_at,
+        source_host: None,
+        source_binding: None,
+        cpus: count("cpus")?,
+        memory_total_kib: count("memory_total_kib")?,
+        services,
+        containers,
+    })
+}
+
 #[cfg(test)]
 mod refresh_tests {
     use super::*;
@@ -742,75 +813,4 @@ mod refresh_tests {
             assert!(!encoded.contains("private-marker"));
         }
     }
-}
-
-/// Reconstruct the approved baseline; excluded/raw fields are never returned.
-pub fn classify(raw: &Value, now: DateTime<Utc>) -> Result<BaselineInventory, AtlasError> {
-    if serde_json::to_vec(raw).map_err(|_| invalid())?.len() > MAX_REPORT_BYTES {
-        return Err(invalid());
-    }
-    if !raw.is_object() {
-        return Err(invalid());
-    }
-    let hostname = validation::hostname(
-        raw.get("hostname")
-            .and_then(Value::as_str)
-            .ok_or_else(invalid)?,
-    )?;
-    let collected_at = validation::text(
-        raw.get("collected_at")
-            .and_then(Value::as_str)
-            .ok_or_else(invalid)?,
-        64,
-        false,
-    )?;
-    validation::observation_time(&collected_at, now)?;
-    let count = |key: &str| -> Result<u64, AtlasError> {
-        raw.get(key)
-            .and_then(Value::as_u64)
-            .filter(|n| *n > 0 && *n < 1_000_000_000_000)
-            .ok_or_else(invalid)
-    };
-    let rows = |key: &str| -> Result<&[Value], AtlasError> {
-        match raw.get(key) {
-            None => Ok(&[]),
-            Some(Value::Array(rows)) if rows.len() <= 1024 && rows.iter().all(Value::is_object) => {
-                Ok(rows)
-            }
-            _ => Err(invalid()),
-        }
-    };
-    let services = rows("services")?
-        .iter()
-        .map(|row| {
-            Ok(ServiceSummary {
-                scope: field(row, "scope", false)?,
-                name: field(row, "name", true)?,
-                state: field(row, "state", false)?,
-                substate: field(row, "substate", false)?,
-            })
-        })
-        .collect::<Result<Vec<_>, AtlasError>>()?;
-    let containers = rows("containers")?
-        .iter()
-        .map(|row| {
-            Ok(ContainerSummary {
-                scope: field(row, "scope", false)?,
-                engine: field(row, "engine", false)?,
-                name: field(row, "name", true)?,
-                image: field(row, "image", false)?,
-                state: field(row, "state", false)?,
-            })
-        })
-        .collect::<Result<Vec<_>, AtlasError>>()?;
-    Ok(BaselineInventory {
-        hostname,
-        collected_at,
-        source_host: None,
-        source_binding: None,
-        cpus: count("cpus")?,
-        memory_total_kib: count("memory_total_kib")?,
-        services,
-        containers,
-    })
 }

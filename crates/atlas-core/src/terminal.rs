@@ -472,10 +472,10 @@ mod windows {
             if let Ok(input) = self.input.get_mut() {
                 input.take();
             }
-            if let Ok(console) = self.console.get_mut() {
-                if let Some(console) = console.take() {
-                    drop(console);
-                }
+            if let Ok(console) = self.console.get_mut()
+                && let Some(console) = console.take()
+            {
+                drop(console);
             }
             match unsafe { WaitForSingleObject(self.process.0, 5000) } {
                 WAIT_OBJECT_0 => {}

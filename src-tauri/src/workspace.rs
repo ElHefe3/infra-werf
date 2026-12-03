@@ -561,10 +561,9 @@ impl Workspace {
             if let Some(record) = records
                 .iter()
                 .find(|r| r.server_id == server.id && r.host == server.host)
+                && record.policy.permits_contact()
             {
-                if record.policy.permits_contact() {
-                    server.reachability = record.reachability.clone();
-                }
+                server.reachability = record.reachability.clone();
             }
         }
         Ok(state)
@@ -755,13 +754,12 @@ impl Workspace {
                 }
             })
             .is_err()
+            && let Ok(mut monitor) = self.health.lock()
         {
-            if let Ok(mut monitor) = self.health.lock() {
-                monitor.active = monitor.active.saturating_sub(1);
-                if let Some(task) = monitor.tasks.get_mut(&failed_id) {
-                    task.active = false;
-                    task.due = Instant::now() + Duration::from_secs(1);
-                }
+            monitor.active = monitor.active.saturating_sub(1);
+            if let Some(task) = monitor.tasks.get_mut(&failed_id) {
+                task.active = false;
+                task.due = Instant::now() + Duration::from_secs(1);
             }
         }
     }
@@ -922,10 +920,11 @@ impl Workspace {
             (Ok(probe), Ok(())) => probe,
         };
         // Keep target validation and the write under the same Store mutex.
-        if let Some(expected) = source_binding {
-            if probe.inventory.is_some() && probe.source_binding.as_deref() != Some(expected) {
-                return Err(AtlasError::new(ErrorCode::HostTrustFailure));
-            }
+        if let Some(expected) = source_binding
+            && probe.inventory.is_some()
+            && probe.source_binding.as_deref() != Some(expected)
+        {
+            return Err(AtlasError::new(ErrorCode::HostTrustFailure));
         }
         // Otherwise update_server could change the connection host after the
         // check but before refresh_inventory writes by stable ServerId.
@@ -1457,7 +1456,11 @@ mod tests {
         let request = workspace.begin().unwrap();
         let state = workspace.work_state().unwrap();
         assert_eq!(
-            state.items.iter().map(|i| (i.kind, i.count)).collect::<Vec<_>>(),
+            state
+                .items
+                .iter()
+                .map(|i| (i.kind, i.count))
+                .collect::<Vec<_>>(),
             vec![(WorkKind::Request, 1), (WorkKind::LiveCheck, 1)]
         );
         // A refused close changes nothing; background work still starts.
