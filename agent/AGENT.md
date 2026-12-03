@@ -14,7 +14,7 @@
 - **Core target:** Windows desktop 100% by the owner’s explicit 2026-10-26 decision. Mobile/coordinator is future S09; agents/rsync stay deferred. Run all remaining desktop batches sequentially without asking between batches; retain proportional proof/review and actual permission boundaries.
 - **Budget target:** two five-hour usage windows; a prioritisation target, not a quota or elapsed-time guarantee.
 - **Baseline:** A01 Python/SQLite/browser work is historical, with evidence in [IMPLEMENTATION.md](../IMPLEMENTATION.md). It does not complete new Rust/React/native tickets.
-- **Tracker:** 74 tickets / 31 features / 17 scopes: 61 core and 13 deferred tickets. Done=58, in progress=2, ready=0, todo=1, deferred=13. Feature-packet ticket metadata is the sole status authority. S10/F16/T034 is the authorised dynamic desktop extension; mobile and server-agent deployment remain deferred.
+- **Tracker:** 75 tickets / 32 features / 18 scopes: 62 core and 13 deferred tickets. Done=58, in progress=3, ready=0, todo=1, deferred=13. Feature-packet ticket metadata is the sole status authority. S10/F16/T034 is the authorised dynamic desktop extension; mobile and server-agent deployment remain deferred.
 
 ## Read protocol
 
@@ -43,6 +43,7 @@
 | 15 | [S15 Shared server design](scopes/S15-server-design.md) | [F28 server design](features/F28-server-design.md) | T068–T069 | Owner-decided 2026-12-02 (D070); threat model and certificate plan only, no server code |
 | 16 | [S16 Safety policy and layered settings](scopes/S16-safety-policy-and-layered-settings.md) | [F29 safety policy](features/F29-safety-policy.md), [F30 layered settings](features/F30-layered-settings.md) | T070–T071, T073–T074 | Activated 2026-12-02 (D070); policy object and trust levels, then layered settings |
 | 17 | [S17 Safety settings page](scopes/S17-safety-settings-page.md) | [F31 safety settings page](features/F31-safety-settings-page.md) | T072 | Activated 2026-12-02; waits for the owner PIN (S14/T065) |
+| 18 | [S18 Work in progress](scopes/S18-work-in-progress.md) | [F32 work in progress](features/F32-work-in-progress.md) | T075 | Owner-requested 2026-12-03; working indicator and a close dialog instead of a refusal |
 
 [S09 Future mobile](scopes/S09-future-mobile.md) retains T009–T011, Android adapters, pairing and phone acceptance for separate activation after desktop completion.
 

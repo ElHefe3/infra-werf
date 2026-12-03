@@ -89,10 +89,25 @@ impl Paths {
     }
 }
 
-#[derive(Default)]
-struct Lifecycle {
-    active: u32,
-    closing: bool,
+use atlas_core::work::{CloseMode, WorkKind, WorkRegister, WorkState};
+
+thread_local! {
+    /// The kind of the work this thread is doing, so that operations nested
+    /// inside a background check count as that check, not as a request.
+    static CURRENT_WORK: std::cell::Cell<Option<WorkKind>> = const { std::cell::Cell::new(None) };
+}
+
+/// Marks the calling thread as doing `kind` until the guard drops.
+pub struct WorkScope(Option<WorkKind>);
+impl WorkScope {
+    pub fn enter(kind: WorkKind) -> Self {
+        WorkScope(CURRENT_WORK.with(|current| current.replace(Some(kind))))
+    }
+}
+impl Drop for WorkScope {
+    fn drop(&mut self) {
+        CURRENT_WORK.with(|current| current.set(self.0));
+    }
 }
 
 struct HealthTask {
@@ -114,7 +129,7 @@ struct HealthMonitor {
 pub struct Workspace {
     paths: Paths,
     store: Mutex<Result<Store, AtlasError>>,
-    lifecycle: Mutex<Lifecycle>,
+    work: Mutex<WorkRegister>,
     broker: OperationBroker,
     authority: Authority,
     ssh: SshOptions,
@@ -173,7 +188,7 @@ impl Workspace {
         let workspace = Arc::new(Self {
             paths,
             store: Mutex::new(store),
-            lifecycle: Mutex::new(Lifecycle::default()),
+            work: Mutex::new(WorkRegister::default()),
             broker,
             authority,
             ssh,
@@ -451,31 +466,59 @@ impl Workspace {
             storage_ready: self.store.lock().map_err(|_| failure())?.is_ok(),
             report_import_available: self.paths.reports.is_some(),
             coordinator_available: false, // F05 owns the authenticated listener.
-            pending_operations: self.lifecycle.lock().map_err(|_| failure())?.active,
+            pending_operations: self.work.lock().map_err(|_| failure())?.running(),
         })
     }
 
+    /// Admits an operation: of the kind this thread is doing, or else a
+    /// request from the owner.
     pub fn begin(self: &Arc<Self>) -> Result<Operation, AtlasError> {
-        let mut lifecycle = self.lifecycle.lock().map_err(|_| failure())?;
-        if lifecycle.closing {
-            return Err(AtlasError::new(ErrorCode::Conflict));
-        }
-        lifecycle.active += 1;
-        Ok(Operation(self.clone()))
+        let kind = CURRENT_WORK.with(|current| current.get()).unwrap_or(WorkKind::Request);
+        self.begin_as(kind)
+    }
+
+    pub fn begin_as(self: &Arc<Self>, kind: WorkKind) -> Result<Operation, AtlasError> {
+        self.work.lock().map_err(|_| failure())?.begin(kind)?;
+        Ok(Operation(self.clone(), kind))
     }
 
     /// The same lock admits operations and closes the app, avoiding a race
-    /// between the close event and a queued persistence operation.
+    /// between the close event and a queued persistence operation. A refused
+    /// close leaves everything running (T075): the owner is asked instead.
     pub fn request_close(&self) -> bool {
-        self.cancel_all_health();
-        let Ok(mut lifecycle) = self.lifecycle.lock() else {
-            return false;
-        };
-        if lifecycle.active != 0 {
-            return false;
+        let closed = self.work.lock().is_ok_and(|mut work| work.request_close());
+        if closed {
+            self.cancel_all_health();
         }
-        lifecycle.closing = true;
-        true
+        closed
+    }
+
+    pub fn work_state(&self) -> Result<WorkState, AtlasError> {
+        Ok(self.work.lock().map_err(|_| failure())?.state())
+    }
+
+    /// The owner's choice when closing while busy. Stopping cancels what can
+    /// be cancelled; what is stopped part-way saves nothing.
+    pub fn set_close_mode(&self, mode: CloseMode) -> Result<WorkState, AtlasError> {
+        self.work.lock().map_err(|_| failure())?.set_mode(mode);
+        if mode == CloseMode::Stopping {
+            self.cancel_all_health();
+            let _ = self.broker.cancel_all();
+            self.cancel_jobs(None);
+            self.close_all_tunnels();
+            self.files.close_all();
+        }
+        self.work_state()
+    }
+
+    /// True once, when a pending close may now go ahead.
+    pub fn close_due(&self) -> bool {
+        self.work.lock().is_ok_and(|mut work| work.close_due())
+    }
+
+    /// Whether running work should discard what it has not saved yet.
+    pub fn stopping(&self) -> bool {
+        self.work.lock().is_ok_and(|work| work.stopping())
     }
 
     pub fn with_store<T>(
@@ -620,7 +663,7 @@ impl Workspace {
             monitor.active += 1;
             selected
         };
-        let operation = match self.begin() {
+        let operation = match self.begin_as(WorkKind::ReachabilityCheck) {
             Ok(value) => value,
             Err(_) => {
                 if let Ok(mut monitor) = self.health.lock() {
@@ -638,6 +681,7 @@ impl Workspace {
             .name("atlas-health-probe".into())
             .spawn(move || {
                 let _operation = operation;
+                let _scope = WorkScope::enter(WorkKind::ReachabilityCheck);
                 let contact = workspace.live_contact_guard();
                 let allowed = contact.is_ok()
                     && workspace
@@ -805,7 +849,7 @@ impl Workspace {
         operation: &OperationId,
     ) -> Result<FileSession, AtlasError> {
         let _contact = self.live_contact_guard()?;
-        let admission = self.begin()?;
+        let admission = self.begin_as(WorkKind::OpenSession)?;
         let target = self.ssh_target(id)?;
         let inventory = self.with_store(|store| {
             let state = store.snapshot()?;
@@ -1308,15 +1352,15 @@ impl Workspace {
         self.files.take_closed()
     }
     pub fn is_closing(&self) -> bool {
-        self.lifecycle.lock().is_ok_and(|l| l.closing)
+        self.work.lock().is_ok_and(|work| work.is_closed())
     }
 }
 
-pub struct Operation(Arc<Workspace>);
+pub struct Operation(Arc<Workspace>, WorkKind);
 impl Drop for Operation {
     fn drop(&mut self) {
-        if let Ok(mut lifecycle) = self.0.lifecycle.lock() {
-            lifecycle.active -= 1;
+        if let Ok(mut work) = self.0.work.lock() {
+            work.end(self.1);
         }
     }
 }
@@ -1383,6 +1427,53 @@ mod tests {
         }
         drop(workspace);
         std::fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn closing_while_busy_asks_and_honours_the_owners_choice() {
+        let directory =
+            std::env::temp_dir().join(format!("atlas-close-{}", ServerId::generate().as_str()));
+        let workspace = Workspace::new(Paths {
+            database: directory.join("native.sqlite3"),
+            legacy: None,
+            reports: None,
+        });
+        let check = workspace.begin_as(WorkKind::LiveCheck).unwrap();
+        // Nested work inside a check counts as that check, not as a request.
+        let nested = {
+            let _scope = WorkScope::enter(WorkKind::LiveCheck);
+            workspace.begin().unwrap()
+        };
+        let request = workspace.begin().unwrap();
+        let state = workspace.work_state().unwrap();
+        assert_eq!(
+            state.items.iter().map(|i| (i.kind, i.count)).collect::<Vec<_>>(),
+            vec![(WorkKind::Request, 1), (WorkKind::LiveCheck, 2)]
+        );
+        // A refused close changes nothing; background work still starts.
+        assert!(!workspace.request_close());
+        drop(workspace.begin_as(WorkKind::ReachabilityCheck).unwrap());
+        // Close when finished: no new background work, owner requests still run.
+        workspace.set_close_mode(CloseMode::WhenFinished).unwrap();
+        assert!(workspace.begin_as(WorkKind::ReachabilityCheck).is_err());
+        assert!(!workspace.stopping());
+        drop(request);
+        drop(nested);
+        assert!(!workspace.close_due());
+        // Cancelling restores normal work.
+        workspace.set_close_mode(CloseMode::None).unwrap();
+        drop(workspace.begin_as(WorkKind::SshDiscovery).unwrap());
+        // Stopping refuses everything, tells running work to discard, and
+        // closes once the last piece ends.
+        workspace.set_close_mode(CloseMode::Stopping).unwrap();
+        assert!(workspace.stopping());
+        assert!(workspace.begin().is_err());
+        drop(check);
+        assert!(workspace.close_due());
+        assert!(workspace.is_closing());
+        assert!(workspace.request_close());
+        drop(workspace);
+        let _ = std::fs::remove_dir_all(directory);
     }
 
     #[test]

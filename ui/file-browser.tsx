@@ -142,7 +142,6 @@ export function FileBrowser({ server, onBusy }: { server: MapServer; onBusy: (va
         closedAt.current = inFlight ? generation.current : null;
       }
     }).then(keep).catch(() => {});
-    void listen<string>("atlas-close-blocked", event => setFailure(event.payload)).then(keep).catch(() => {});
     const hide = () => { if (document.visibilityState === "hidden") clear("Session locked while InfraWerf was hidden."); };
     document.addEventListener("visibilitychange", hide);
     return () => {

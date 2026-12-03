@@ -577,3 +577,14 @@ img.app-icon { padding: 4px; background: rgba(255, 255, 255, .85); }
 .safety-settings pre { overflow: auto; max-height: 24em; }
 .safety-settings .profile-choice label { display: grid; grid-template-columns: 20px minmax(0, 1fr); justify-content: start; gap: 10px; }
 .safety-settings .profile-choice input { margin: 3px 0 0; width: auto; }
+
+/* Work in progress and the close dialog (T075). */
+.work-badge { display: inline-flex; align-items: center; gap: 7px; padding: 5px 9px; font-size: 11px; letter-spacing: .3px; color: var(--muted, #768c70); cursor: help; white-space: nowrap; }
+.work-badge i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .7; animation: work-pulse 1.6s ease-in-out infinite; }
+@keyframes work-pulse { 0%, 100% { opacity: .25; } 50% { opacity: .85; } }
+@media (prefers-reduced-motion: reduce) { .work-badge i { animation: none; } }
+.close-dialog { max-width: 520px; }
+.close-dialog .close-work { margin: 4px 0 14px; padding-left: 20px; display: grid; gap: 4px; }
+.close-choices { display: grid; gap: 8px; margin-top: 6px; }
+.close-choices button { display: grid; gap: 3px; text-align: left; padding: 10px 14px; width: 100%; }
+.close-choices button span { font-size: 12px; font-weight: 400; opacity: .8; line-height: 1.4; }

@@ -680,6 +680,17 @@ impl OperationBroker {
         job.cancelled.store(true, Ordering::Release);
         Ok(())
     }
+    /// Cancels every operation not yet finished, as the owner's "stop the work
+    /// and close" does (T075). Only cancels; it cannot start or reveal anything.
+    pub fn cancel_all(&self) -> Result<(), AtlasError> {
+        let registry = lock(&self.shared.registry)?;
+        for job in registry.jobs.values() {
+            if *lock(&job.phase)? != Phase::Finished {
+                job.cancelled.store(true, Ordering::Release);
+            }
+        }
+        Ok(())
+    }
     pub fn active_workers(&self) -> usize {
         self.shared.workers.load(Ordering::Acquire)
     }
