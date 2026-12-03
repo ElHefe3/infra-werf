@@ -23,6 +23,6 @@ The first review was ticked in a run of InfraWerf whose Settings had no Preferen
 
 - Steps 1-3: the owner's own value 90, then the workspace value 90 locked by the owner, with one queued change; the screen read "Set by the workspace (locked)", "Workspace value: 90, locked." and the top bar "Not yet shared (1)".
 - Step 4: the value, its source and the queued change were unchanged after several restarts and the upgrades to 0.1.17 and 0.1.18.
-- Step 5: Remove workspace value asked for the PIN (the owner entered it) and removed the workspace value; the removal was queued as a change with the owner as actor.
+- Step 5: Remove workspace value asked for the PIN (the owner entered it) and removed the workspace value; the removal was queued as a change with the owner as actor. By then the owner had also cleared their own value (the setting was on the built-in default), so "your own value answers again" was not seen in this run; the native journey covers it. The owner then set and removed an unlocked workspace value of 100, both queued.
 
 Afterwards, as the owner asked, the settings and queue tables were emptied to match the pre-0.1.16 backup (the current database was backed up first to `pre-settings-restore-20261203-230954`); the integrity check passed and the "Not yet shared" mark is gone.
