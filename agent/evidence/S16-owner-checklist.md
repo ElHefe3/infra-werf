@@ -3,7 +3,8 @@
 Not evidence yet: this is what the owner runs. The results become `T073-acceptance.md`, `T074-acceptance.md` and `S16-acceptance.md`. F29 (T070, T071) is already accepted.
 
 **Build:** InfraWerf 0.1.16, `target\release\bundle\nsis\InfraWerf_0.1.16_x64-setup.exe`, built 2026-12-03 from `1a8b8ac` plus the version bump. Installer SHA-256 `C013BE0010C9488F324A807F9410B51E8FF75D6A27E15DAE1DD735A7EFE9E42A`. The full native suite (21 steps, including the new `settings` step) passed on the release binary of this code: every step passed, over three runs, because two steps (plugin-jobs, safety) first timed out taking a screenshot and passed on rerun. `safety` and `settings` passed again on the 0.1.16 binary itself, and the settings step confirmed it has no stand-in server.
-**Workspace:** your own, to be backed up before the install (not installed yet).
+**Installed:** 2026-12-03, silent install, registry shows 0.1.16; installed `atlas-native.exe` SHA-256 `69FED8B2E6E5F7FFAA5E3E40E4CCC8378A01BF30F2831B49DE21DA04FFEB1A7A`.
+**Workspace:** your own, backed up first to `%APPDATA%\dev.atlas.workspace\pre-0.1.16-install-20261203-134343` (`atlas.sqlite3`, its journal, `pin.json`, with `SHA256SUMS`; copies match the originals).
 
 **Leaves something behind:** no server exists yet, so any workspace change you make here stays queued as "Not yet shared" on the map indefinitely; removing a workspace value queues another change. When you are done I can put the settings and queue tables back from the backup, so the mark disappears, or you keep them. Your own values (not workspace) are never queued.
 
