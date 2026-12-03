@@ -2,7 +2,8 @@
 // a fresh install is strict; changes are refused with no PIN and while locked;
 // a profile and a single value change only what they list and are logged; a
 // plugin's safety level is changed from the page and logged; the loosened
-// count shows on the plugin's page; strict again restores everything.
+// count shows on the plugin's page; strict again restores everything; Lock now
+// can be pressed while a server workspace dialog is open.
 import { chromium, expect } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -145,6 +146,25 @@ try {
   await invoke('pin_lock');
   expect(await code('plugin_set_level', { pluginId: MAP, level: 'trusted' })).toBe('pin_required');
   results.push('switching to Strict restored every value; while locked, even a level change is refused');
+
+  // 9. Lock now is reachable while a server workspace (a modal) is open.
+  await invoke('add_server', { input: { name: 'Lock target', host: 'lock-target.invalid' } });
+  await invoke('pin_unlock', { pin: PIN });
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Quit InfraWerf' })).toBeVisible({ timeout: 30000 });
+  await page.getByRole('button', { name: 'Open Lock target workspace', exact: true }).click();
+  const workspace = page.getByRole('dialog', { name: 'Lock target', exact: true });
+  await expect(workspace).toBeVisible();
+  await expect(workspace.getByRole('button', { name: /Lock now/ })).toBeVisible();
+  await page.screenshot({ path: path.join(directory, 'workspace-unlocked.png'), fullPage: true });
+  await workspace.getByRole('button', { name: /Lock now/ }).click();
+  await expect.poll(async () => (await invoke('pin_status')).unlocked).toBe(false);
+  await expect(workspace.getByRole('button', { name: /Lock now/ })).toHaveCount(0);
+  await expect(workspace).toBeVisible();
+  await page.screenshot({ path: path.join(directory, 'workspace-locked.png'), fullPage: true });
+  await workspace.getByRole('button', { name: 'Close dialog' }).click();
+  await expect(workspace).toHaveCount(0);
+  results.push('with a server workspace open, its own Lock now button locked InfraWerf and then hid itself');
 
   expect(pageErrors).toEqual([]);
   const proof = { result: 'pass', results, targets: 'local files only', noRealHost: true, pageErrors, directory };

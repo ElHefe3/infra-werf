@@ -179,7 +179,9 @@ dialog::backdrop { background: #283a2f55; backdrop-filter: blur(3px); }
 .form-dialog { width: min(480px, calc(100% - 32px)); max-height: calc(100dvh - 40px); }
 .dialog-title { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
 .dialog-title h2 { margin-top: 7px; }
-.dialog-title > button { align-self: flex-start; color: #a4af9a; }
+.dialog-title > button, .dialog-buttons { align-self: flex-start; }
+.dialog-title > button, .dialog-buttons > .icon-button { color: #a4af9a; }
+.dialog-buttons { display: flex; align-items: center; gap: 8px; }
 form label { display: grid; gap: 7px; margin-top: 18px; color: #86987a; font-size: 12px; }
 .form-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 25px; }
 .form-actions button { font-size: 12px; }
