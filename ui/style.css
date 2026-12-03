@@ -500,8 +500,12 @@ img.app-icon { padding: 4px; background: rgba(255, 255, 255, .85); }
 @media (max-width: 720px) { .settings-paged { grid-template-columns: minmax(0, 1fr); } .settings-nav { position: static; display: flex; flex-wrap: wrap; } .settings-nav h2 { width: 100%; } }
 /* Compact plugin list and page. */
 .plugin-row-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
-.plugin-row-actions .plugin-remove { position: absolute; right: 0; z-index: 5; max-width: 460px; }
-.plugin-list li { position: relative; }
+/* The remove confirmation takes its own full-width line in the row, in the
+   normal flow, so it never covers the row or the text beside it. */
+.plugin-list li { flex-wrap: wrap; }
+.plugin-row-actions:has(.plugin-remove) { flex-basis: 100%; flex-wrap: wrap; justify-content: flex-end; }
+.plugin-row-actions .plugin-remove { flex-basis: 100%; }
+.plugin-row-actions .plugin-remove p { margin-top: 0; }
 .plugin-folder-note { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .plugin-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin: 6px 0 12px; }
 .plugin-head h4 { margin: 0 0 4px; }
