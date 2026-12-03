@@ -183,6 +183,9 @@ impl Store {
         db.execute_batch(crate::settings::SCHEMA)
             .map_err(sql_error)?;
         db.execute_batch(crate::sync::SCHEMA).map_err(sql_error)?;
+        // A nullable column and a new table: the previous release names its
+        // columns and ignores both, so the file still opens there.
+        crate::sync::upgrade(&db)?;
         db.execute_batch(crate::policy_store::SCHEMA)
             .map_err(sql_error)?;
         Ok(Self { db })

@@ -18,10 +18,27 @@ pub const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS sync_outbox (
  seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, key TEXT NOT NULL,
  value TEXT, locked INTEGER NOT NULL, actor TEXT NOT NULL, made_at TEXT NOT NULL,
- state TEXT NOT NULL DEFAULT 'queued', detail TEXT NOT NULL DEFAULT '');
+ state TEXT NOT NULL DEFAULT 'queued', detail TEXT NOT NULL DEFAULT '',
+ base_revision INTEGER);
 CREATE TABLE IF NOT EXISTS sync_state (
  id INTEGER PRIMARY KEY CHECK(id=1), server TEXT, last_ok INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS sync_known (
+ key TEXT PRIMARY KEY, revision INTEGER NOT NULL);
 ";
+
+/// Brings a workspace made before the base revision existed up to date.
+/// Run after [`SCHEMA`]; a no-op on a current workspace.
+pub fn upgrade(db: &rusqlite::Connection) -> Result<(), AtlasError> {
+    let has_base = db
+        .prepare("SELECT 1 FROM pragma_table_info('sync_outbox') WHERE name='base_revision'")
+        .and_then(|mut s| s.exists([]))
+        .map_err(sql_error)?;
+    if !has_base {
+        db.execute_batch("ALTER TABLE sync_outbox ADD COLUMN base_revision INTEGER;")
+            .map_err(sql_error)?;
+    }
+    Ok(())
+}
 
 /// What goes to the server for one change. Nothing else is ever sent.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -33,6 +50,10 @@ pub struct Change {
     pub locked: bool,
     pub actor: String,
     pub made_at: String,
+    /// The server revision of this key that the change was made on top of,
+    /// as last told to this PC; `None` if the server's value was never seen.
+    /// The server answers `conflict` when it holds a different revision.
+    pub base_revision: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -164,15 +185,22 @@ impl Store {
         locked: bool,
         actor: &str,
     ) -> Result<(), AtlasError> {
+        let base: Option<i64> = tx
+            .query_row("SELECT revision FROM sync_known WHERE key=?", [key], |r| {
+                r.get(0)
+            })
+            .optional()
+            .map_err(sql_error)?;
         tx.execute(
-            "INSERT INTO sync_outbox(id,key,value,locked,actor,made_at) VALUES(?,?,?,?,?,?)",
+            "INSERT INTO sync_outbox(id,key,value,locked,actor,made_at,base_revision) VALUES(?,?,?,?,?,?,?)",
             params![
                 uuid::Uuid::new_v4().simple().to_string(),
                 key,
                 value.map(|v| serde_json::to_string(v).unwrap_or_default()),
                 locked as i64,
                 actor,
-                Utc::now().to_rfc3339()
+                Utc::now().to_rfc3339(),
+                base
             ],
         )
         .map_err(sql_error)?;
@@ -247,7 +275,7 @@ impl Store {
             let next: Option<Change> = self
                 .db
                 .query_row(
-                    "SELECT id,key,value,locked,actor,made_at FROM sync_outbox WHERE state='queued' ORDER BY seq LIMIT 1",
+                    "SELECT id,key,value,locked,actor,made_at,base_revision FROM sync_outbox WHERE state='queued' ORDER BY seq LIMIT 1",
                     [],
                     |r| {
                         let text: Option<String> = r.get(2)?;
@@ -258,6 +286,7 @@ impl Store {
                             locked: r.get::<_, i64>(3)? != 0,
                             actor: r.get(4)?,
                             made_at: r.get(5)?,
+                            base_revision: r.get::<_, Option<i64>>(6)?.map(|v| v as u64),
                         })
                     },
                 )
@@ -273,6 +302,15 @@ impl Store {
                     self.set_contact(true)?;
                     let (state, detail) = match reply {
                         Reply::Accepted { revision } => {
+                            self.know_revision(&change.key, revision)?;
+                            // This PC's later changes to the key were made on
+                            // top of this one, so they now build on its revision.
+                            self.db
+                                .execute(
+                                    "UPDATE sync_outbox SET base_revision=? WHERE key=? AND state='queued' AND id<>?",
+                                    params![revision as i64, change.key, change.id],
+                                )
+                                .map_err(sql_error)?;
                             (ChangeState::Accepted, format!("revision {revision}"))
                         }
                         Reply::Rejected { reason } => (ChangeState::Rejected, reason),
@@ -281,6 +319,10 @@ impl Store {
                             locked,
                             revision,
                         } => {
+                            // Later queued changes to the key keep their old
+                            // base: they were made before this PC saw the
+                            // server's value, so the server wins over them too.
+                            self.know_revision(&change.key, revision)?;
                             self.replace_with_server(defs, &change.key, value.as_ref(), locked)?;
                             (
                                 ChangeState::Replaced,
@@ -315,6 +357,18 @@ impl Store {
         Ok(())
     }
 
+    /// The server's latest revision of a key, as last told to this PC.
+    fn know_revision(&mut self, key: &str, revision: u64) -> Result<(), AtlasError> {
+        self.db
+            .execute(
+                "INSERT INTO sync_known(key,revision) VALUES(?,?)
+                 ON CONFLICT(key) DO UPDATE SET revision=excluded.revision",
+                params![key, revision as i64],
+            )
+            .map_err(sql_error)?;
+        Ok(())
+    }
+
     fn set_contact(&mut self, ok: bool) -> Result<(), AtlasError> {
         self.db
             .execute("UPDATE sync_state SET last_ok=? WHERE id=1", [ok as i64])
@@ -344,15 +398,15 @@ impl Store {
 }
 
 /// A server in memory for tests and for building the interface: it keeps the
-/// newest value per key, can be switched off, and can refuse chosen keys.
+/// newest value per key, can be switched off, and can refuse chosen keys. It
+/// decides a conflict the way the contract says a real server does: by the
+/// change's base revision.
 #[derive(Debug, Default)]
 pub struct StandInServer {
     pub online: bool,
     pub refuse_keys: Vec<String>,
     pub values: BTreeMap<String, (Option<SettingValue>, bool, u64)>,
     pub seen: Vec<String>,
-    /// Keys another person changed that this client has not yet seen.
-    foreign: Vec<String>,
     revision: u64,
     /// IDs already applied, with the reply given (a retry gets the same).
     applied: BTreeMap<String, u64>,
@@ -368,7 +422,6 @@ impl StandInServer {
     /// Another person's change already on the server.
     pub fn hold(&mut self, key: &str, value: SettingValue, locked: bool) {
         self.revision += 1;
-        self.foreign.push(key.into());
         self.values
             .insert(key.into(), (Some(value), locked, self.revision));
     }
@@ -391,12 +444,10 @@ impl SyncServer for StandInServer {
             });
         }
         if let Some((value, locked, revision)) = self.values.get(&change.key)
-            && self.foreign.contains(&change.key)
+            && change.base_revision != Some(*revision)
         {
-            // A real server compares the change's base revision; the stand-in
-            // knows which values came from someone else. The client is told
-            // the server's value, so the key counts as seen afterwards.
-            self.foreign.retain(|k| k != &change.key);
+            // The change was made on top of an older value (or none): someone
+            // else changed the key since. The server wins.
             return Ok(Reply::Conflict {
                 value: value.clone(),
                 locked: *locked,

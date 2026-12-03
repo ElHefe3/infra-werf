@@ -108,10 +108,76 @@ fn every_change_carries_who_made_it_and_a_retry_is_not_applied_twice() {
         locked: false,
         actor: "alex".into(),
         made_at: String::new(),
+        base_revision: None,
     };
     let first = server.values[PAGE].2;
     server.submit(&again).unwrap();
     assert_eq!(server.values[PAGE].2, first);
+}
+
+#[test]
+fn a_change_builds_on_the_last_revision_this_pc_saw() {
+    let (_d, mut store) = store();
+    store.sync_attach(Some("lab-server")).unwrap();
+    let mut server = StandInServer::online();
+    // Two changes queued before any contact: the second is rebased onto the
+    // first one's revision when it is accepted, so both go through.
+    change(&mut store, "owner", 50);
+    change(&mut store, "owner", 60);
+    let status = store.sync_pass(BUILT_IN, &mut server).unwrap();
+    assert_eq!((status.state, status.queued), (WorkspaceSync::Shared, 0));
+    assert!(
+        status
+            .changes
+            .iter()
+            .all(|c| c.state == ChangeState::Accepted)
+    );
+    assert_eq!(server.values[PAGE].0, Some(SettingValue::Int(60)));
+    // A later change carries the revision it was made on top of.
+    change(&mut store, "owner", 70);
+    let status = store.sync_pass(BUILT_IN, &mut server).unwrap();
+    assert_eq!(status.changes.last().unwrap().state, ChangeState::Accepted);
+    assert_eq!(server.values[PAGE].0, Some(SettingValue::Int(70)));
+}
+
+#[test]
+fn someone_elses_newer_revision_wins_over_a_change_made_on_an_older_one() {
+    let (_d, mut store) = store();
+    store.sync_attach(Some("lab-server")).unwrap();
+    let mut server = StandInServer::online();
+    change(&mut store, "owner", 50);
+    store.sync_pass(BUILT_IN, &mut server).unwrap();
+    // Another person changes the key on the server; this PC has not seen it.
+    server.hold(PAGE, SettingValue::Int(30), false);
+    change(&mut store, "owner", 80);
+    let status = store.sync_pass(BUILT_IN, &mut server).unwrap();
+    assert_eq!(status.changes.last().unwrap().state, ChangeState::Replaced);
+    assert_eq!(store.setting(PAGE).unwrap().value, SettingValue::Int(30));
+    // Having seen it, the next change builds on it and is accepted.
+    change(&mut store, "owner", 90);
+    let status = store.sync_pass(BUILT_IN, &mut server).unwrap();
+    assert_eq!(status.changes.last().unwrap().state, ChangeState::Accepted);
+    assert_eq!(server.values[PAGE].0, Some(SettingValue::Int(90)));
+}
+
+#[test]
+fn a_workspace_from_before_the_base_revision_gains_it_on_open() {
+    let (dir, store) = store();
+    let path = dir.path().join("atlas.sqlite3");
+    drop(store);
+    {
+        let db = rusqlite::Connection::open(&path).unwrap();
+        db.execute_batch(
+            "ALTER TABLE sync_outbox DROP COLUMN base_revision; DROP TABLE sync_known;",
+        )
+        .unwrap();
+    }
+    let mut store = Store::open(&path).unwrap();
+    store.sync_attach(Some("lab-server")).unwrap();
+    change(&mut store, "owner", 50);
+    let mut server = StandInServer::online();
+    let status = store.sync_pass(BUILT_IN, &mut server).unwrap();
+    assert_eq!(status.state, WorkspaceSync::Shared);
 }
 
 #[test]
