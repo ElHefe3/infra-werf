@@ -229,7 +229,7 @@ dependencies = [
 
 [[package]]
 name = "atlas-native"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "atlas-core",
  "chrono",
