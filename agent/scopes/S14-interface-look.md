@@ -1,6 +1,6 @@
 # S14 — Interface look and layout
 
-<!-- atlas-scope: {"id":"S14","features":["F27"],"depends_on":["S06","S12"],"window":2,"deferred":false} -->
+<!-- atlas-scope: {"id":"S14","features":["F27"],"depends_on":["S06","S12"],"window":2,"deferred":false,"evidence":"../evidence/S14-acceptance.md"} -->
 
 ## Outcome
 
@@ -24,9 +24,9 @@ Ticket status is canonical in the feature packets; scope progress is derived.
 
 ## Acceptance gate
 
-- [ ] The owner accepts the glass and classic looks, in light and dark, on the installed build against a real server.
-- [ ] The map keeps most of the window at the default size; supporting panels can be hidden and brought back in the same way.
-- [ ] No behaviour, data or access boundary changes beyond what F27 lists.
+- [x] The owner accepts the glass and classic looks, in light and dark, on the installed build against a real server.
+- [x] The map keeps most of the window at the default size; supporting panels can be hidden and brought back in the same way.
+- [x] No behaviour, data or access boundary changes beyond what F27 lists.
 
 ## Verification and refinement
 
