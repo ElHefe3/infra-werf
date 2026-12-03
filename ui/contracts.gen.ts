@@ -673,3 +673,11 @@ matches_profile: string | null, entries: Array<PolicyEntry>, loosened_count: num
  * The whole policy document, for the raw view.
  */
 raw: string, };
+export type WorkKind = "request" | "reachability_check" | "live_check" | "ssh_discovery" | "plugin_job" | "open_session";
+export type CloseMode = "none" | "when_finished" | "stopping";
+export type WorkItem = { kind: WorkKind, count: number, };
+export type WorkState = {
+/**
+ * Running work by kind, in a fixed order; empty when idle.
+ */
+items: Array<WorkItem>, closing: CloseMode, };

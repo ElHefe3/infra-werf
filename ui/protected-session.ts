@@ -40,7 +40,6 @@ export function useProtectedSession(server: MapServer, onBusy: (busy: boolean) =
     let disposed = false; const listeners: (() => void)[] = [];
     const keep = (fn: () => void) => { if (disposed) fn(); else listeners.push(fn); };
     void listen<string | null>("atlas-session-closed", event => { if (active.current && (event.payload === null || event.payload === active.current.session_id)) lock("Session closed. Protected results have been cleared."); }).then(keep).catch(() => {});
-    void listen<string>("atlas-close-blocked", event => setError(event.payload)).then(keep).catch(() => {});
     const hide = () => { if (document.visibilityState === "hidden") lock("Session locked while InfraWerf was hidden."); };
     document.addEventListener("visibilitychange", hide);
     return () => {

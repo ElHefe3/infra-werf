@@ -1326,6 +1326,26 @@ fn extensions_state(
     local_desktop(&window)?;
     Ok(workspace.extensions())
 }
+/// What InfraWerf is working on (T075).
+#[tauri::command]
+fn work_state(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+) -> Result<atlas_core::work::WorkState, AtlasError> {
+    local_desktop(&window)?;
+    workspace.work_state()
+}
+/// The owner's choice after closing while busy: close when finished, stop the
+/// work and close, or (`none`) keep InfraWerf open.
+#[tauri::command]
+fn close_choose(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    mode: atlas_core::work::CloseMode,
+) -> Result<atlas_core::work::WorkState, AtlasError> {
+    local_desktop(&window)?;
+    workspace.set_close_mode(mode)
+}
 #[tauri::command]
 fn workspace_status(
     window: tauri::Webview,
@@ -1486,6 +1506,7 @@ pub fn run() {
         let weak = Arc::downgrade(&workspace);
         let handle = app.handle().clone();
         std::thread::spawn(move || {
+            let mut last_work: Option<atlas_core::work::WorkState> = None;
             loop {
                 std::thread::sleep(std::time::Duration::from_millis(250));
                 let Some(workspace) = weak.upgrade() else { break; };
@@ -1495,6 +1516,18 @@ pub fn run() {
                 for session in workspace.reap_files() { let _ = handle.emit_to(main_webview(), "atlas-session-closed", session); }
                 apps::reap(&handle, &workspace);
                 workspace.tick_jobs();
+                // Running work for the top bar, sent only when it changes (T075).
+                if let Ok(work) = workspace.work_state() {
+                    if last_work.as_ref() != Some(&work) {
+                        let _ = handle.emit_to(main_webview(), "atlas-work-changed", &work);
+                        last_work = Some(work);
+                    }
+                }
+                if workspace.close_due() {
+                    if let Some(window) = handle.get_webview_window("main") {
+                        let _ = window.close();
+                    }
+                }
             }
         });
         // A plugin view's request reaches only InfraWerf's own interface.
@@ -1519,13 +1552,17 @@ pub fn run() {
             return;
         }
         if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-            if !window.state::<Arc<Workspace>>().request_close() {
+            let workspace = window.state::<Arc<Workspace>>();
+            if !workspace.request_close() {
+                // Work is running: keep it running and ask the owner (T075).
                 api.prevent_close();
-                let _ = window.emit_to(main_webview(), "atlas-close-blocked", "InfraWerf is finishing a local operation or has an open SSH session. Lock open sessions and wait for work to finish, then close again.");
+                if let Ok(work) = workspace.work_state() {
+                    let _ = window.emit_to(main_webview(), "atlas-close-asked", work);
+                }
             }
         }
     })
-    .invoke_handler(tauri::generate_handler![policy_state, policy_set_profile, policy_set_value, plugin_set_level, sync_status, sync_dismiss, standin_sync, standin_sync_pass, settings_state, setting_set, setting_clear, workspace_setting_set, workspace_setting_clear, extensions_state, plugins_state, plugin_enable, plugin_disable, plugin_install, plugin_update_check, plugin_update_apply, plugin_update_discard, plugin_remove, plugin_pick_source, plugin_set_grant, plugin_authorize, plugin_activity, plugins_set_all_off, plugin_revoke_trusted, pack_state, pack_run, plugin_jobs, plugin_job_run, plugin_job_answer, plugin_job_asks, plugin_job_cancel, plugin_set_schedule, plugin_set_elevation, plugin_views, plugin_view_open, plugin_view_bounds, plugin_view_close, plugin_views_open, plugin_view_answer, pack_map, pack_apps, apps::pack_app_open, apps::tunnel_open, apps::tunnel_discover, apps::tunnel_close, apps::tunnel_close_all, apps::tunnel_list, apps::tunnel_focus, monitoring_accept_identity, monitoring_state, monitoring_configure, monitoring_history_limit, monitoring_discover, foundation_status, workspace_status, map_state, retry_workspace, add_server, update_server, remove_server, add_relationship, remove_relationship, import_reports, ssh_prepare, ssh_verify, ssh_cancel, health_configure, health_status, health_cancel, inventory_refresh, files_prepare, pin_status,
+    .invoke_handler(tauri::generate_handler![work_state, close_choose, policy_state, policy_set_profile, policy_set_value, plugin_set_level, sync_status, sync_dismiss, standin_sync, standin_sync_pass, settings_state, setting_set, setting_clear, workspace_setting_set, workspace_setting_clear, extensions_state, plugins_state, plugin_enable, plugin_disable, plugin_install, plugin_update_check, plugin_update_apply, plugin_update_discard, plugin_remove, plugin_pick_source, plugin_set_grant, plugin_authorize, plugin_activity, plugins_set_all_off, plugin_revoke_trusted, pack_state, pack_run, plugin_jobs, plugin_job_run, plugin_job_answer, plugin_job_asks, plugin_job_cancel, plugin_set_schedule, plugin_set_elevation, plugin_views, plugin_view_open, plugin_view_bounds, plugin_view_close, plugin_views_open, plugin_view_answer, pack_map, pack_apps, apps::pack_app_open, apps::tunnel_open, apps::tunnel_discover, apps::tunnel_close, apps::tunnel_close_all, apps::tunnel_list, apps::tunnel_focus, monitoring_accept_identity, monitoring_state, monitoring_configure, monitoring_history_limit, monitoring_discover, foundation_status, workspace_status, map_state, retry_workspace, add_server, update_server, remove_server, add_relationship, remove_relationship, import_reports, ssh_prepare, ssh_verify, ssh_cancel, health_configure, health_status, health_cancel, inventory_refresh, files_prepare, pin_status,
             pin_unlock,
             pin_lock,
             pin_set,

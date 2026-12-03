@@ -104,6 +104,7 @@ impl Workspace {
             if thread::Builder::new()
                 .name("infra-config-discovery".into())
                 .spawn(move || {
+                    let _scope = super::WorkScope::enter(atlas_core::work::WorkKind::SshDiscovery);
                     if let Ok(_operation) = workspace.begin() {
                         let _ = workspace.discover_configured();
                     }
@@ -148,12 +149,13 @@ impl Workspace {
                 .due
                 .get(&record.server_id)
                 .is_none_or(|(revision, _)| revision != &record.revision);
-            let Ok(operation) = self.begin() else { return };
+            let Ok(operation) = self.begin_as(atlas_core::work::WorkKind::LiveCheck) else { return };
             scheduler.running.insert(record.server_id.clone());
             let workspace = self.clone();
             let failed_id = record.server_id.clone();
             if thread::Builder::new().name("infra-live-check".into()).spawn(move || {
                 let _operation=operation;
+                let _scope=super::WorkScope::enter(atlas_core::work::WorkKind::LiveCheck);
                 let mut observation=record.clone();
                 let contact=workspace.live_contact_guard();
                 if contact.is_ok() && workspace.live_current(&record) {
@@ -182,12 +184,13 @@ impl Workspace {
                     observation.reachability.last_checked_at=Some(at.clone());
                     match state { Reachability::Reachable=>observation.reachability.last_success_at=Some(at.clone()), Reachability::Unreachable=>observation.reachability.last_failure_at=Some(at.clone()), _=>{} }
                     let inventory_due=force_inventory || record.inventory_checked_at.as_deref().and_then(|at|chrono::DateTime::parse_from_rfc3339(at).ok()).is_none_or(|at|(chrono::Utc::now()-at.with_timezone(&chrono::Utc)).num_seconds()>=i64::from(record.policy.inventory_interval_seconds));
-                    if verified && record.policy.inventory_enabled && inventory_due && workspace.live_current(&record) {
+                    if verified && record.policy.inventory_enabled && inventory_due && workspace.live_current(&record) && !workspace.stopping() {
                         let refreshed=workspace.refresh_inventory_guarded(&record.server_id,Some(&record.revision),source_binding.as_deref());
                         observation.inventory_checked_at=Some(at);
                         observation.inventory_detail=Some(match refreshed { Ok(result) if result.status!=InventoryRefreshStatus::Partial=>"Automatic inventory collection complete", Ok(_)=>"Inventory collection partial; previous inventory retained", Err(_)=>"Automatic inventory collection failed; previous inventory retained" }.into());
                     }
-                    let _=workspace.with_store(|s|s.observe_monitoring(&observation));
+                    // Stopped while closing (T075): a check cut short saves nothing.
+                    if !workspace.stopping() { let _=workspace.with_store(|s|s.observe_monitoring(&observation)); }
                 }
                 drop(contact);
                 if let Ok(mut scheduler)=workspace.live.lock() {

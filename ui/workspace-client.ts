@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { pinAware } from "./pin-model.ts";
-import type { MonitoringState, MonitoringPolicy, TunnelInfo, TunnelRequest, AppDiscovery, ExtensionCatalogue, PluginsState, PluginActivityLog, TrustLevel, Capability, PackServerState, PackMapState, PackAppsState, InstallRequest, InstallReport, UpdatePreview, PluginViewsState, ViewActionState, JobsState, JobAsk, SettingReading, SettingValue, SyncStatus, PolicyState } from "./contracts.gen";
+import type { MonitoringState, MonitoringPolicy, TunnelInfo, TunnelRequest, AppDiscovery, ExtensionCatalogue, PluginsState, PluginActivityLog, TrustLevel, Capability, PackServerState, PackMapState, PackAppsState, InstallRequest, InstallReport, UpdatePreview, PluginViewsState, ViewActionState, JobsState, JobAsk, SettingReading, SettingValue, SyncStatus, PolicyState, WorkState, CloseMode } from "./contracts.gen";
 import { CONTRACT_VERSION, type AddRelationship, type AddServer, type MapState, type UpdateServer, type WorkspaceStatus, type OperationTicket, type SshVerification, type FileSession, type FileAction, type FileResult, type FileChange, type FileMutationPreview, type FileMutationReceipt, type LocalSelection, type TransferView, type ElevationPreview, type ElevationReceipt, type ProtectedPlacementRequest, type ProtectedPlacementStage, type ProtectedPlacementReceipt, type HealthProbeConfig, type HealthSnapshot, type InventoryRefreshResult, type TerminalPoll, type WorkloadInspection, type WorkloadAction, type WorkloadControlPreview, type WorkloadControlReceipt } from "./contracts.gen.ts";
 
 export type NativeTransport = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
@@ -38,6 +38,8 @@ export function createWorkspaceClient(transport: NativeTransport = pinAware(invo
     setPolicyValue: (setting: string, value: string) => transport<PolicyState>("policy_set_value", { setting, value }),
     setPluginLevel: (pluginId: string, level: string) => request<PluginsState>("plugin_set_level", { pluginId, level }),
     syncStatus: () => transport<SyncStatus>("sync_status"),
+    workState: () => transport<WorkState>("work_state"),
+    closeChoose: (mode: CloseMode) => transport<WorkState>("close_choose", { mode }),
     settings: () => transport<SettingReading[]>("settings_state"),
     setSetting: (key: string, value: SettingValue) => transport<SettingReading[]>("setting_set", { key, value }),
     clearSetting: (key: string) => transport<SettingReading[]>("setting_clear", { key }),

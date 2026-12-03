@@ -594,6 +594,7 @@ impl Workspace {
         std::thread::Builder::new()
             .name("plugin-job".into())
             .spawn(move || {
+                let _scope = super::WorkScope::enter(atlas_core::work::WorkKind::PluginJob);
                 workspace.run_job(source, server, id, attended, cancel, module, schedule)
             })
             .map_err(|_| failure())?;

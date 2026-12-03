@@ -27,6 +27,7 @@ pub mod sync;
 pub mod terminal;
 pub mod tunnel;
 pub mod validation;
+pub mod work;
 pub mod workloads;
 
 pub use contracts::*;
