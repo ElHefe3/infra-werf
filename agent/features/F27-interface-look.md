@@ -43,7 +43,7 @@ Plugin-controlled theming; changing remote-application windows.
 
 ### Evidence and closure
 
-Accepted 2026-12-03 on the installed 0.1.13 build against `lab-server-4`: [T065-acceptance](../evidence/T065-acceptance.md). Finding: Lock now is covered by an open workspace dialog.
+Not yet accepted. Close with owner acceptance on the installed build against a real server, recorded in `agent/evidence/`.
 
 ### Stop conditions
 
@@ -273,7 +273,7 @@ Windows Hello; encrypting data at rest; hiding server names or the map.
 
 ### Evidence and closure
 
-Not yet accepted. Close with owner acceptance on the installed build against a real server, recorded in `agent/evidence/`.
+Accepted 2026-12-03 on the installed 0.1.13 build against `lab-server-4`: [T065-acceptance](../evidence/T065-acceptance.md). Finding: Lock now was covered by an open workspace dialog; fixed in `615aebd`.
 
 ### Stop conditions
 
