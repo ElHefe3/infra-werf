@@ -25,7 +25,11 @@ $steps = @(
     @{ Name='plugin-views'; File='scripts/verify_native_plugin_views.mjs'; Arguments=@() },
     @{ Name='plugin-jobs'; File='scripts/verify_native_plugin_jobs.mjs'; Arguments=@() },
     @{ Name='plugin-backups'; File='scripts/verify_native_plugin_backups.mjs'; Arguments=@() },
-    @{ Name='safety'; File='scripts/verify_native_safety.mjs'; Arguments=@() }
+    @{ Name='safety'; File='scripts/verify_native_safety.mjs'; Arguments=@() },
+    # Needs a test build with the stand-in sync server (ATLAS_STANDIN_BINARY,
+    # from `pnpm tauri build --debug --no-bundle --features standin-sync`); the
+    # release binary under test is checked to have none.
+    @{ Name='settings'; File='scripts/verify_native_settings.mjs'; Arguments=@(); Standin=$true }
 )
 if ($steps.Name -notcontains $StartAt) { throw 'Unknown starting suite.' }
 $started = $false
@@ -39,10 +43,20 @@ foreach ($step in $steps) {
     # suites are sequential because Windows single-instance and CDP are shared.
     # Windows PowerShell 5 treats stderr text as an ErrorRecord even when a
     # child exits successfully. The native exit code determines test success.
+    $release = $env:ATLAS_DESKTOP_BINARY
+    if ($step.Standin) {
+        if (-not $env:ATLAS_STANDIN_BINARY -or -not (Test-Path -LiteralPath $env:ATLAS_STANDIN_BINARY)) {
+            throw 'Set ATLAS_STANDIN_BINARY to a build with the standin-sync feature for the settings suite.'
+        }
+        $env:ATLAS_RELEASE_BINARY = $release
+        $env:ATLAS_DESKTOP_BINARY = $env:ATLAS_STANDIN_BINARY
+    }
     $ErrorActionPreference = 'Continue'
     & node $step.File @($step.Arguments) *> $stepLog
     $stepExit = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
+    $env:ATLAS_DESKTOP_BINARY = $release
+    Remove-Item Env:ATLAS_RELEASE_BINARY -ErrorAction SilentlyContinue
     $results += [pscustomobject]@{ Suite=$step.Name; ExitCode=$stepExit; Log=$stepLog }
     $results | ConvertTo-Json -Depth 3 | Set-Content (Join-Path $proofRoot "native-$StartAt-summary.json")
     if ($stepExit -ne 0) {

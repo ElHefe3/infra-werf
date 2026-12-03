@@ -1,6 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { syncBadge, syncLabel, canChange, canReset, showValue, sourceLabel } from "./settings-model.ts";
+import { changeLabel, syncBadge, syncLabel, canChange, canReset, showValue, sourceLabel, unresolved, workspaceLabel } from "./settings-model.ts";
+
+test("the workspace layer's own value is stated, with its lock", () => {
+  assert.equal(workspaceLabel({ workspace: null, locked: false }), "No workspace value.");
+  assert.equal(workspaceLabel({ workspace: 50, locked: false }), "Workspace value: 50.");
+  assert.equal(workspaceLabel({ workspace: true, locked: true }), "Workspace value: On, locked.");
+});
+
+test("only refused and replaced changes wait for the owner, each in words", () => {
+  const change = (state: "queued" | "accepted" | "rejected" | "replaced" | "dismissed") => ({ id: state, key: "activity.page_size", actor: "owner", made_at: "", state, detail: state === "rejected" ? "your role may not change this" : "the server's value won (revision 3)" });
+  assert.deepEqual(unresolved({ changes: ["queued", "accepted", "rejected", "replaced", "dismissed"].map(s => change(s as never)) }).map(c => c.state), ["rejected", "replaced"]);
+  assert.equal(changeLabel(change("rejected")), "Activity entries per page: the server refused it (your role may not change this).");
+  assert.equal(changeLabel(change("replaced")), "Activity entries per page: the server's value won (revision 3); your value was replaced.");
+});
 
 test("each layer has its own label and a lock is stated", () => {
   assert.equal(sourceLabel({ layer: "default", locked: false }), "Built-in default");

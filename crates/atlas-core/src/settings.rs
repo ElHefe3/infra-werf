@@ -96,6 +96,11 @@ pub struct SettingReading {
     pub layer: SettingLayer,
     /// The workspace locked this setting, so a personal value is ignored.
     pub locked: bool,
+    /// The workspace layer's own value, shown even when a personal value
+    /// answers instead.
+    pub workspace: Option<SettingValue>,
+    /// Whether a workspace may lock this setting.
+    pub lockable: bool,
 }
 
 fn def<'a>(defs: &'a [SettingDef], key: &str) -> Result<&'a SettingDef, AtlasError> {
@@ -166,6 +171,8 @@ impl Store {
             .optional()
             .map_err(sql_error)?;
         let locked = def.lockable && workspace.as_ref().is_some_and(|(_, locked)| *locked);
+        let shared = workspace.as_ref().and_then(|(text, _)| decode(def, text));
+        let lockable = def.lockable;
         if !locked {
             let own: Option<String> = self
                 .db
@@ -184,15 +191,19 @@ impl Store {
                     value,
                     layer: SettingLayer::Person,
                     locked,
+                    workspace: shared,
+                    lockable,
                 });
             }
         }
-        if let Some(value) = workspace.and_then(|(text, _)| decode(def, &text)) {
+        if let Some(value) = shared.clone() {
             return Ok(SettingReading {
                 key: key.into(),
                 value,
                 layer: SettingLayer::Workspace,
                 locked,
+                workspace: shared,
+                lockable,
             });
         }
         Ok(SettingReading {
@@ -200,6 +211,8 @@ impl Store {
             value: (def.default)(),
             layer: SettingLayer::Default,
             locked: false,
+            workspace: None,
+            lockable,
         })
     }
 
