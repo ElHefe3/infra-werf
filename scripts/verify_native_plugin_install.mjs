@@ -87,6 +87,21 @@ try {
   await expect(section.getByRole('list', { name: 'Installed plugins' })).toContainText('Host basics');
   await expect(section.getByRole('list', { name: 'Installed plugins' })).toContainText('Not enabled · allowed on 0 servers');
   expect(await folders()).toEqual([PACK]);
+  // The list row's remove confirmation sits in the row below the name, covering nothing; Keep it closes it.
+  const listRow = section.getByRole('listitem').filter({ hasText: 'Host basics' });
+  await listRow.getByRole('button', { name: 'Remove Host basics', exact: true }).click();
+  const listConfirm = listRow.getByRole('group', { name: 'Remove Host basics?' });
+  await expect(listConfirm).toBeVisible();
+  const [nameBox, confirmBox, rowBox] = await Promise.all([listRow.locator(':scope > div strong').boundingBox(), listConfirm.boundingBox(), listRow.boundingBox()]);
+  expect(confirmBox.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height);
+  expect(confirmBox.y + confirmBox.height).toBeLessThanOrEqual(rowBox.y + rowBox.height + 1);
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  await page.screenshot({ path: path.join(directory, 'list-remove-confirm-dark.png') });
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+  await listConfirm.getByRole('button', { name: 'Keep it' }).click();
+  await expect(listConfirm).toHaveCount(0);
+  expect((await invoke('plugins_state')).plugins.length).toBe(1);
+  results.push('the remove confirmation opened from the list row sits inside the row below the name, covering nothing, and Keep it closes it with the plugin kept');
   await section.getByRole('button', { name: 'Configure Host basics', exact: true }).click();
   const pagePack = page.getByRole('region', { name: 'Host basics plugin', exact: true });
   // T071: a new plugin is sandboxed and its page says so, with nothing changed.
