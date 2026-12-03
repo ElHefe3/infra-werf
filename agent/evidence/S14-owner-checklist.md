@@ -10,59 +10,59 @@ Already covered by the automated native journeys on the release build, so you on
 
 ## T059 — Liquid glass
 
-- [ ] Glass (the default): the desktop shows through the window background, blurred; panels stay readable.
-- [ ] The top-bar button says what it will do ("Classic look"); click it: the classic look is solid and otherwise looks as before.
-- [ ] Quit and reopen: your look choice is kept.
-- [ ] Windows Settings → Accessibility → Visual effects → Transparency effects **off**: InfraWerf's main panels become solid. Turn it back on afterwards.
-- [ ] Resizing the window with glass on is not noticeably slow.
+- [x] Glass (the default): the desktop shows through the window background, blurred; panels stay readable.
+- [x] The top-bar button says what it will do ("Classic look"); click it: the classic look is solid and otherwise looks as before.
+- [x] Quit and reopen: your look choice is kept.
+- [x] Windows Settings → Accessibility → Visual effects → Transparency effects **off**: InfraWerf's main panels become solid. Turn it back on afterwards.
+- [x] Resizing the window with glass on is not noticeably slow.
 
 ## T060 — Dark theme
 
 In both looks, light and dark:
 
 - [ ] Text, status pills, buttons, inputs, dialogs and map relationship labels are all legible.
-- [ ] The theme button names its action. Before you have ever chosen, it followed Windows' app mode (only checkable on a fresh workspace; say so if you skip it).
+- [x] The theme button names its action. Before you have ever chosen, it followed Windows' app mode (only checkable on a fresh workspace; say so if you skip it).
 
 ## T061 — Canvas-first layout
 
-- [ ] The map fills the window below the top bar; counts and Add server sit in the top bar; no taglines or bottom footer.
-- [ ] Hide the menu and the inspector with the round button inside each; bring each back with its floating button. They behave the same way.
-- [ ] A save confirmation floats over the content and fades after about 3 s; an error stays until dismissed.
-- [ ] Nothing in the main window looks too small to read.
+- [x] The map fills the window below the top bar; counts and Add server sit in the top bar; no taglines or bottom footer.
+- [x] Hide the menu and the inspector with the round button inside each; bring each back with its floating button. They behave the same way.
+- [x] A save confirmation floats over the content and fades after about 3 s; an error stays until dismissed.
+- [x] Nothing in the main window looks too small to read.
 
 ## T062 — No detachable menu categories
 
-- [ ] No detach button on any menu category, and no floating menu panel appears after a restart.
-- [ ] Collapsing a category, Ctrl+B and Settings → reset layout still work.
+- [x] No detach button on any menu category, and no floating menu panel appears after a restart.
+- [x] Collapsing a category, Ctrl+B and Settings → reset layout still work.
 
 ## T063 — Relationship lines on your map
 
-- [ ] On a server with several relationships, each line leaves from its own point on the side facing the other server.
-- [ ] No two labels overlap and no label sits on a card.
-- [ ] A relationship to a server above or below uses the card's top or bottom.
-- [ ] Drag from a card's left or right handle to another card: drawing a new relationship still works (remove it afterwards if you do not want it).
+- [x] On a server with several relationships, each line leaves from its own point on the side facing the other server.
+- [x] No two labels overlap and no label sits on a card.
+- [x] A relationship to a server above or below uses the card's top or bottom.
+- [x] Drag from a card's left or right handle to another card: drawing a new relationship still works (remove it afterwards if you do not want it).
 
 ## T064 — Apps tab on `lab-server-4`
 
-- [ ] Open the Apps tab, close the workspace, reopen it: the known apps show at once, before discovery finishes.
-- [ ] Apps with a favicon show it; the others show a coloured letter tile; tiles keep one size.
-- [ ] Open a tile: SSH is checked and the isolated app window opens.
-- [ ] In dark mode, the dropdowns (e.g. in the manual port entry) are legible.
-- [ ] Plugin pages in dark mode: command boxes, activity table, job logs and the remove panel have no light backgrounds.
+- [x] Open the Apps tab, close the workspace, reopen it: the known apps show at once, before discovery finishes.
+- [x] Apps with a favicon show it; the others show a coloured letter tile; tiles keep one size.
+- [x] Open a tile: SSH is checked and the isolated app window opens.
+- [x] In dark mode, the dropdowns (e.g. in the manual port entry) are legible.
+- [x] Plugin pages in dark mode: command boxes, activity table, job logs and the remove panel have no light backgrounds.
 
 ## T066 — Settings pages and the plugin screen
 
-- [ ] Settings shows a page list (General, PIN, Safety, Plugins, Plugin activity); each page shows only its own sections; leaving Settings and coming back keeps the last page.
-- [ ] The plugin list is compact: name, version, status, Configure and Remove.
-- [ ] A plugin's page leads with status and actions; server permissions are one row per server with All / None; the rest is in collapsed sections.
-- [ ] Remove from the list takes two clicks with the confirmation (Cancel at the confirmation if you want to keep it).
+- [x] Settings shows a page list (General, PIN, Safety, Plugins, Plugin activity); each page shows only its own sections; leaving Settings and coming back keeps the last page.
+- [x] The plugin list is compact: name, version, status, Configure and Remove.
+- [x] A plugin's page leads with status and actions; server permissions are one row per server with All / None; the rest is in collapsed sections.
+- [x] Remove from the list takes two clicks with the confirmation (Cancel at the confirmation if you want to keep it).
 
 ## T067 — Containers plugin shows live data
 
 Install or update to Containers 1.2.0 from `a new folder\infrawerf-containers\plugin` if it is not already installed; grant it on a Docker server, including **Read saved state**.
 
-- [ ] Schedule its job (or wait for the schedule); after a run, the plugin's Containers tab shows container tiles with state, health and image, without pressing Run.
-- [ ] Remove the Read saved state grant: the tab says it is not granted instead of showing data. Grant it again.
+- [x] Schedule its job (or wait for the schedule); after a run, the plugin's Containers tab shows container tiles with state, health and image, without pressing Run.
+- [x] Remove the Read saved state grant: the tab says it is not granted instead of showing data. Grant it again.
 
 ## Reply
 
