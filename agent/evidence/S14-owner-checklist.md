@@ -68,9 +68,9 @@ Install or update to Containers 1.2.0 from `a new folder\infrawerf-containers\pl
 
 **Build:** InfraWerf 0.1.15, installer SHA-256 `049153126854BCAF5FF98B065B59EA94E8475FDA8C1981AC473F32F964E43E49`, built 2026-12-03 from `7a95d96` plus the version bump; adds the plugin-list remove confirmation fix. `verify_native_plugin_install` (with the new list-row check) and `verify_native_safety` pass on it. Installed 2026-12-03 11:22 over 0.1.14 (silent NSIS, exit 0); installed `atlas-native.exe` SHA-256 `334B0B9C7D44861D06CF95DFFD2C8333F962068DE731644109616183E5D5A357`. Workspace backed up first to `pre-0.1.15-install-20261203-112252` (SHA-256 in `SHA256SUMS`).
 
-- [ ] T066: Settings → Plugins → Remove on a plugin's row: the confirmation sits inside the row below the name, covers nothing, and is readable in dark mode. Press Keep it.
-- [ ] T060: text, status pills, buttons, inputs, dialogs and map relationship labels are legible in dark, in both looks (the box above left unticked).
-- [ ] The Settings page list shows **Safety** between PIN and Plugins.
+- [x] T066: Settings → Plugins → Remove on a plugin's row: the confirmation sits inside the row below the name, covers nothing, and is readable in dark mode. Press Keep it.
+- [x] T060: text, status pills, buttons, inputs, dialogs and map relationship labels are legible in dark, in both looks (the box above left unticked).
+- [x] The Settings page list shows **Safety** between PIN and Plugins.
 
 ## Reply
 

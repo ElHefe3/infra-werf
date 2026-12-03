@@ -51,7 +51,7 @@ Stop if a change would alter what data is fetched or shown, or an access boundar
 
 ## T060 — Dark theme for both looks
 
-<!-- atlas-ticket: {"id":"T060","feature":"F27","status":"in_progress","depends_on":["T026"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T060","feature":"F27","status":"done","depends_on":["T026"],"evidence":"../evidence/T060-acceptance.md"} -->
 
 ### Outcome and included work
 
@@ -69,8 +69,8 @@ Dark rules carry one more attribute than the light rules they replace, so they w
 
 ### Acceptance criteria
 
-- [ ] All text, status pills, buttons, inputs, dialogs and map labels are legible in dark, in both looks.
-- [ ] The theme switch names its action; the default follows Windows until a choice is saved.
+- [x] All text, status pills, buttons, inputs, dialogs and map labels are legible in dark, in both looks.
+- [x] The theme switch names its action; the default follows Windows until a choice is saved.
 
 ### Verification
 
@@ -78,7 +78,7 @@ Dark rules carry one more attribute than the light rules they replace, so they w
 
 ### Evidence and closure
 
-Not yet accepted. Close with owner acceptance on the installed build against a real server, recorded in `agent/evidence/`.
+Accepted 2026-12-03 by the owner on the installed 0.1.14 and 0.1.15 builds: [T060-acceptance](../evidence/T060-acceptance.md).
 
 ### Stop conditions
 
@@ -281,7 +281,7 @@ Stop if the gate would need to store the PIN itself or change the database.
 
 ## T066 — Settings pages and a manageable plugin screen
 
-<!-- atlas-ticket: {"id":"T066","feature":"F27","status":"in_progress","depends_on":["T026"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T066","feature":"F27","status":"done","depends_on":["T026"],"evidence":"../evidence/T066-acceptance.md"} -->
 
 ### Outcome and included work
 
@@ -302,10 +302,10 @@ Changing what permissions or reviews mean; installing over a plugin with a diffe
 
 ### Acceptance criteria
 
-- [ ] Each Settings page shows only its own sections; switching pages keeps the last page while InfraWerf runs.
-- [ ] A plugin can be removed from the list or its page in two clicks, with the confirmation.
-- [ ] Installing a newer version of an installed plugin replaces it; an update that asks for more switches it off until reviewed; an older version is refused with a pointer to Update.
-- [ ] The native journeys pass with the new pages (they now pick the Settings page first, and open Update from the header).
+- [x] Each Settings page shows only its own sections; switching pages keeps the last page while InfraWerf runs.
+- [x] A plugin can be removed from the list or its page in two clicks, with the confirmation.
+- [x] Installing a newer version of an installed plugin replaces it; an update that asks for more switches it off until reviewed; an older version is refused with a pointer to Update.
+- [x] The native journeys pass with the new pages (they now pick the Settings page first, and open Update from the header).
 
 ### Verification
 
@@ -313,7 +313,7 @@ Changing what permissions or reviews mean; installing over a plugin with a diffe
 
 ### Evidence and closure
 
-Not yet accepted. Close with owner acceptance on the installed build, recorded in `agent/evidence/`.
+Accepted 2026-12-03 by the owner on the installed 0.1.14 and 0.1.15 builds: [T066-acceptance](../evidence/T066-acceptance.md).
 
 ### Stop conditions
 
