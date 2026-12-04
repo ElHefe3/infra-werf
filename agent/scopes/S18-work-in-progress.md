@@ -1,6 +1,6 @@
 # S18 — Work in progress and closing while busy
 
-<!-- atlas-scope: {"id":"S18","features":["F32"],"depends_on":["S14"],"window":2,"deferred":false} -->
+<!-- atlas-scope: {"id":"S18","features":["F32"],"depends_on":["S14"],"window":2,"deferred":false,"evidence":"../evidence/S18-acceptance.md"} -->
 
 ## Outcome
 
@@ -22,9 +22,9 @@ Ticket status is canonical in the feature packets; scope progress is derived.
 
 ## Acceptance gate
 
-- [ ] Running work is visible without drawing attention, and nothing runs that the indicator does not show.
-- [ ] Closing while busy never loses data: stopped work saves nothing partial, and finished work is kept.
-- [ ] The owner accepts the indicator and the close dialog on the installed build.
+- [x] Running work is visible without drawing attention, and nothing runs that the indicator does not show.
+- [x] Closing while busy never loses data: stopped work saves nothing partial, and finished work is kept.
+- [x] The owner accepts the indicator and the close dialog on the installed build.
 
 ## Verification and refinement
 
