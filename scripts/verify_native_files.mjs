@@ -75,7 +75,11 @@ try {
   await page.screenshot({ path: path.join(directory, 'native-files-large.png') }); await home();
   await page.screenshot({ path: path.join(directory, 'native-files-home.png') });
   results.push('native root/home/deep/350-entry paging, Unicode/spaces/non-UTF8, exact u64 stat, symlink identity/follow and denied paths');
-  await invoke('plugin:window|close', { label: 'main' }); await expect(dialog.getByRole('alert')).toContainText('Lock open sessions'); expect(app.exitCode).toBe(null);
+  // T075: closing with an open session asks; keeping it open changes nothing.
+  await invoke('plugin:window|close', { label: 'main' });
+  const ask = page.getByRole('dialog', { name: 'InfraWerf is still working', exact: true });
+  await expect(ask).toContainText('An open files or terminal session');
+  await ask.getByRole('button', { name: /^Keep InfraWerf open/ }).click(); await expect(ask).not.toBeVisible(); expect(app.exitCode).toBe(null);
   await dialog.getByRole('button', { name: 'Lock session', exact: true }).click();
   await expect(dialog.locator('.file-list')).toHaveCount(0); await expect(dialog.locator('.file-session')).toHaveCount(0);
   await expect.poll(async () => (await invoke('workspace_status')).pending_operations).toBe(0);
@@ -85,7 +89,7 @@ try {
   const fixtureId = before.servers.find(s => s.host === 'atlas-trusted').id;
   // A real backend host edit invalidates the visible session independently of
   // component Lock. Both edits are explicit and affect this private fixture DB.
-  await invoke('update_server', { id: fixtureId, input: { host: 'atlas-fallback' } });
+  await invoke('update_server', { id: fixtureId, input: { host: 'edited-host.invalid' } });
   await expect(dialog.locator('.file-list')).toHaveCount(0); await expect(dialog.locator('.file-session')).toHaveCount(0);
   await expect(dialog.getByRole('status')).toContainText('Protected file data has been cleared');
   await invoke('update_server', { id: fixtureId, input: { host: 'atlas-trusted' } });
@@ -125,7 +129,9 @@ try {
   await expect.poll(async () => (await invoke('workspace_status')).pending_operations).toBe(0);
   await page.keyboard.press('Escape'); results.push('actual disconnect invalidates session and clears visible data');
   if (withMutations) results.push(...await runMutationJourney({ page, invoke, rejection, before, info, directory }));
-  const after = await invoke('map_state'); expect(after.servers).toEqual(expectedMap.servers); expect(after.edges).toEqual(expectedMap.edges); expect(after.events).toEqual(expectedMap.events); expect(await digest(database)).toBe(expectedDb);
+  const after = await invoke('map_state');
+  // The host is edited to a name that is not an SSH alias, so discovery never lists a candidate for it (D054).
+  expect(after.servers).toEqual(expectedMap.servers); expect(after.edges).toEqual(expectedMap.edges); expect(after.events).toEqual(expectedMap.events); expect(await digest(database)).toBe(expectedDb);
   expect(await Promise.all([info.config, info.known_hosts, info.fallback_known_hosts].map(digest))).toEqual(originals);
   const finalStats = await stats(); expect(finalStats.unknown.auth_attempts).toBe(0); expect(finalStats.changed.auth_attempts).toBe(0);
   for (const [name, row] of Object.entries(finalStats)) { expect(row.commands).toBe(0); if (!withMutations || name !== 'trusted') expect(row.mutations).toBe(0); }

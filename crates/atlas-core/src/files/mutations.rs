@@ -416,10 +416,10 @@ impl FileSessions {
                 for path in &pending.parents {
                     directory(&mut data.client, path, context)?;
                 }
-                if let Some((path, expected)) = &pending.source {
-                    if data.client.stat(path, context)? != *expected {
-                        return Err(error(ErrorCode::Conflict));
-                    }
+                if let Some((path, expected)) = &pending.source
+                    && data.client.stat(path, context)? != *expected
+                {
+                    return Err(error(ErrorCode::Conflict));
                 }
                 if let Some(path) = &pending.destination {
                     absent(&mut data.client, path, context)?;

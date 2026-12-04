@@ -16,11 +16,12 @@
 //! the owner can name an exception for one action (T042).
 use crate::extensions::{Capability, ExtensionPoint};
 use crate::pack::{PackAppView, PackRelationshipKindView};
-use crate::plugin::{MANIFEST_FILE, MAX_MANIFEST_BYTES, PluginManifest, validate_manifest};
+use crate::plugin::{MANIFEST_FILE, PluginManifest, validate_manifest_with};
+use crate::safety_level::SafetyLevel;
 use crate::store::sql_error;
 use crate::*;
 use chrono::Utc;
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -55,6 +56,8 @@ CREATE TABLE IF NOT EXISTS plugin_schedule (
 CREATE TABLE IF NOT EXISTS plugin_elevation (
  plugin_id TEXT NOT NULL, server_id TEXT NOT NULL REFERENCES servers(id) ON DELETE CASCADE, action_id TEXT NOT NULL,
  granted_at TEXT NOT NULL, PRIMARY KEY(plugin_id, server_id, action_id));
+CREATE TABLE IF NOT EXISTS plugin_level (
+ plugin_id TEXT PRIMARY KEY, level TEXT NOT NULL, changed_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS edge_kind (
  edge_id TEXT PRIMARY KEY REFERENCES edges(id) ON DELETE CASCADE,
  plugin_id TEXT NOT NULL, kind_id TEXT NOT NULL, title TEXT NOT NULL);
@@ -66,6 +69,8 @@ pub const ACTION_ENABLE: &str = "enable";
 pub const ACTION_DISABLE: &str = "disable";
 pub const ACTION_SET_PERMISSIONS: &str = "set_permissions";
 pub const ACTION_REVOKE_TRUSTED: &str = "revoke_trusted_automation";
+/// A plugin's safety level changed; the detail is "previous -> new".
+pub const ACTION_SET_LEVEL: &str = "set_safety_level";
 pub const ACTION_ALL_OFF: &str = "all_plugins_off";
 pub const ACTION_ALL_ON: &str = "all_plugins_on";
 /// One run of a pack command; the log's detail is the contribution's ID.
@@ -87,6 +92,9 @@ pub const ACTION_JOB_ACTION: &str = "job_action";
 pub const ACTION_SET_SCHEDULE: &str = "set_schedule";
 /// The owner granted or withdrew a sudo exception; the detail is the action.
 pub const ACTION_ELEVATION_EXCEPTION: &str = "elevation_exception";
+/// The exception action that covers every declared sudo action of a plugin on
+/// a server. It exists only while the owner's policy allows it.
+pub const ELEVATION_ALL_ACTIONS: &str = "*";
 /// Shortest schedule interval, in minutes (D061).
 pub const MIN_SCHEDULE_MINUTES: u32 = 5;
 pub const MAX_SCHEDULE_MINUTES: u32 = 24 * 60;
@@ -403,6 +411,10 @@ pub struct PluginView {
     pub grants: Vec<ServerGrant>,
     /// How it was installed; absent for a folder placed by hand.
     pub install: Option<crate::plugin_install::InstallRecordView>,
+    /// Its safety level: `sandboxed`, `trusted` or `owner` (T071).
+    pub safety_level: String,
+    /// Exactly which values that level changes; empty when sandboxed.
+    pub safety_effects: Vec<String>,
 }
 
 /// A folder in the plugins directory that is not a usable plugin.
@@ -448,6 +460,14 @@ fn invalid() -> AtlasError {
 
 /// Reads the plugins directory. Only manifests are read; nothing is run.
 pub fn discover(directory: &Path) -> (Vec<Installed>, Vec<InvalidPlugin>) {
+    discover_with(directory, &crate::policy::current())
+}
+
+/// `discover` under a given policy. Strict reproduces the fixed limits.
+pub fn discover_with(
+    directory: &Path,
+    policy: &crate::policy::Policy,
+) -> (Vec<Installed>, Vec<InvalidPlugin>) {
     let mut folders: Vec<std::path::PathBuf> = match std::fs::read_dir(directory) {
         Ok(entries) => entries
             .filter_map(Result::ok)
@@ -476,22 +496,23 @@ pub fn discover(directory: &Path) -> (Vec<Installed>, Vec<InvalidPlugin>) {
                 problems,
             })
         };
-        if index >= MAX_PLUGIN_FOLDERS {
+        if index >= policy.manifest.max_plugin_folders {
             reject(vec![format!(
-                "Only the first {MAX_PLUGIN_FOLDERS} plugin folders are read."
+                "Only the first {} plugin folders are read.",
+                policy.manifest.max_plugin_folders
             )]);
             continue;
         }
         let mut bytes = Vec::new();
         let read = std::fs::File::open(path.join(MANIFEST_FILE)).and_then(|file| {
-            file.take(MAX_MANIFEST_BYTES as u64 + 1)
+            file.take(policy.manifest.max_manifest_bytes as u64 + 1)
                 .read_to_end(&mut bytes)
         });
         if read.is_err() {
             reject(vec![format!("{MANIFEST_FILE} is missing or unreadable.")]);
             continue;
         }
-        match validate_manifest(&bytes) {
+        match validate_manifest_with(&bytes, policy) {
             Err(issues) => reject(issues.iter().map(ToString::to_string).collect()),
             Ok(manifest) => {
                 if let Some(first) = installed.iter().find(|p| p.manifest.id == manifest.id) {
@@ -670,6 +691,22 @@ fn all_off(db: &Connection) -> Result<bool, AtlasError> {
 
 /// Appends one entry and keeps the log within the history retention bound.
 /// Callers pass identifiers and fixed words only.
+/// One owner action on the safety policy, in the plugin activity log.
+pub(crate) fn record_policy_action(
+    db: &Connection,
+    action: &str,
+    detail: &str,
+) -> Result<(), AtlasError> {
+    record(
+        db,
+        ("infrawerf.policy", "Safety policy"),
+        None,
+        action,
+        ActivityOutcome::Done,
+        detail,
+    )
+}
+
 fn record(
     db: &Connection,
     plugin: (&str, &str),
@@ -828,6 +865,16 @@ fn elevation_exceptions(
         .map_err(sql_error)
 }
 
+/// Whether a repeat interval is inside the owner's bounds (D073 R16).
+pub fn schedule_allows(minutes: u32, policy: &crate::policy::SchedulePolicy) -> bool {
+    (policy.min_minutes..=policy.max_minutes).contains(&minutes)
+}
+
+/// Whether a schedule has failed often enough to be paused.
+pub fn schedule_pauses(failures: u32, policy: &crate::policy::SchedulePolicy) -> bool {
+    failures >= policy.failure_limit
+}
+
 /// The minute schedules count in. Tests may shorten it with
 /// `ATLAS_SCHEDULE_MINUTE_SECONDS`, like the other `ATLAS_*` test overrides.
 pub fn schedule_minute() -> chrono::Duration {
@@ -920,7 +967,7 @@ impl Store {
         }
         let detail = match every_minutes {
             Some(minutes) => {
-                if !(MIN_SCHEDULE_MINUTES..=MAX_SCHEDULE_MINUTES).contains(&minutes) {
+                if !schedule_allows(minutes, &crate::policy::current().schedule) {
                     return Err(invalid());
                 }
                 let now = Utc::now();
@@ -1037,7 +1084,7 @@ impl Store {
                 |row| row.get(0),
             )
             .unwrap_or(0);
-        if failures >= SCHEDULE_FAILURE_LIMIT {
+        if schedule_pauses(failures, &crate::policy::current().schedule) {
             self.db
                 .execute(
                     "UPDATE plugin_schedule SET paused=1 WHERE plugin_id=? AND server_id=? AND contribution_id=?",
@@ -1067,6 +1114,8 @@ impl Store {
 
     /// Grants or withdraws a sudo exception for one declared action of one
     /// plugin on one server (D061). The password is still asked every time.
+    /// When the owner's policy allows it, the action `*` covers every declared
+    /// sudo action of the plugin on that server (D073 R18).
     pub fn plugin_set_elevation(
         &mut self,
         directory: &Path,
@@ -1075,16 +1124,40 @@ impl Store {
         action: &str,
         granted: bool,
     ) -> Result<(), AtlasError> {
+        let policy = crate::policy::current();
+        self.plugin_set_elevation_under(
+            directory,
+            plugin,
+            server,
+            action,
+            granted,
+            &policy.elevation,
+        )
+    }
+
+    pub fn plugin_set_elevation_under(
+        &mut self,
+        directory: &Path,
+        plugin: &str,
+        server: &ServerId,
+        action: &str,
+        granted: bool,
+        policy: &crate::policy::ElevationPolicy,
+    ) -> Result<(), AtlasError> {
         let (installed, _) = discover(directory);
         let found = installed
             .iter()
             .find(|p| p.manifest.id == plugin)
             .ok_or_else(|| AtlasError::new(ErrorCode::NotFound))?;
+        let covers_all = action == ELEVATION_ALL_ACTIONS;
+        if covers_all && !policy.exception_covers_all_actions {
+            return Err(invalid());
+        }
         let declared = found.manifest.contributions.iter().any(|c| {
             c.capabilities.contains(&Capability::Elevate)
                 && c.job
                     .as_ref()
-                    .is_some_and(|job| job.actions.iter().any(|a| a.id == action))
+                    .is_some_and(|job| covers_all || job.actions.iter().any(|a| a.id == action))
         });
         if !declared || !found.manifest.capabilities.contains(&Capability::Elevate) {
             return Err(invalid());
@@ -1130,10 +1203,27 @@ impl Store {
         server: &ServerId,
         action: &str,
     ) -> Result<bool, AtlasError> {
+        let policy = crate::policy::current();
+        self.plugin_has_elevation_under(plugin, server, action, &policy.elevation)
+    }
+
+    pub fn plugin_has_elevation_under(
+        &self,
+        plugin: &str,
+        server: &ServerId,
+        action: &str,
+        policy: &crate::policy::ElevationPolicy,
+    ) -> Result<bool, AtlasError> {
         self.db
             .query_row(
-                "SELECT EXISTS(SELECT 1 FROM plugin_elevation WHERE plugin_id=? AND server_id=? AND action_id=?)",
-                params![plugin, server.as_str(), action],
+                "SELECT EXISTS(SELECT 1 FROM plugin_elevation WHERE plugin_id=? AND server_id=? AND (action_id=? OR (action_id=? AND ?)))",
+                params![
+                    plugin,
+                    server.as_str(),
+                    action,
+                    ELEVATION_ALL_ACTIONS,
+                    policy.exception_covers_all_actions
+                ],
                 |row| row.get(0),
             )
             .map_err(sql_error)
@@ -1329,6 +1419,9 @@ impl Store {
                 .execute("DELETE FROM plugin_state WHERE plugin_id=?", [id])
                 .map_err(sql_error)?;
             transaction
+                .execute("DELETE FROM plugin_level WHERE plugin_id=?", [id])
+                .map_err(sql_error)?;
+            transaction
                 .execute("DELETE FROM plugin_grant WHERE plugin_id=?", [id])
                 .map_err(sql_error)?;
             record(
@@ -1387,6 +1480,7 @@ impl Store {
                 "plugin_install",
                 "plugin_schedule",
                 "plugin_elevation",
+                "plugin_level",
             ] {
                 transaction
                     .execute(&format!("DELETE FROM {table} WHERE plugin_id=?"), [id])
@@ -1567,6 +1661,9 @@ impl Store {
             } else if files_were_changed {
                 transaction
                     .execute("DELETE FROM plugin_state WHERE plugin_id=?", [plugin])
+                    .map_err(sql_error)?;
+                transaction
+                    .execute("DELETE FROM plugin_level WHERE plugin_id=?", [plugin])
                     .map_err(sql_error)?;
             }
             // Otherwise the recorded review is for the old manifest, so the
@@ -1877,7 +1974,10 @@ impl Store {
             } else {
                 status(found, record)
             };
+            let level = self.plugin_level(&manifest.id)?;
             plugins.push(PluginView {
+                safety_level: level.word().to_string(),
+                safety_effects: crate::safety_level::describe(&crate::policy::current(), level),
                 id: manifest.id.clone(),
                 name: manifest.name.clone(),
                 version: manifest.version.clone(),
@@ -2024,6 +2124,75 @@ impl Store {
         )
     }
 
+    /// A plugin's safety level. A plugin nobody changed is sandboxed.
+    pub fn plugin_level(&self, plugin: &str) -> Result<SafetyLevel, AtlasError> {
+        let word: Option<String> = self
+            .db
+            .query_row(
+                "SELECT level FROM plugin_level WHERE plugin_id=?",
+                [plugin],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(sql_error)?;
+        // An unreadable value is the strictest level, never a looser one.
+        Ok(word
+            .as_deref()
+            .and_then(SafetyLevel::parse)
+            .unwrap_or(SafetyLevel::Sandboxed))
+    }
+
+    /// Changes a plugin's safety level and records the previous one.
+    ///
+    /// Callable only from the owner's PIN-gated desktop command (T072) and
+    /// tests; no plugin path reaches it. The owner level needs a plugin the
+    /// owner installed through InfraWerf.
+    #[doc(hidden)]
+    pub fn plugin_set_level_gated(
+        &mut self,
+        directory: &Path,
+        plugin: &str,
+        level: SafetyLevel,
+    ) -> Result<(), AtlasError> {
+        let (installed, _) = discover(directory);
+        let found = installed
+            .iter()
+            .find(|p| p.manifest.id == plugin)
+            .ok_or_else(|| AtlasError::new(ErrorCode::NotFound))?;
+        if level == SafetyLevel::Owner {
+            let installed_by_owner: bool = self
+                .db
+                .query_row(
+                    "SELECT EXISTS(SELECT 1 FROM plugin_install WHERE plugin_id=?)",
+                    [plugin],
+                    |row| row.get(0),
+                )
+                .map_err(sql_error)?;
+            if !installed_by_owner {
+                return Err(AtlasError::new(ErrorCode::Conflict));
+            }
+        }
+        let previous = self.plugin_level(plugin)?;
+        if previous == level {
+            return Ok(());
+        }
+        self.db
+            .execute(
+                "INSERT INTO plugin_level(plugin_id,level,changed_at) VALUES(?,?,?)
+                 ON CONFLICT(plugin_id) DO UPDATE SET level=excluded.level,changed_at=excluded.changed_at",
+                params![plugin, level.word(), Utc::now().to_rfc3339()],
+            )
+            .map_err(sql_error)?;
+        record(
+            &self.db,
+            (plugin, &found.manifest.name),
+            None,
+            ACTION_SET_LEVEL,
+            ActivityOutcome::Done,
+            &format!("{} -> {}", previous.word(), level.word()),
+        )
+    }
+
     /// Takes trusted automation away from a plugin without disabling it:
     /// from now on each change needs the owner's confirmation.
     pub fn plugin_revoke_trusted(
@@ -2104,6 +2273,10 @@ impl Store {
         let removed = self
             .db
             .execute("DELETE FROM plugin_state WHERE plugin_id=?", [plugin])
+            .map_err(sql_error)?;
+        // Disabling forgets the level too: enabling again starts sandboxed.
+        self.db
+            .execute("DELETE FROM plugin_level WHERE plugin_id=?", [plugin])
             .map_err(sql_error)?;
         if removed == 0 {
             return Err(AtlasError::new(ErrorCode::NotFound));

@@ -76,7 +76,11 @@ fn each_invalid_fixture_is_refused_with_exactly_its_own_code() {
     let mut covered = BTreeSet::new();
     for (name, bytes) in fixtures("invalid") {
         let issues = validate_manifest(&bytes).unwrap_err();
-        assert_eq!(codes(&bytes), [name.clone()], "{name}: {issues:?}");
+        assert_eq!(
+            codes(&bytes),
+            std::slice::from_ref(&name),
+            "{name}: {issues:?}"
+        );
         assert!(!issues[0].message.is_empty());
         covered.insert(name);
     }

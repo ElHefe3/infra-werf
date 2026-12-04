@@ -87,8 +87,27 @@ try {
   await expect(section.getByRole('list', { name: 'Installed plugins' })).toContainText('Host basics');
   await expect(section.getByRole('list', { name: 'Installed plugins' })).toContainText('Not enabled · allowed on 0 servers');
   expect(await folders()).toEqual([PACK]);
+  // The list row's remove confirmation sits in the row below the name, covering nothing; Keep it closes it.
+  const listRow = section.getByRole('listitem').filter({ hasText: 'Host basics' });
+  await listRow.getByRole('button', { name: 'Remove Host basics', exact: true }).click();
+  const listConfirm = listRow.getByRole('group', { name: 'Remove Host basics?' });
+  await expect(listConfirm).toBeVisible();
+  const [nameBox, confirmBox, rowBox] = await Promise.all([listRow.locator(':scope > div strong').boundingBox(), listConfirm.boundingBox(), listRow.boundingBox()]);
+  expect(confirmBox.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height);
+  expect(confirmBox.y + confirmBox.height).toBeLessThanOrEqual(rowBox.y + rowBox.height + 1);
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  await page.screenshot({ path: path.join(directory, 'list-remove-confirm-dark.png') });
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+  await listConfirm.getByRole('button', { name: 'Keep it' }).click();
+  await expect(listConfirm).toHaveCount(0);
+  expect((await invoke('plugins_state')).plugins.length).toBe(1);
+  results.push('the remove confirmation opened from the list row sits inside the row below the name, covering nothing, and Keep it closes it with the plugin kept');
   await section.getByRole('button', { name: 'Configure Host basics', exact: true }).click();
   const pagePack = page.getByRole('region', { name: 'Host basics plugin', exact: true });
+  // T071: a new plugin is sandboxed and its page says so, with nothing changed.
+  await expect(pagePack.getByRole('region', { name: 'Safety level' })).toContainText('Sandboxed');
+  await expect(pagePack.getByRole('list', { name: 'What this level changes' })).toHaveCount(0);
+  await pagePack.getByText('About and installation', { exact: true }).click();
   const record = pagePack.getByRole('definition').filter({ hasText: base });
   await expect(record).toContainText(`Downloaded from ${base}/good.zip`);
   await expect(pagePack.getByLabel('Archive SHA-256', { exact: true })).toHaveText(sha256(goodZip));
@@ -192,6 +211,7 @@ try {
   expect(owner).toEqual([['install', PACK, 'address'], ['remove', PACK, ''], ['install', PACK, 'archive'], ['install', MAP, 'folder'], ['remove', MAP, ''], ['install', MAP, 'folder']]);
   // History from before the removal is kept.
   expect(log.some(e => e.plugin_id === MAP && e.action === 'enable')).toBe(true);
+  await page.getByRole('navigation', { name: 'Settings pages' }).getByRole('button', { name: 'Plugin activity', exact: true }).click();
   const activity = page.getByRole('region', { name: 'Plugin activity', exact: true }).getByRole('table', { name: 'Plugin activity log' });
   for (const text of ['Installed by you', 'From an HTTPS address · disabled until you enable it', 'Removed by you, with its permissions']) await expect(activity).toContainText(text);
   results.push('removing the changed plugin deleted its folder, trust, permissions and record; installing it again gave a disabled plugin with no permissions and a verified hash; the activity log shows every install and removal and keeps the earlier history');

@@ -13,8 +13,28 @@ SECTIONS = ('Outcome and included work', 'Exclusions', 'Implementation and contr
             'Acceptance criteria', 'Verification', 'Evidence and closure', 'Stop conditions')
 
 
+PILLARS_FROM = 68  # tickets from this number on must cite agent/PILLARS.md
+
+
 def checklist(body):
     return re.findall(r'^- \[([ xX])\] .+', body, re.M)
+
+
+def check_pillars(tid, body, pillars, errors):
+    """A ticket cites the pillars it serves; an exception links its discovery note."""
+    cited = re.search(r'^\*\*Pillars:\*\*[ \t]*(.+)$', body, re.M)
+    if not cited:
+        errors.append(f'{tid}: missing Pillars line (see agent/PILLARS.md)')
+    else:
+        ids = [v.strip() for v in cited[1].split(',')]
+        for pid in ids:
+            if pid not in pillars:
+                errors.append(f'{tid}: unknown pillar "{pid}"')
+        if len(ids) != len(set(ids)):
+            errors.append(f'{tid}: pillar cited twice')
+    for line in re.findall(r'^\*\*Pillar exception:\*\*(.*)$', body, re.M):
+        if not re.search(r'\bP\d+\b', line) or not re.search(r'\]\([^)]*discovery/D\d{3}-[^)]+\.md\)', line):
+            errors.append(f'{tid}: Pillar exception needs a pillar ID and a link to a discovery note')
 
 
 def validate(root, overrides=None):
@@ -117,11 +137,15 @@ def validate(root, overrides=None):
         if ident not in text or not re.search(r'^Revision:\s*\S+', text, re.M) or not re.search(r'^Result:\s*pass\s*$', text, re.M | re.I):
             errors.append(f'{ident}: evidence requires ID, tested Revision and Result: pass')
 
+    pillars = set(re.findall(r'^### (P\d+) —', docs.get(root/'agent'/'PILLARS.md', ''), re.M))
+
     for tid, (data, path, body) in tickets.items():
         fid = data.get('feature')
         if fid not in features or path != features[fid][1]:
             errors.append(f'{tid}: wrong feature packet')
             continue
+        if int(tid[1:]) >= PILLARS_FROM:
+            check_pillars(tid, body, pillars, errors)
         feature = features[fid][0]
         state = data.get('status')
         if state not in STATES:
@@ -234,7 +258,17 @@ def self_test(root):
             return '<!-- atlas-'+match[1]+': '+json.dumps(data)+' -->'
         return {**baseline, path: META.sub(replace, baseline.get(path, path.read_text(encoding='utf-8-sig')))}
 
+    def pillar_ticket(extra):
+        sections = ''.join(f'\n### {name}\n\nx\n' for name in SECTIONS if name != 'Acceptance criteria')
+        return (baseline[f01] + '\n## T999 — Pillar fixture\n\n'
+                '<!-- atlas-ticket: {"id":"T999","feature":"F01","status":"todo","depends_on":[]} -->\n'
+                + extra + '\n### Acceptance criteria\n\n- [ ] x\n' + sections)
+
     cases = [
+        ('missing Pillars line', {f01: pillar_ticket('')}),
+        ('unknown pillar "P99"', {f01: pillar_ticket('**Pillars:** P1, P99')}),
+        ('pillar cited twice', {f01: pillar_ticket('**Pillars:** P1, P1')}),
+        ('Pillar exception needs', {f01: pillar_ticket('**Pillars:** P1\n**Pillar exception:** P2 because I said so')}),
         ('unknown dependency', change(f01, 'ticket', 'T001', {'depends_on': ['T999']})),
         ('dependency cycle', change(f01, 'ticket', 'T001', {'depends_on': ['T002']})),
         ('incomplete dependency', change(f01, 'ticket', 'T002', {'status': 'ready'})),
@@ -254,6 +288,11 @@ def self_test(root):
         errors, _, _ = validate(root, overrides)
         if not any(expected in error for error in errors):
             raise AssertionError(f'Rejection fixture failed: {expected}: {errors}')
+    # A ticket that cites pillars properly raises no pillar error.
+    cited = pillar_ticket('**Pillars:** P1, P4\n**Pillar exception:** P2 — [D070](../discovery/D070-owner-adopts-pillars.md)')
+    errors, _, _ = validate(root, {f01: cited})
+    if any('illar' in error for error in errors):
+        raise AssertionError(f'Valid pillar citation was rejected: {errors}')
     # A valid completion must be possible too; the proof is synthetic/in-memory.
     proof = root/'agent'/'evidence'/'DOCS-001.md'
     valid = change(f01, 'ticket', 'T001', {'status': 'done', 'evidence': '../evidence/DOCS-001.md'})

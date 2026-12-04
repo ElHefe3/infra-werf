@@ -440,6 +440,48 @@ fn schedules_are_the_owners_per_server_and_pause_after_three_failures() {
 }
 
 #[test]
+fn a_wide_sudo_exception_needs_the_owners_policy_and_stops_counting_when_it_is_withdrawn() {
+    use atlas_core::policy::ElevationPolicy;
+    let mut f = fixture();
+    let (alpha, beta) = (f.alpha.clone(), f.beta.clone());
+    let plugins = f.plugins.clone();
+    f.enable(TrustLevel::ConfirmChanges, &alpha, &ALL);
+    let strict = ElevationPolicy::default();
+    let wide = ElevationPolicy {
+        exception_covers_all_actions: true,
+    };
+    assert!(
+        f.store
+            .plugin_set_elevation_under(&plugins, KEEPER, &alpha, "*", true, &strict)
+            .is_err(),
+        "strict refuses a wide exception"
+    );
+    f.store
+        .plugin_set_elevation_under(&plugins, KEEPER, &alpha, "*", true, &wide)
+        .unwrap();
+    for action in ["start-stopped", "restart-worker"] {
+        assert!(
+            f.store
+                .plugin_has_elevation_under(KEEPER, &alpha, action, &wide)
+                .unwrap(),
+            "{action}"
+        );
+        assert!(
+            !f.store
+                .plugin_has_elevation_under(KEEPER, &alpha, action, &strict)
+                .unwrap(),
+            "{action} no longer counts once the policy is strict again"
+        );
+    }
+    assert!(
+        !f.store
+            .plugin_has_elevation_under(KEEPER, &beta, "start-stopped", &wide)
+            .unwrap(),
+        "still one server only"
+    );
+}
+
+#[test]
 fn disabling_revoking_trust_or_removing_deletes_schedules_and_exceptions() {
     let mut f = fixture();
     let alpha = f.alpha.clone();
@@ -643,4 +685,56 @@ fn the_systemd_backups_job_checks_each_backup_service_and_reports_the_failing_on
     let result = outcome.result.unwrap();
     assert_eq!(result["failing"], 2);
     assert_eq!(result["backups"][1]["result"], "exit-code");
+}
+
+#[test]
+fn a_new_plugin_is_sandboxed_and_a_level_change_is_logged_with_the_previous_level() {
+    use atlas_core::plugin_host::ACTION_SET_LEVEL;
+    use atlas_core::safety_level::SafetyLevel;
+    let mut f = fixture();
+    let alpha = f.alpha.clone();
+    let plugins = f.plugins.clone();
+    f.enable(TrustLevel::ConfirmChanges, &alpha, &ALL);
+    assert_eq!(
+        f.store.plugin_level(KEEPER).unwrap(),
+        SafetyLevel::Sandboxed
+    );
+    f.store
+        .plugin_set_level_gated(&plugins, KEEPER, SafetyLevel::Trusted)
+        .unwrap();
+    assert_eq!(f.store.plugin_level(KEEPER).unwrap(), SafetyLevel::Trusted);
+    let entry = f.last();
+    assert_eq!(entry.action, ACTION_SET_LEVEL);
+    assert_eq!(entry.detail, "sandboxed -> trusted");
+    f.store
+        .plugin_set_level_gated(&plugins, KEEPER, SafetyLevel::Sandboxed)
+        .unwrap();
+    assert_eq!(f.last().detail, "trusted -> sandboxed");
+}
+
+#[test]
+fn the_owner_level_is_refused_for_a_plugin_the_owner_did_not_install_and_disabling_resets_it() {
+    use atlas_core::safety_level::SafetyLevel;
+    let mut f = fixture();
+    let alpha = f.alpha.clone();
+    let plugins = f.plugins.clone();
+    f.enable(TrustLevel::ConfirmChanges, &alpha, &ALL);
+    assert!(
+        f.store
+            .plugin_set_level_gated(&plugins, KEEPER, SafetyLevel::Owner)
+            .is_err(),
+        "a folder dropped in by hand has no install record"
+    );
+    assert_eq!(
+        f.store.plugin_level(KEEPER).unwrap(),
+        SafetyLevel::Sandboxed
+    );
+    f.store
+        .plugin_set_level_gated(&plugins, KEEPER, SafetyLevel::Trusted)
+        .unwrap();
+    f.store.plugin_disable(&plugins, KEEPER).unwrap();
+    assert_eq!(
+        f.store.plugin_level(KEEPER).unwrap(),
+        SafetyLevel::Sandboxed
+    );
 }

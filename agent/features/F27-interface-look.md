@@ -14,7 +14,7 @@ Context: requested by the owner on 2026-11-18 ([D065](../discovery/D065-owner-re
 
 ## T059 — Liquid glass look and see-through window
 
-<!-- atlas-ticket: {"id":"T059","feature":"F27","status":"in_progress","depends_on":["T026"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T059","feature":"F27","status":"done","depends_on":["T026"],"evidence":"../evidence/T059-acceptance.md"} -->
 
 ### Outcome and included work
 
@@ -32,10 +32,10 @@ Plugin-controlled theming; changing remote-application windows.
 
 ### Acceptance criteria
 
-- [ ] Glass shows the desktop through the window background while panels stay readable.
-- [ ] The classic look is unchanged apart from F27's layout changes.
-- [ ] The look switch names the action it performs and the choice survives a restart.
-- [ ] With Windows' reduced-transparency setting, the main panels become solid.
+- [x] Glass shows the desktop through the window background while panels stay readable.
+- [x] The classic look is unchanged apart from F27's layout changes.
+- [x] The look switch names the action it performs and the choice survives a restart.
+- [x] With Windows' reduced-transparency setting, the main panels become solid.
 
 ### Verification
 
@@ -43,7 +43,7 @@ Plugin-controlled theming; changing remote-application windows.
 
 ### Evidence and closure
 
-Not yet accepted. Close with owner acceptance on the installed build against a real server, recorded in `agent/evidence/`.
+Accepted 2026-12-03 by the owner on the installed 0.1.14 build: [T059-acceptance](../evidence/T059-acceptance.md).
 
 ### Stop conditions
 
@@ -51,7 +51,7 @@ Stop if a change would alter what data is fetched or shown, or an access boundar
 
 ## T060 — Dark theme for both looks
 
-<!-- atlas-ticket: {"id":"T060","feature":"F27","status":"in_progress","depends_on":["T026"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T060","feature":"F27","status":"done","depends_on":["T026"],"evidence":"../evidence/T060-acceptance.md"} -->
 
 ### Outcome and included work
 
@@ -69,8 +69,8 @@ Dark rules carry one more attribute than the light rules they replace, so they w
 
 ### Acceptance criteria
 
-- [ ] All text, status pills, buttons, inputs, dialogs and map labels are legible in dark, in both looks.
-- [ ] The theme switch names its action; the default follows Windows until a choice is saved.
+- [x] All text, status pills, buttons, inputs, dialogs and map labels are legible in dark, in both looks.
+- [x] The theme switch names its action; the default follows Windows until a choice is saved.
 
 ### Verification
 
@@ -78,7 +78,7 @@ Dark rules carry one more attribute than the light rules they replace, so they w
 
 ### Evidence and closure
 
-Not yet accepted. Close with owner acceptance on the installed build against a real server, recorded in `agent/evidence/`.
+Accepted 2026-12-03 by the owner on the installed 0.1.14 and 0.1.15 builds: [T060-acceptance](../evidence/T060-acceptance.md).
 
 ### Stop conditions
 
@@ -86,7 +86,7 @@ Stop if a change would alter what data is fetched or shown, or an access boundar
 
 ## T061 — Canvas-first layout and readable text
 
-<!-- atlas-ticket: {"id":"T061","feature":"F27","status":"in_progress","depends_on":["T026"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T061","feature":"F27","status":"done","depends_on":["T026"],"evidence":"../evidence/T061-acceptance.md"} -->
 
 ### Outcome and included work
 
@@ -111,10 +111,10 @@ Layout changes live in `ui/main.tsx` and the canvas-first section of `ui/style.c
 
 ### Acceptance criteria
 
-- [ ] At 1280×820 the map panel uses at least the full height below the top bar.
-- [ ] Menu and inspector hide and return the same way.
-- [ ] No text in the main window is smaller than 11 px.
-- [ ] The desktop journey passes with the new layout.
+- [x] At 1280×820 the map panel uses at least the full height below the top bar.
+- [x] Menu and inspector hide and return the same way.
+- [x] No text in the main window is smaller than 11 px.
+- [x] The desktop journey passes with the new layout.
 
 ### Verification
 
@@ -122,7 +122,7 @@ Layout changes live in `ui/main.tsx` and the canvas-first section of `ui/style.c
 
 ### Evidence and closure
 
-Not yet accepted. Close with owner acceptance on the installed build against a real server, recorded in `agent/evidence/`.
+Accepted 2026-12-03 by the owner on the installed 0.1.14 build: [T061-acceptance](../evidence/T061-acceptance.md).
 
 ### Stop conditions
 
@@ -130,7 +130,7 @@ Stop if a change would alter what data is fetched or shown, or an access boundar
 
 ## T062 — Disable detachable menu categories
 
-<!-- atlas-ticket: {"id":"T062","feature":"F27","status":"in_progress","depends_on":["T053"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T062","feature":"F27","status":"done","depends_on":["T053"],"evidence":"../evidence/T062-acceptance.md"} -->
 
 ### Outcome and included work
 
@@ -148,8 +148,8 @@ One constant gates the detach buttons and the floating panels; the Settings text
 
 ### Acceptance criteria
 
-- [ ] No detach control or floating menu appears, including with a previously saved layout.
-- [ ] Hiding the menu, Ctrl+B, collapsing categories and resetting the layout still work.
+- [x] No detach control or floating menu appears, including with a previously saved layout.
+- [x] Hiding the menu, Ctrl+B, collapsing categories and resetting the layout still work.
 
 ### Verification
 
@@ -157,7 +157,7 @@ One constant gates the detach buttons and the floating panels; the Settings text
 
 ### Evidence and closure
 
-Not yet accepted. Close with owner acceptance on the installed build against a real server, recorded in `agent/evidence/`.
+Accepted 2026-12-03 by the owner on the installed 0.1.14 build: [T062-acceptance](../evidence/T062-acceptance.md).
 
 ### Stop conditions
 
@@ -165,7 +165,7 @@ Stop if a change would alter what data is fetched or shown, or an access boundar
 
 ## T063 — Separate relationship lines on the map
 
-<!-- atlas-ticket: {"id":"T063","feature":"F27","status":"in_progress","depends_on":["T026"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T063","feature":"F27","status":"done","depends_on":["T026"],"evidence":"../evidence/T063-acceptance.md"} -->
 
 ### Outcome and included work
 
@@ -183,9 +183,9 @@ Routes are computed from saved positions and recomputed after a move is saved; R
 
 ### Acceptance criteria
 
-- [ ] Several relationships from one server leave from separate points, and no two labels overlap or sit on a card.
-- [ ] A relationship to a server below or above uses the bottom or top of the card.
-- [ ] Drawing a new relationship still works.
+- [x] Several relationships from one server leave from separate points, and no two labels overlap or sit on a card.
+- [x] A relationship to a server below or above uses the bottom or top of the card.
+- [x] Drawing a new relationship still works.
 
 ### Verification
 
@@ -193,7 +193,7 @@ Routes are computed from saved positions and recomputed after a move is saved; R
 
 ### Evidence and closure
 
-Not yet accepted. Close with owner acceptance on the installed build against a real server, recorded in `agent/evidence/`.
+Accepted 2026-12-03 by the owner on the installed 0.1.14 build: [T063-acceptance](../evidence/T063-acceptance.md).
 
 ### Stop conditions
 
@@ -201,7 +201,7 @@ Stop if routing changes saved positions or relationships.
 
 ## T064 — Apps tab tiles, cached discovery and app icons
 
-<!-- atlas-ticket: {"id":"T064","feature":"F27","status":"in_progress","depends_on":["T026"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T064","feature":"F27","status":"done","depends_on":["T026"],"evidence":"../evidence/T064-acceptance.md"} -->
 
 ### Outcome and included work
 
@@ -224,10 +224,10 @@ See [D066](../discovery/D066-cached-app-discovery-and-icons.md). The icon is typ
 
 ### Acceptance criteria
 
-- [ ] Reopening the Apps tab shows known apps immediately, before discovery finishes.
-- [ ] Apps that serve a small favicon show it; others show a letter tile.
-- [ ] Opening a tile still verifies SSH and opens the isolated window.
-- [ ] The dropdowns are legible in dark mode.
+- [x] Reopening the Apps tab shows known apps immediately, before discovery finishes.
+- [x] Apps that serve a small favicon show it; others show a letter tile.
+- [x] Opening a tile still verifies SSH and opens the isolated window.
+- [x] The dropdowns are legible in dark mode.
 
 ### Verification
 
@@ -235,7 +235,7 @@ See [D066](../discovery/D066-cached-app-discovery-and-icons.md). The icon is typ
 
 ### Evidence and closure
 
-Not yet accepted. Close with owner acceptance on the installed build against a real server, recorded in `agent/evidence/`.
+Accepted 2026-12-03 by the owner on the installed 0.1.14 build: [T064-acceptance](../evidence/T064-acceptance.md).
 
 ### Stop conditions
 
@@ -243,7 +243,7 @@ Stop if icons or the cache would need data beyond the discovery result.
 
 ## T065 — Owner PIN for sensitive details and protected views
 
-<!-- atlas-ticket: {"id":"T065","feature":"F27","status":"in_progress","depends_on":["T026"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T065","feature":"F27","status":"done","depends_on":["T026"],"evidence":"../evidence/T065-acceptance.md"} -->
 
 ### Outcome and included work
 
@@ -261,11 +261,11 @@ Windows Hello; encrypting data at rest; hiding server names or the map.
 
 ### Acceptance criteria
 
-- [ ] With a PIN set and locked, the protected commands refuse until the PIN is entered, then work for 5 minutes.
-- [ ] Fingerprints and app details are masked until unlocked and hide again when the unlock ends.
-- [ ] Only a salted hash is stored; wrong PINs are rate limited, also across a restart; removing `pin.json` removes the PIN.
-- [ ] "Lock now" closes open Files, Terminal, workload-details sessions and application windows.
-- [ ] Without a PIN, nothing changes.
+- [x] With a PIN set and locked, the protected commands refuse until the PIN is entered, then work for 5 minutes.
+- [x] Fingerprints and app details are masked until unlocked and hide again when the unlock ends.
+- [x] Only a salted hash is stored; wrong PINs are rate limited, also across a restart; removing `pin.json` removes the PIN.
+- [x] "Lock now" closes open Files, Terminal, workload-details sessions and application windows.
+- [x] Without a PIN, nothing changes.
 
 ### Verification
 
@@ -273,7 +273,7 @@ Windows Hello; encrypting data at rest; hiding server names or the map.
 
 ### Evidence and closure
 
-Not yet accepted. Close with owner acceptance on the installed build against a real server, recorded in `agent/evidence/`.
+Accepted 2026-12-03 on the installed 0.1.13 build against `lab-server-4`: [T065-acceptance](../evidence/T065-acceptance.md). Finding: Lock now was covered by an open workspace dialog; fixed in `615aebd`.
 
 ### Stop conditions
 
@@ -281,7 +281,7 @@ Stop if the gate would need to store the PIN itself or change the database.
 
 ## T066 — Settings pages and a manageable plugin screen
 
-<!-- atlas-ticket: {"id":"T066","feature":"F27","status":"in_progress","depends_on":["T026"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T066","feature":"F27","status":"done","depends_on":["T026"],"evidence":"../evidence/T066-acceptance.md"} -->
 
 ### Outcome and included work
 
@@ -302,10 +302,10 @@ Changing what permissions or reviews mean; installing over a plugin with a diffe
 
 ### Acceptance criteria
 
-- [ ] Each Settings page shows only its own sections; switching pages keeps the last page while InfraWerf runs.
-- [ ] A plugin can be removed from the list or its page in two clicks, with the confirmation.
-- [ ] Installing a newer version of an installed plugin replaces it; an update that asks for more switches it off until reviewed; an older version is refused with a pointer to Update.
-- [ ] The native journeys pass with the new pages (they now pick the Settings page first, and open Update from the header).
+- [x] Each Settings page shows only its own sections; switching pages keeps the last page while InfraWerf runs.
+- [x] A plugin can be removed from the list or its page in two clicks, with the confirmation.
+- [x] Installing a newer version of an installed plugin replaces it; an update that asks for more switches it off until reviewed; an older version is refused with a pointer to Update.
+- [x] The native journeys pass with the new pages (they now pick the Settings page first, and open Update from the header).
 
 ### Verification
 
@@ -313,7 +313,7 @@ Changing what permissions or reviews mean; installing over a plugin with a diffe
 
 ### Evidence and closure
 
-Not yet accepted. Close with owner acceptance on the installed build, recorded in `agent/evidence/`.
+Accepted 2026-12-03 by the owner on the installed 0.1.14 and 0.1.15 builds: [T066-acceptance](../evidence/T066-acceptance.md).
 
 ### Stop conditions
 
@@ -321,7 +321,7 @@ Stop if replacing a plugin would skip the update review rules.
 
 ## T067 — A plugin view can read its own job results
 
-<!-- atlas-ticket: {"id":"T067","feature":"F27","status":"in_progress","depends_on":["T026"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T067","feature":"F27","status":"done","depends_on":["T026"],"evidence":"../evidence/T067-acceptance.md"} -->
 
 ### Outcome and included work
 
@@ -339,9 +339,9 @@ Starting a job from a view; any data beyond what the plugin's own job returned.
 
 ### Acceptance criteria
 
-- [ ] A view without `read_saved_state` on the server gets `not_granted`.
-- [ ] A view sees only its own plugin's jobs on that server, with the latest run's result.
-- [ ] The Containers plugin's tab shows live state, health and images after a scheduled run.
+- [x] A view without `read_saved_state` on the server gets `not_granted`.
+- [x] A view sees only its own plugin's jobs on that server, with the latest run's result.
+- [x] The Containers plugin's tab shows live state, health and images after a scheduled run.
 
 ### Verification
 
@@ -349,7 +349,7 @@ Starting a job from a view; any data beyond what the plugin's own job returned.
 
 ### Evidence and closure
 
-Not yet accepted. Close with owner acceptance, recorded in `agent/evidence/`.
+Accepted 2026-12-03 by the owner on the installed 0.1.14 build: [T067-acceptance](../evidence/T067-acceptance.md).
 
 ### Stop conditions
 

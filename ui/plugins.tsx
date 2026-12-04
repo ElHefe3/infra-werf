@@ -7,6 +7,7 @@ import { createWorkspaceClient } from "./workspace-client";
 import { errorMessage } from "./map-model";
 import { InstallForm, InstallRecord, UpdatePanel } from "./plugin-install";
 import { JobConsent, JobSettings } from "./plugin-jobs";
+import { loosenedNote } from "./safety-model";
 
 // Plugin permissions (S12/F20/T041). The Rust core finds plugins, stores what
 // the owner allowed and enforces it; these screens only show and edit that.
@@ -38,6 +39,7 @@ const OWNER_ACTION: Record<string, string> = {
   all_plugins_off: "All plugins turned off by you", all_plugins_on: "Plugins turned back on by you",
   install: "Installed by you", remove: "Removed by you, with its permissions", update: "Updated by you", open_view: "View opened by you",
   set_schedule: "Schedule set by you", elevation_exception: "Sudo exception changed by you",
+  set_policy_profile: "Safety profile changed by you", set_policy_value: "Safety setting changed by you", set_safety_level: "Safety level changed by you",
 };
 const SOURCE: Record<string, string> = { folder: "From a folder", archive: "From an archive file", address: "From an HTTPS address" };
 const RUN_OUTCOME: Record<string, string> = { done: "Finished", cancelled: "Cancelled: its permissions changed while it ran", failed: "Failed: nothing was read", refused: "Refused: the plugin is not installed" };
@@ -61,7 +63,7 @@ export function describeActivity(entry: PluginActivity): { action: string; outco
     : { action: `Its view asked to run "${entry.detail}"`, outcome: entry.outcome === "refused" ? "Refused: not allowed on this server" : "Shown to you to decide" };
   if (entry.action === "run_command") return { action: entry.outcome === "refused" ? "Asked to run a command" : `Ran its command "${entry.detail}"`, outcome: RUN_OUTCOME[entry.outcome] ?? entry.outcome };
   const owner = OWNER_ACTION[entry.action];
-  if (owner) return { action: owner, outcome: entry.action === "enable" ? trustLabel(entry.detail as TrustLevel) : entry.action === "set_permissions" ? (entry.detail || "Everything withdrawn") : entry.action === "revoke_trusted_automation" ? "Now: changes with confirmation" : entry.action === "install" ? `${SOURCE[entry.detail] ?? entry.detail} · disabled until you enable it` : entry.action === "set_schedule" || entry.action === "elevation_exception" ? entry.detail : entry.action === "update" ? (entry.outcome === "failed" ? `Not applied (${entry.detail}); the installed version is unchanged` : `Version ${entry.detail}`) : "" };
+  if (owner) return { action: owner, outcome: entry.action === "enable" ? trustLabel(entry.detail as TrustLevel) : entry.action === "set_permissions" ? (entry.detail || "Everything withdrawn") : entry.action === "revoke_trusted_automation" ? "Now: changes with confirmation" : entry.action === "install" ? `${SOURCE[entry.detail] ?? entry.detail} · disabled until you enable it` : entry.action === "set_schedule" || entry.action === "elevation_exception" || entry.action.startsWith("set_policy_") || entry.action === "set_safety_level" ? entry.detail : entry.action === "update" ? (entry.outcome === "failed" ? `Not applied (${entry.detail}); the installed version is unchanged` : `Version ${entry.detail}`) : "" };
   const outcome = entry.outcome === "allowed" ? "Allowed" : entry.outcome === "needs_confirmation" ? "Allowed after your confirmation" : `Refused: ${REFUSAL[entry.detail as Refusal] ?? entry.detail}`;
   return { action: `Asked to use ${entry.action}`, outcome };
 }
@@ -112,6 +114,8 @@ function Contribution({ entry, plugin }: { entry: PluginView["contributions"][nu
 function PluginPage({ plugin, servers, busy, run, back, leave, allOff, activity }: { leave: () => void; plugin: PluginView; servers: MapServer[]; busy: boolean; run: (action: () => Promise<PluginsState>, done: string) => Promise<void>; back: () => void; allOff: boolean; activity: PluginActivity[] }) {
   const [choice, setChoice] = useState<TrustLevel | null>(null);
   const [updating, setUpdating] = useState(false);
+  const [loosened, setLoosened] = useState(0);
+  useEffect(() => { client.policy().then(policy => setLoosened(policy.loosened_count), () => setLoosened(0)); }, [plugin.id, plugin.safety_level]);
   // A new review starts with nothing chosen.
   useEffect(() => setChoice(null), [plugin.id, plugin.status]);
   const grantable = plugin.capabilities.filter(entry => entry.kind !== "elevation");
@@ -151,6 +155,13 @@ function PluginPage({ plugin, servers, busy, run, back, leave, allOff, activity 
         <button disabled={busy || !allowed.length} aria-label={`Withdraw all on ${server.name}`} onClick={() => void setGrant(server, [], `Everything withdrawn on ${server.name}.`)}>None</button></header>
       <JobSettings pluginId={plugin.id} server={server} busy={busy} />
     </section>; })}</div>
+
+    <section className="plugin-level" aria-label="Safety level"><h5>Safety level</h5>
+      <p><strong data-level={plugin.safety_level}>{plugin.safety_level === "owner" ? "Owner" : plugin.safety_level === "trusted" ? "Trusted" : "Sandboxed"}</strong>{plugin.safety_level === "sandboxed" ? ": the policy's own limits apply." : ": these values differ from the policy."}</p>
+      {plugin.safety_effects.length > 0 && <ul aria-label="What this level changes">{plugin.safety_effects.map(line => <li key={line}>{line}</li>)}</ul>}
+      {plugin.safety_level === "owner" && <p className="muted">Owner level is only for plugins you installed yourself. Keys, passwords and raw sessions are never available to a plugin at any level.</p>}
+      {loosened > 0 && <p className="loosened-note" data-loosened={loosened}>{loosenedNote(loosened)} They apply to this plugin; see Settings → Safety.</p>}
+      <p className="muted">A level is changed from the Safety page, with your PIN. A plugin cannot change its own.</p></section>
 
     <details className="plugin-more"><summary>What it adds <span className="count">{plugin.contributions.length}</span></summary>
       <ul className="plugin-adds">{plugin.contributions.map(entry => <Contribution key={entry.id} entry={entry} plugin={plugin} />)}</ul></details>

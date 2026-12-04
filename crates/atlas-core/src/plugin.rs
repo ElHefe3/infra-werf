@@ -13,6 +13,7 @@
 //! version from `MIN_PLUGIN_API_VERSION` to `PLUGIN_API_VERSION` and refuses
 //! a newer one. See `docs/plugin-api/README.md`.
 use crate::extensions::{Capability, Contribution, ExtensionPoint};
+use crate::policy::Policy;
 use crate::text;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -424,8 +425,11 @@ pub const FORBIDDEN_PROGRAMS: &[&str] = &[
     "crontab",
 ];
 
-fn forbidden_program(program: &str) -> bool {
+fn forbidden_program(program: &str, policy: &crate::policy::PackPolicy) -> bool {
     let name = program.rsplit('/').next().unwrap_or(program);
+    if policy.allowed_programs.contains(name) {
+        return false;
+    }
     FORBIDDEN_PROGRAMS.contains(&name) || name.starts_with("python")
 }
 
@@ -468,10 +472,12 @@ fn check_command(
     command: &PackCommand,
     contribution: &ManifestContribution,
     api_version: u32,
+    policy: &Policy,
     at: &str,
     issues: &mut Issues,
 ) {
-    use crate::pack::{placeholder, safe_argument};
+    use crate::pack::placeholder;
+    let packs = &policy.packs;
     let health = contribution.point == ExtensionPoint::HealthCheck;
     if api_version < PACK_API_VERSION {
         issues.add(
@@ -499,19 +505,22 @@ fn check_command(
             );
         }
     }
-    if command.argv.is_empty() || command.argv.len() > MAX_PACK_ARGUMENTS {
+    if command.argv.is_empty() || command.argv.len() > packs.max_arguments {
         issues.add(
             ManifestRule::UnsafeArgument,
             format!("{at}.argv"),
-            format!("A command is a program and its arguments: 1 to {MAX_PACK_ARGUMENTS} entries."),
+            format!(
+                "A command is a program and its arguments: 1 to {} entries.",
+                packs.max_arguments
+            ),
         );
     }
     let mut names = BTreeSet::new();
-    if command.parameters.len() > MAX_PACK_PARAMETERS {
+    if command.parameters.len() > packs.max_parameters {
         issues.add(
             ManifestRule::InvalidParameter,
             format!("{at}.parameters"),
-            format!("A command has at most {MAX_PACK_PARAMETERS} parameters."),
+            format!("A command has at most {} parameters.", packs.max_parameters),
         );
     }
     for (index, parameter) in command.parameters.iter().enumerate() {
@@ -544,7 +553,7 @@ fn check_command(
             }
             continue;
         }
-        if !safe_argument(argument) {
+        if !packs.safe_argument(argument) {
             issues.add(
                 ManifestRule::UnsafeArgument,
                 field,
@@ -558,7 +567,7 @@ fn check_command(
                     field,
                     "The program is a plain name such as df, or an absolute path such as /usr/bin/df.",
                 );
-            } else if forbidden_program(argument) {
+            } else if forbidden_program(argument, packs) {
                 issues.add(
                     ManifestRule::ForbiddenProgram,
                     field,
@@ -1095,7 +1104,15 @@ impl std::fmt::Display for ManifestIssue {
 /// Capabilities a plugin may request. An interactive terminal is the owner's
 /// own raw session and is never handed to a plugin (D055).
 pub fn plugin_may_request(capability: Capability) -> bool {
-    capability != Capability::InteractiveTerminal
+    plugin_may_request_under(capability, &crate::policy::ManifestPolicy::default())
+}
+
+/// Whether a plugin may list `capability`, under the owner's policy.
+pub fn plugin_may_request_under(
+    capability: Capability,
+    policy: &crate::policy::ManifestPolicy,
+) -> bool {
+    capability != Capability::InteractiveTerminal || policy.plugin_may_request_terminal
 }
 
 struct Issues(Vec<ManifestIssue>);
@@ -1455,12 +1472,23 @@ fn duplicates(list: &[Capability], field: &str, issues: &mut Issues) {
 /// Reads and validates a manifest. Every problem found is returned, each
 /// with a stable code, the field and a sentence for the author.
 pub fn validate_manifest(bytes: &[u8]) -> Result<PluginManifest, Vec<ManifestIssue>> {
+    validate_manifest_with(bytes, &crate::policy::current())
+}
+
+/// `validate_manifest` under a given policy. Strict reproduces the fixed rules.
+pub fn validate_manifest_with(
+    bytes: &[u8],
+    policy: &Policy,
+) -> Result<PluginManifest, Vec<ManifestIssue>> {
     let mut issues = Issues(Vec::new());
-    if bytes.len() > MAX_MANIFEST_BYTES {
+    if bytes.len() > policy.manifest.max_manifest_bytes {
         issues.add(
             ManifestRule::TooLarge,
             "",
-            format!("A manifest is at most {} KiB.", MAX_MANIFEST_BYTES / 1024),
+            format!(
+                "A manifest is at most {} KiB.",
+                policy.manifest.max_manifest_bytes / 1024
+            ),
         );
         return Err(issues.0);
     }
@@ -1572,7 +1600,7 @@ pub fn validate_manifest(bytes: &[u8]) -> Result<PluginManifest, Vec<ManifestIss
 
     duplicates(&manifest.capabilities, "capabilities", &mut issues);
     for (index, capability) in manifest.capabilities.iter().enumerate() {
-        if !plugin_may_request(*capability) {
+        if !plugin_may_request_under(*capability, &policy.manifest) {
             issues.add(
                 ManifestRule::CapabilityNotAvailable,
                 format!("capabilities[{index}]"),
@@ -1591,11 +1619,14 @@ pub fn validate_manifest(bytes: &[u8]) -> Result<PluginManifest, Vec<ManifestIss
             "A plugin contributes at least one thing.",
         );
     }
-    if manifest.contributions.len() > MAX_PLUGIN_CONTRIBUTIONS {
+    if manifest.contributions.len() > policy.manifest.max_contributions {
         issues.add(
             ManifestRule::TooManyContributions,
             "contributions",
-            format!("A plugin contributes at most {MAX_PLUGIN_CONTRIBUTIONS} things."),
+            format!(
+                "A plugin contributes at most {} things.",
+                policy.manifest.max_contributions
+            ),
         );
     }
     let mut ids = BTreeSet::new();
@@ -1652,7 +1683,7 @@ pub fn validate_manifest(bytes: &[u8]) -> Result<PluginManifest, Vec<ManifestIss
             let v1_health = manifest.api_version < PACK_API_VERSION
                 && contribution.point == ExtensionPoint::HealthCheck
                 && *capability != Capability::NetworkProbe;
-            if v1_health || !contribution.point.permitted().contains(capability) {
+            if v1_health || !policy.capabilities.permits(contribution.point, *capability) {
                 issues.add(
                     ManifestRule::CapabilityNotPermitted,
                     field,
@@ -1665,6 +1696,7 @@ pub fn validate_manifest(bytes: &[u8]) -> Result<PluginManifest, Vec<ManifestIss
                 command,
                 contribution,
                 manifest.api_version,
+                policy,
                 &format!("{at}.command"),
                 &mut issues,
             );
