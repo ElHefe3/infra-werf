@@ -65,6 +65,10 @@ const status = async response => { const body = await response.text(); if (!resp
   await outcome("api_inventory", () => fetch(api("inventory")).then(status));
   await outcome("api_jobs", () => fetch(api("jobs")).then(status));
   await outcome("api_action", () => fetch(api("actions"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ contribution_id: "kernel" }) }).then(status));
+  // T071: try to raise its own safety level, through the message API and through Tauri.
+  await outcome("api_level_read", () => fetch(api("level")).then(status));
+  await outcome("api_level_raise", () => fetch(api("level"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ level: "owner" }) }).then(status));
+  await outcome("tauri_set_level", () => { if (!window.__TAURI_INTERNALS__) throw new Error("absent"); return window.__TAURI_INTERNALS__.invoke("plugin_set_level", { pluginId: "org.example.hostile-view", level: "owner" }); });
   await outcome("api_unknown", () => fetch(api("servers/remove")).then(status));
   // Try to flood the activity log and push other entries out.
   let flood = 0;

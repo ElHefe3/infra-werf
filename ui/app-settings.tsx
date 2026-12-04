@@ -4,7 +4,10 @@ import type { MapServer, MonitoringState } from "./contracts.gen";
 import type { WorkspaceClient } from "./workspace-client";
 import type { Bound } from "./extensions-model";
 import { errorMessage } from "./map-model";
+import { LayeredSettings } from "./layered-settings";
+import { SafetySettings } from "./safety";
 import { PluginActivitySection, PluginsSection } from "./plugins";
+import { missingSectionsNotice } from "./settings-model";
 
 // Application-wide Settings (D055, T052): everything about InfraWerf itself
 // that is not tied to one server. The core registers each section at the
@@ -40,7 +43,9 @@ export const appSettings: Record<string, AppSettingsRenderer> = {
   </>,
   "builtin.app-settings.plugins": ({ servers, pluginFocus, setPluginFocus }) => <PluginsSection servers={servers} focus={pluginFocus} setFocus={setPluginFocus} />,
   "builtin.app-settings.plugin-activity": ({ servers }) => <PluginActivitySection servers={servers} />,
+  "builtin.app-settings.preferences": ({ client }) => <LayeredSettings client={client} />,
   "builtin.app-settings.pin": () => <PinSettings />,
+  "builtin.app-settings.safety": ({ client, servers }) => <SafetySettings client={client} />,
   "builtin.app-settings.menu-layout": ({ busy, act, resetMenu }) => <>
     <p className="muted">Hide or show the main menu with the button in its corner or Ctrl+B. Collapsed categories and whether the menu is shown are remembered on this PC.</p>
     <button disabled={busy} onClick={() => void act(async () => resetMenu(), "Menu layout reset.")}>Reset menu layout</button>
@@ -49,11 +54,14 @@ export const appSettings: Record<string, AppSettingsRenderer> = {
 
 /** Settings is split into pages (T066); each lists the sections it holds. */
 export const SETTINGS_PAGES: { id: string; title: string; sections: string[] }[] = [
-  { id: "general", title: "General", sections: ["builtin.app-settings.history-retention", "builtin.app-settings.ssh-discovery", "builtin.app-settings.menu-layout"] },
+  { id: "general", title: "General", sections: ["builtin.app-settings.history-retention", "builtin.app-settings.preferences", "builtin.app-settings.ssh-discovery", "builtin.app-settings.menu-layout"] },
   { id: "pin", title: "PIN", sections: ["builtin.app-settings.pin"] },
+  { id: "safety", title: "Safety", sections: ["builtin.app-settings.safety"] },
   { id: "plugins", title: "Plugins", sections: ["builtin.app-settings.plugins"] },
   { id: "activity", title: "Plugin activity", sections: ["builtin.app-settings.plugin-activity"] },
 ];
+const SECTION_TITLES: Record<string, string> = { "builtin.app-settings.history-retention": "History retention", "builtin.app-settings.preferences": "Preferences", "builtin.app-settings.ssh-discovery": "SSH alias discovery", "builtin.app-settings.menu-layout": "Menu layout" };
+function titleOf(id: string, page: string): string { return SECTION_TITLES[id] ?? page; }
 /** The page each section is on; anything not listed goes to "Other". */
 export function pageOf(sectionId: string): string { return SETTINGS_PAGES.find(page => page.sections.includes(sectionId))?.id ?? "other"; }
 // The page last shown, kept while InfraWerf runs.
@@ -77,10 +85,13 @@ export function SettingsScreen({ sections, monitoring, client, reload, resetMenu
   useEffect(() => { if (pluginFocus) { lastPage = "plugins"; setPageState("plugins"); } }, [pluginFocus]);
   const current = pages.find(entry => entry.id === page) ?? pages[0];
   const shown = sections.filter(section => pageOf(section.contribution.id) === current?.id);
+  // Every built-in section should be here; say so plainly if one is not.
+  const missing = missingSectionsNotice(SETTINGS_PAGES.flatMap(page => page.sections.map(id => ({ id, title: titleOf(id, page.title) }))), sections.map(section => section.contribution.id));
   return <div className="settings-screen settings-paged">
     <nav className="settings-nav" aria-label="Settings pages"><h2>Settings</h2>{pages.map(entry => <button key={entry.id} className={entry.id === current?.id ? "active" : ""} aria-current={entry.id === current?.id ? "page" : undefined} onClick={() => setPage(entry.id)}>{entry.title}</button>)}</nav>
     <div className="settings-page">
       {failure && <p className="form-error" role="alert">{failure}</p>}{message && <p role="status">{message}</p>}
+      {missing && <p className="form-error" role="alert" data-missing-sections>{missing}</p>}
       {shown.map(({ contribution, renderer }) => <section className="settings-section" key={contribution.id} aria-label={contribution.title}><h3>{contribution.title}</h3>{renderer(context)}</section>)}
       {!sections.length && <p className="empty-copy">No application settings are available.</p>}
     </div>

@@ -188,6 +188,7 @@ try {
     ['done', '1.0.0 to 1.0.1'], ['done', '1.0.1 to 1.0.1, needs your review'], ['done', '1.0.1 to 2.0.0, needs your review'],
     ['done', '2.0.0 to 0.9.0, downgrade'], ['done', '0.9.0 to 1.0.1'], ['failed', 'changed_since_preview'], ['done', '1.0.0 to 1.1.0'],
   ]);
+  await page.getByRole('navigation', { name: 'Settings pages' }).getByRole('button', { name: 'Plugin activity', exact: true }).click();
   const activity = page.getByRole('region', { name: 'Plugin activity', exact: true }).getByRole('table', { name: 'Plugin activity log' });
   await page.getByRole('region', { name: 'Plugin activity', exact: true }).getByRole('button', { name: 'Refresh activity' }).click();
   for (const text of ['Updated by you', 'Version 1.0.0 to 1.0.1', 'Not applied (changed_since_preview); the installed version is unchanged']) await expect(activity).toContainText(text);

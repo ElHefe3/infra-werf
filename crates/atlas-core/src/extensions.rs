@@ -224,11 +224,12 @@ impl ExtensionRegistry {
             return Err(invalid());
         }
         let declared: BTreeSet<Capability> = contribution.capabilities.iter().copied().collect();
+        let policy = crate::policy::current();
         if declared.is_empty()
             || declared.len() != contribution.capabilities.len()
             || declared
                 .iter()
-                .any(|capability| !contribution.point.permitted().contains(capability))
+                .any(|capability| !policy.capabilities.permits(contribution.point, *capability))
         {
             return Err(invalid());
         }
@@ -540,6 +541,13 @@ pub fn builtin_with(disabled: &[String]) -> ExtensionRegistry {
             &[ReadSavedState, EditMap],
         ),
         (
+            "builtin.app-settings.preferences",
+            AppSettingsSection,
+            "Preferences",
+            25,
+            &[ReadSavedState],
+        ),
+        (
             "builtin.app-settings.menu-layout",
             AppSettingsSection,
             "Menu layout",
@@ -551,6 +559,13 @@ pub fn builtin_with(disabled: &[String]) -> ExtensionRegistry {
             AppSettingsSection,
             "PIN",
             35,
+            &[ReadSavedState],
+        ),
+        (
+            "builtin.app-settings.safety",
+            AppSettingsSection,
+            "Safety",
+            38,
             &[ReadSavedState],
         ),
         (
@@ -811,8 +826,10 @@ mod tests {
             [
                 "History retention",
                 "SSH alias discovery",
+                "Preferences",
                 "Menu layout",
                 "PIN",
+                "Safety",
                 "Plugins",
                 "Plugin activity"
             ]

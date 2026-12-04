@@ -73,7 +73,8 @@ pub fn capability_for(function: &str) -> Option<Capability> {
 
 /// Bounds on one run. All of them are enforced by the runtime or the host
 /// functions; none relies on the module's cooperation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct SandboxLimits {
     /// Fuel: roughly one unit per instruction. Bounds compute time.
     pub fuel: u64,

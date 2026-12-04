@@ -284,11 +284,7 @@ fn denied() -> AtlasError {
 /// Characters an argument may hold, whether written by the pack or filled in
 /// from discovery. None of them means anything to a shell.
 pub fn safe_argument(value: &str) -> bool {
-    !value.is_empty()
-        && value.len() <= 200
-        && value
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"_.,:/=+@%-".contains(&b))
+    crate::policy::current().packs.safe_argument(value)
 }
 
 /// The parameter an argument stands for, when it is exactly `{name}`.

@@ -1,4 +1,5 @@
 mod apps;
+mod standin_sync;
 mod workspace;
 
 use atlas_core::files::{
@@ -1070,6 +1071,161 @@ fn plugin_set_grant(
     let _operation = workspace.inner().begin()?;
     workspace.plugin_set_grant(&plugin_id, &server_id, &capabilities)
 }
+/// Every setting with the layer it came from (T073).
+#[tauri::command]
+fn settings_state(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+) -> Result<Vec<atlas_core::settings::SettingReading>, AtlasError> {
+    local_desktop(&window)?;
+    workspace.with_store(|store| store.settings())
+}
+/// Whether shared settings are shared, waiting, offline or out of sync (T074).
+#[tauri::command]
+fn sync_status(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+) -> Result<atlas_core::sync::SyncStatus, AtlasError> {
+    local_desktop(&window)?;
+    workspace.with_store(|store| store.sync_status())
+}
+// The safety policy and plugin levels (T072): main window only, PIN required.
+#[tauri::command]
+fn policy_state(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+) -> Result<atlas_core::policy_store::PolicyState, AtlasError> {
+    local_desktop(&window)?;
+    workspace.policy_state()
+}
+#[tauri::command]
+fn policy_set_profile(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    profile: String,
+) -> Result<atlas_core::policy_store::PolicyState, AtlasError> {
+    local_desktop(&window)?;
+    let _operation = workspace.inner().begin()?;
+    workspace.policy_set_profile(&profile)
+}
+#[tauri::command]
+fn policy_set_value(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    setting: String,
+    value: String,
+) -> Result<atlas_core::policy_store::PolicyState, AtlasError> {
+    local_desktop(&window)?;
+    let _operation = workspace.inner().begin()?;
+    workspace.policy_set_value(&setting, &value)
+}
+#[tauri::command]
+fn plugin_set_level(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    plugin_id: String,
+    level: String,
+) -> Result<atlas_core::plugin_host::PluginsState, AtlasError> {
+    local_desktop(&window)?;
+    let _operation = workspace.inner().begin()?;
+    workspace.plugin_set_level(&plugin_id, &level)
+}
+/// Sets the owner's own value. Refused while the workspace has locked it.
+#[tauri::command]
+fn setting_set(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    key: String,
+    value: atlas_core::settings::SettingValue,
+) -> Result<Vec<atlas_core::settings::SettingReading>, AtlasError> {
+    local_desktop(&window)?;
+    let _operation = workspace.inner().begin()?;
+    workspace.with_store(|store| {
+        store.set_person_setting(
+            atlas_core::settings::BUILT_IN,
+            atlas_core::settings::OWNER,
+            &key,
+            &value,
+        )?;
+        store.settings()
+    })
+}
+/// Sets the workspace's value (T073): main window only, PIN required.
+#[tauri::command]
+fn workspace_setting_set(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    key: String,
+    value: atlas_core::settings::SettingValue,
+    locked: bool,
+) -> Result<Vec<atlas_core::settings::SettingReading>, AtlasError> {
+    local_desktop(&window)?;
+    let _operation = workspace.inner().begin()?;
+    workspace.workspace_setting_set(&key, &value, locked)
+}
+/// Removes the workspace's value: main window only, PIN required.
+#[tauri::command]
+fn workspace_setting_clear(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    key: String,
+) -> Result<Vec<atlas_core::settings::SettingReading>, AtlasError> {
+    local_desktop(&window)?;
+    let _operation = workspace.inner().begin()?;
+    workspace.workspace_setting_clear(&key)
+}
+/// Test builds only (`standin-sync`): configure the stand-in sync server.
+#[tauri::command]
+fn standin_sync(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    online: bool,
+    refuse: Vec<String>,
+    hold: Option<standin_sync::Hold>,
+) -> Result<atlas_core::sync::SyncStatus, AtlasError> {
+    local_desktop(&window)?;
+    standin_sync::configure(&workspace, online, refuse, hold)
+}
+/// Test builds only (`standin-sync`): offer the queue to the stand-in.
+#[tauri::command]
+fn standin_sync_pass(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+) -> Result<atlas_core::sync::SyncStatus, AtlasError> {
+    local_desktop(&window)?;
+    standin_sync::pass(&workspace)
+}
+/// The owner has seen a refused or replaced change (T074).
+#[tauri::command]
+fn sync_dismiss(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    id: String,
+) -> Result<atlas_core::sync::SyncStatus, AtlasError> {
+    local_desktop(&window)?;
+    workspace.with_store(|store| {
+        store.sync_dismiss(&id)?;
+        store.sync_status()
+    })
+}
+/// Removes the owner's own value so the workspace or default answers.
+#[tauri::command]
+fn setting_clear(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    key: String,
+) -> Result<Vec<atlas_core::settings::SettingReading>, AtlasError> {
+    local_desktop(&window)?;
+    let _operation = workspace.inner().begin()?;
+    workspace.with_store(|store| {
+        store.clear_person_setting(
+            atlas_core::settings::BUILT_IN,
+            atlas_core::settings::OWNER,
+            &key,
+        )?;
+        store.settings()
+    })
+}
 #[tauri::command]
 fn plugin_activity(
     window: tauri::Webview,
@@ -1169,6 +1325,26 @@ fn extensions_state(
 ) -> Result<atlas_core::extensions::ExtensionCatalogue, AtlasError> {
     local_desktop(&window)?;
     Ok(workspace.extensions())
+}
+/// What InfraWerf is working on (T075).
+#[tauri::command]
+fn work_state(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+) -> Result<atlas_core::work::WorkState, AtlasError> {
+    local_desktop(&window)?;
+    workspace.work_state()
+}
+/// The owner's choice after closing while busy: close when finished, stop the
+/// work and close, or (`none`) keep InfraWerf open.
+#[tauri::command]
+fn close_choose(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    mode: atlas_core::work::CloseMode,
+) -> Result<atlas_core::work::WorkState, AtlasError> {
+    local_desktop(&window)?;
+    workspace.set_close_mode(mode)
 }
 #[tauri::command]
 fn workspace_status(
@@ -1325,56 +1501,185 @@ pub fn run() {
                     let _ = window.set_focus();
                 }
             }));
-    builder.setup(|app| {
-        let workspace = Workspace::new(Paths::from_directory(app.path().app_data_dir()?));
-        let weak = Arc::downgrade(&workspace);
-        let handle = app.handle().clone();
-        std::thread::spawn(move || {
-            loop {
-                std::thread::sleep(std::time::Duration::from_millis(250));
-                let Some(workspace) = weak.upgrade() else { break; };
-                if workspace.is_closing() { break; }
-                workspace.tick_health();
-                workspace.tick_live();
-                for session in workspace.reap_files() { let _ = handle.emit_to(main_webview(), "atlas-session-closed", session); }
-                apps::reap(&handle, &workspace);
-                workspace.tick_jobs();
+    builder
+        .setup(|app| {
+            let workspace = Workspace::new(Paths::from_directory(app.path().app_data_dir()?));
+            let weak = Arc::downgrade(&workspace);
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                let mut last_work: Option<atlas_core::work::WorkState> = None;
+                loop {
+                    std::thread::sleep(std::time::Duration::from_millis(250));
+                    let Some(workspace) = weak.upgrade() else {
+                        break;
+                    };
+                    if workspace.is_closing() {
+                        break;
+                    }
+                    workspace.tick_health();
+                    workspace.tick_live();
+                    for session in workspace.reap_files() {
+                        let _ = handle.emit_to(main_webview(), "atlas-session-closed", session);
+                    }
+                    apps::reap(&handle, &workspace);
+                    workspace.tick_jobs();
+                    // Running work for the top bar, sent only when it changes (T075).
+                    if let Ok(work) = workspace.work_state()
+                        && last_work.as_ref() != Some(&work)
+                    {
+                        let _ = handle.emit_to(main_webview(), "atlas-work-changed", &work);
+                        last_work = Some(work);
+                    }
+                    if workspace.close_due()
+                        && let Some(window) = handle.get_webview_window("main")
+                    {
+                        let _ = window.close();
+                    }
+                }
+            });
+            // A plugin view's request reaches only InfraWerf's own interface.
+            let views_handle = app.handle().clone();
+            workspace.set_view_emitter(Box::new(move |request| {
+                let _ = views_handle.emit_to(main_webview(), "atlas-plugin-action", request);
+            }));
+            let jobs_handle = app.handle().clone();
+            workspace.set_job_ask_emitter(Box::new(move |ask| {
+                let _ = jobs_handle.emit_to(main_webview(), "atlas-plugin-job-ask", ask);
+            }));
+            app.manage(workspace);
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::Destroyed = event {
+                apps::window_destroyed(window);
             }
-        });
-        // A plugin view's request reaches only InfraWerf's own interface.
-        let views_handle = app.handle().clone();
-        workspace.set_view_emitter(Box::new(move |request| {
-            let _ = views_handle.emit_to(main_webview(), "atlas-plugin-action", request);
-        }));
-        let jobs_handle = app.handle().clone();
-        workspace.set_job_ask_emitter(Box::new(move |ask| {
-            let _ = jobs_handle.emit_to(main_webview(), "atlas-plugin-job-ask", ask);
-        }));
-        app.manage(workspace);
-        Ok(())
-    })
-    .on_window_event(|window, event| {
-        if let tauri::WindowEvent::Destroyed = event {
-            apps::window_destroyed(window);
-        }
-        // Only the main window closes the workspace; remote application
-        // windows close freely and end just their own tunnel.
-        if window.label() != "main" {
-            return;
-        }
-        if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-            if !window.state::<Arc<Workspace>>().request_close() {
-                api.prevent_close();
-                let _ = window.emit_to(main_webview(), "atlas-close-blocked", "InfraWerf is finishing a local operation or has an open SSH session. Lock open sessions and wait for work to finish, then close again.");
+            // Only the main window closes the workspace; remote application
+            // windows close freely and end just their own tunnel.
+            if window.label() != "main" {
+                return;
             }
-        }
-    })
-    .invoke_handler(tauri::generate_handler![extensions_state, plugins_state, plugin_enable, plugin_disable, plugin_install, plugin_update_check, plugin_update_apply, plugin_update_discard, plugin_remove, plugin_pick_source, plugin_set_grant, plugin_authorize, plugin_activity, plugins_set_all_off, plugin_revoke_trusted, pack_state, pack_run, plugin_jobs, plugin_job_run, plugin_job_answer, plugin_job_asks, plugin_job_cancel, plugin_set_schedule, plugin_set_elevation, plugin_views, plugin_view_open, plugin_view_bounds, plugin_view_close, plugin_views_open, plugin_view_answer, pack_map, pack_apps, apps::pack_app_open, apps::tunnel_open, apps::tunnel_discover, apps::tunnel_close, apps::tunnel_close_all, apps::tunnel_list, apps::tunnel_focus, monitoring_accept_identity, monitoring_state, monitoring_configure, monitoring_history_limit, monitoring_discover, foundation_status, workspace_status, map_state, retry_workspace, add_server, update_server, remove_server, add_relationship, remove_relationship, import_reports, ssh_prepare, ssh_verify, ssh_cancel, health_configure, health_status, health_cancel, inventory_refresh, files_prepare, pin_status,
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let workspace = window.state::<Arc<Workspace>>();
+                if !workspace.request_close() {
+                    // Work is running: keep it running and ask the owner (T075).
+                    api.prevent_close();
+                    if let Ok(work) = workspace.work_state() {
+                        let _ = window.emit_to(main_webview(), "atlas-close-asked", work);
+                    }
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            work_state,
+            close_choose,
+            policy_state,
+            policy_set_profile,
+            policy_set_value,
+            plugin_set_level,
+            sync_status,
+            sync_dismiss,
+            standin_sync,
+            standin_sync_pass,
+            settings_state,
+            setting_set,
+            setting_clear,
+            workspace_setting_set,
+            workspace_setting_clear,
+            extensions_state,
+            plugins_state,
+            plugin_enable,
+            plugin_disable,
+            plugin_install,
+            plugin_update_check,
+            plugin_update_apply,
+            plugin_update_discard,
+            plugin_remove,
+            plugin_pick_source,
+            plugin_set_grant,
+            plugin_authorize,
+            plugin_activity,
+            plugins_set_all_off,
+            plugin_revoke_trusted,
+            pack_state,
+            pack_run,
+            plugin_jobs,
+            plugin_job_run,
+            plugin_job_answer,
+            plugin_job_asks,
+            plugin_job_cancel,
+            plugin_set_schedule,
+            plugin_set_elevation,
+            plugin_views,
+            plugin_view_open,
+            plugin_view_bounds,
+            plugin_view_close,
+            plugin_views_open,
+            plugin_view_answer,
+            pack_map,
+            pack_apps,
+            apps::pack_app_open,
+            apps::tunnel_open,
+            apps::tunnel_discover,
+            apps::tunnel_close,
+            apps::tunnel_close_all,
+            apps::tunnel_list,
+            apps::tunnel_focus,
+            monitoring_accept_identity,
+            monitoring_state,
+            monitoring_configure,
+            monitoring_history_limit,
+            monitoring_discover,
+            foundation_status,
+            workspace_status,
+            map_state,
+            retry_workspace,
+            add_server,
+            update_server,
+            remove_server,
+            add_relationship,
+            remove_relationship,
+            import_reports,
+            ssh_prepare,
+            ssh_verify,
+            ssh_cancel,
+            health_configure,
+            health_status,
+            health_cancel,
+            inventory_refresh,
+            files_prepare,
+            pin_status,
             pin_unlock,
             pin_lock,
             pin_set,
             pin_clear,
-            files_open, files_read, workload_inspect, workload_control_preview, workload_control_confirm, files_lock, files_terminal_start, files_terminal_poll, files_terminal_write, files_terminal_resize, files_preview, files_commit, files_discard, files_release, files_pick_upload, files_pick_download, files_selection_discard, files_transfer, files_stage_protected, transfer_list, transfer_cancel, elevation_preview, elevation_confirm, elevation_cancel, protected_placement_preview, protected_placement_confirm, protected_placement_cancel])
-    .run(tauri::generate_context!())
-    .expect("InfraWerf native runtime failed");
+            files_open,
+            files_read,
+            workload_inspect,
+            workload_control_preview,
+            workload_control_confirm,
+            files_lock,
+            files_terminal_start,
+            files_terminal_poll,
+            files_terminal_write,
+            files_terminal_resize,
+            files_preview,
+            files_commit,
+            files_discard,
+            files_release,
+            files_pick_upload,
+            files_pick_download,
+            files_selection_discard,
+            files_transfer,
+            files_stage_protected,
+            transfer_list,
+            transfer_cancel,
+            elevation_preview,
+            elevation_confirm,
+            elevation_cancel,
+            protected_placement_preview,
+            protected_placement_confirm,
+            protected_placement_cancel
+        ])
+        .run(tauri::generate_context!())
+        .expect("InfraWerf native runtime failed");
 }

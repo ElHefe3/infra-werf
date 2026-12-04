@@ -17,8 +17,18 @@ use ts_rs::{Config, TS};
 const MAX_SESSIONS: usize = 128;
 const MAX_JOBS: usize = 1024;
 const MAX_WORKERS: usize = 4;
+/// The strict output budget, which tests use; the budget in force is `max_output()`.
+#[cfg(test)]
 const MAX_OUTPUT: usize = 64 * 1024;
-const MAX_DURATION: Duration = Duration::from_secs(30);
+
+/// The budgets in force: the strict values until the owner changes them.
+fn max_output() -> usize {
+    crate::policy::current().commands.max_output_bytes
+}
+
+fn max_duration() -> Duration {
+    Duration::from_secs(crate::policy::current().commands.max_duration_secs)
+}
 
 fn error(code: ErrorCode) -> AtlasError {
     AtlasError::new(code)
@@ -300,16 +310,26 @@ pub struct OperationBroker {
 
 impl Default for OperationBroker {
     fn default() -> Self {
-        Self::new(MAX_DURATION, MAX_OUTPUT).expect("valid fixed operation budgets")
+        Self::new(max_duration(), max_output()).expect("valid operation budgets")
     }
 }
 impl OperationBroker {
     /// Budgets may only be lowered by a backend/test fixture, never by a DTO.
     pub fn new(duration: Duration, output_limit: usize) -> Result<Self, AtlasError> {
+        Self::within(duration, output_limit, &crate::policy::current().commands)
+    }
+
+    /// `new` under a given command policy (D073 R17): budgets may be lowered
+    /// freely but never raised above the owner's ceiling.
+    pub fn within(
+        duration: Duration,
+        output_limit: usize,
+        ceiling: &crate::policy::CommandPolicy,
+    ) -> Result<Self, AtlasError> {
         if duration.is_zero()
-            || duration > MAX_DURATION
+            || duration > Duration::from_secs(ceiling.max_duration_secs)
             || output_limit == 0
-            || output_limit > MAX_OUTPUT
+            || output_limit > ceiling.max_output_bytes
         {
             return Err(error(ErrorCode::InvalidInput));
         }
@@ -658,6 +678,17 @@ impl OperationBroker {
             return Err(error(ErrorCode::Conflict));
         }
         job.cancelled.store(true, Ordering::Release);
+        Ok(())
+    }
+    /// Cancels every operation not yet finished, as the owner's "stop the work
+    /// and close" does (T075). Only cancels; it cannot start or reveal anything.
+    pub fn cancel_all(&self) -> Result<(), AtlasError> {
+        let registry = lock(&self.shared.registry)?;
+        for job in registry.jobs.values() {
+            if *lock(&job.phase)? != Phase::Finished {
+                job.cancelled.store(true, Ordering::Release);
+            }
+        }
         Ok(())
     }
     pub fn active_workers(&self) -> usize {

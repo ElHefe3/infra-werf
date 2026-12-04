@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Secret } from "./pin";
-import { listen } from "@tauri-apps/api/event";
 import type { MapServer, SshVerification } from "./contracts.gen";
 import { createWorkspaceClient } from "./workspace-client";
 import { errorMessage } from "./map-model";
@@ -27,9 +26,7 @@ export function SshConnection({ server, onBusy, disabled = false }: { server: Ma
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
-    let disposed = false; let unlisten: (() => void) | undefined;
-    void listen<string>("atlas-close-blocked", event => setError(event.payload)).then(fn => { if (disposed) fn(); else unlisten = fn; }).catch(() => {});
-    return () => { mounted.current = false; disposed = true; unlisten?.(); if (operation.current) void client.cancelSsh(operation.current).catch(() => {}); };
+    return () => { mounted.current = false; if (operation.current) void client.cancelSsh(operation.current).catch(() => {}); };
   }, []);
   async function verify() {
     if (starting.current) return;

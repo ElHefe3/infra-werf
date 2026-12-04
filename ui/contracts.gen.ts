@@ -553,7 +553,15 @@ grants: Array<ServerGrant>,
 /**
  * How it was installed; absent for a folder placed by hand.
  */
-install: InstallRecordView | null, };
+install: InstallRecordView | null,
+/**
+ * Its safety level: `sandboxed`, `trusted` or `owner` (T071).
+ */
+safety_level: string,
+/**
+ * Exactly which values that level changes; empty when sandboxed.
+ */
+safety_effects: Array<string>, };
 export type InvalidPlugin = { folder: string, problems: Array<string>, };
 export type PluginsState = { contract_version: number, directory: string,
 /**
@@ -603,3 +611,73 @@ export type JobEntry = { plugin_id: string, plugin_name: string, contribution_id
  * Declared actions the owner granted a sudo exception for here.
  */
 elevation_exceptions: Array<string>, };
+export type SettingValue = boolean | number | string;
+export type SettingLayer = "default" | "workspace" | "person";
+export type SettingReading = { key: string, value: SettingValue,
+/**
+ * Where the value came from.
+ */
+layer: SettingLayer,
+/**
+ * The workspace locked this setting, so a personal value is ignored.
+ */
+locked: boolean,
+/**
+ * The workspace layer's own value, shown even when a personal value
+ * answers instead.
+ */
+workspace: SettingValue | null,
+/**
+ * Whether a workspace may lock this setting.
+ */
+lockable: boolean, };
+export type ChangeState = "queued" | "accepted" | "rejected" | "replaced" | "dismissed";
+export type WorkspaceSync = "local_only" | "not_yet_shared" | "offline" | "out_of_sync" | "shared";
+export type ChangeView = { id: string, key: string, actor: string, made_at: string, state: ChangeState, detail: string, };
+export type SyncStatus = { state: WorkspaceSync, server: string | null,
+/**
+ * Changes still waiting for an answer.
+ */
+queued: number, changes: Array<ChangeView>, };
+export type PolicyEntry = {
+/**
+ * Named as in the policy document, e.g. `schedule.min_minutes`.
+ */
+setting: string,
+/**
+ * Which part of the system it limits, in words.
+ */
+group: string,
+/**
+ * What the rule protects.
+ */
+protects: string, default: string, profile_value: string, current: string,
+/**
+ * Differs from the strict default.
+ */
+loosened: boolean,
+/**
+ * Differs from the profile the owner picked.
+ */
+changed_from_profile: boolean, };
+export type PolicyState = { contract_version: number,
+/**
+ * The profile the owner picked.
+ */
+profile: string,
+/**
+ * The profile the current values equal exactly, if any.
+ */
+matches_profile: string | null, entries: Array<PolicyEntry>, loosened_count: number,
+/**
+ * The whole policy document, for the raw view.
+ */
+raw: string, };
+export type WorkKind = "request" | "reachability_check" | "live_check" | "ssh_discovery" | "plugin_job" | "open_session";
+export type CloseMode = "none" | "when_finished" | "stopping";
+export type WorkItem = { kind: WorkKind, count: number, };
+export type WorkState = {
+/**
+ * Running work by kind, in a fixed order; empty when idle.
+ */
+items: Array<WorkItem>, closing: CloseMode, };

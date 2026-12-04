@@ -86,6 +86,8 @@ try {
   const section = page.getByRole('region', { name: 'Plugins', exact: true });
   await section.getByRole('button', { name: 'Configure Service keeper', exact: true }).click();
   const pluginPage = page.getByRole('region', { name: 'Service keeper plugin', exact: true });
+  await pluginPage.getByText('What it adds', { exact: false }).first().click();
+  await pluginPage.locator('summary', { hasText: 'Keep services up' }).first().click();
   const consent = pluginPage.getByRole('list', { name: 'Actions it may ask for' });
   await expect(consent).toContainText('Restart the worker: Restart a service from that server’s inventory. Restarts fixture-worker.service so it picks up new work.');
   await expect(consent).toContainText('Start the stopped service: Start a service from that server’s inventory. Starts fixture-stopped.service, a system service, which needs sudo.');
