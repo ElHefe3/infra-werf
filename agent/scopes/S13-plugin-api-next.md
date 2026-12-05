@@ -18,7 +18,7 @@ Order is by value to plugin authors: patterns and per-workload results first, th
 
 | Feature | Tickets | Journey |
 | --- | --- | --- |
-| [F26](../features/F26-plugin-api-gaps.md) | T054–T058 | A plugin author writes the backup overview they actually wanted: every backup on every server, with its next run and its user-scope workers, in one place. |
+| [F26](../features/F26-plugin-api-gaps.md) | T054–T058, T082–T083 | A plugin author writes the backup overview they actually wanted: every backup on every server, with its next run and its user-scope workers, in one place. |
 
 Ticket status is canonical in the feature packets; scope progress is derived. Do not mark this gate complete merely because its files or implementation exist.
 
