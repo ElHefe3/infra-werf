@@ -67,7 +67,7 @@ Checked read-only on 2026-12-05, with the owner's go-ahead. The check ran over S
 
 | Server | `pacman-contrib` | `fakeroot` | `arch-audit` | Running kernel | Reboot due | Package lists last synced |
 | --- | --- | --- | --- | --- | --- | --- |
-| lab01 (192.0.2.163) | — | — | — | not reachable (SSH timed out; the host with the failing SSD) | — | — |
+| lab01 | — | — | — | not reachable (SSH timed out; the host with the failing SSD) | — | — |
 | lab02 | no | no | no | 7.2.14-arch1-1 (`linux`) | no | 2026-11-02 |
 | lab03 (spare-pc) | no | no | no | 7.3.6-arch1-2 (`linux`) | no | 2026-11-30 |
 | lab04 | no | yes | no | 7.2.14-arch1-1 (`linux`) | no | 2026-11-01 |
