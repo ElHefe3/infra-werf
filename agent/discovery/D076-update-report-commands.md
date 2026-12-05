@@ -1,6 +1,6 @@
 # D076 — What a server can report about updates and CVEs without sudo
 
-Date: 2026-12-05. State: open; the owner's servers are not checked yet. Affected tickets: T076, T077. Related: [F33](../features/F33-update-cve-report.md), [packs](../../docs/plugin-api/packs.md).
+Date: 2026-12-05. State: open; waiting on the owner's choice of tools. Affected tickets: T076, T077. Related: [F33](../features/F33-update-cve-report.md), [packs](../../docs/plugin-api/packs.md).
 
 ## Why this matters
 
@@ -61,8 +61,26 @@ These are refused, and the forms in the tables avoid them:
 | `arch-audit --format "%n\|%s"` | `unsafe_argument` |
 | `docker ps --format '{{.Image}}'` | `undeclared_parameter` |
 
+## The owner's servers
+
+Checked read-only on 2026-12-05, with the owner's go-ahead. The check ran over SSH as `lab-agent` (lab02–lab04) or `owner` (lab05), with no sudo. It ran `pacman -Q pacman-contrib fakeroot arch-audit linux linux-lts`, `uname -r`, `ls /usr/lib/modules`, and read the date of `/var/lib/pacman/sync/core.db`. Nothing was changed.
+
+| Server | `pacman-contrib` | `fakeroot` | `arch-audit` | Running kernel | Reboot due | Package lists last synced |
+| --- | --- | --- | --- | --- | --- | --- |
+| lab01 (192.0.2.163) | — | — | — | not reachable (SSH timed out; the host with the failing SSD) | — | — |
+| lab02 | no | no | no | 7.2.14-arch1-1 (`linux`) | no | 2026-11-02 |
+| lab03 (spare-pc) | no | no | no | 7.3.6-arch1-2 (`linux`) | no | 2026-11-30 |
+| lab04 | no | yes | no | 7.2.14-arch1-1 (`linux`) | no | 2026-11-01 |
+| lab05 | yes | yes | no | 7.2.14-arch1-1 (`linux`) | no | 2026-11-05 |
+
+What this means:
+
+- **CVEs:** `arch-audit` is on no server. T076's stop condition applies: CVEs and security updates cannot be reported until the owner decides whether to install it.
+- **Pending updates:** `checkupdates` works only on lab05 today. On three servers, `pacman -Qu` would report package lists a month old, so it would understate what is pending.
+- **Reboot:** the kernel check works everywhere with nothing installed, and no reboot is due.
+
 ## Still open
 
-1. **Are the tools installed on the owner's servers?** A read-only check of `pacman -Q pacman-contrib fakeroot arch-audit`, `uname -r` and `ls /usr/lib/modules` on each server needs the owner's go-ahead. If the tools are missing, the owner chooses whether to install them; InfraWerf will not.
+1. **Installing the tools.** Should `arch-audit` (for CVEs), and `pacman-contrib` and `fakeroot` (for current pending updates), be installed on lab02–lab05? The owner installs them; InfraWerf will not. Without `arch-audit`, the plugin reports only pending updates and reboots.
 2. **`checkupdates` or `pacman -Qu`** for pending updates on Arch.
 3. **Restart-needed services** stay a gap unless the owner accepts root-only tools later (S20).
