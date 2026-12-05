@@ -82,3 +82,4 @@ Link important discoveries from affected feature packets and the checkpoint. Nev
 - [D073 Inventory of safety rules](D073-safety-rule-inventory.md)
 - [D074 Native suites have drifted from the interface since T066](D074-native-suites-stale-since-t066.md)
 - [D075 Owner accepts the balanced and open profile values](D075-profile-values-accepted.md)
+- [D076 What a server can report about updates and CVEs without sudo](D076-update-report-commands.md)
