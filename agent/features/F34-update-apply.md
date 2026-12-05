@@ -38,7 +38,7 @@ This needs an owner decision recorded as a discovery note, because it widens D05
 
 The exact command is fixed by InfraWerf for each package family (for example `apt-get upgrade` with fixed flags), not supplied by the plugin. The owner sees it before typing the password. The full output goes to Plugin activity.
 
-If the upgrade leaves a reboot pending, the plugin says so and offers nothing more. The safety policy (T070) decides whether the action can be enabled at all.
+Before upgrading, it checks there is free space for the downloads and for unpacking them. Afterwards, it checks the boot files exist for the installed kernel. A failed transaction is reported as needing attention: on lab02 a full disk left `/boot` without a kernel ([D076](../discovery/D076-update-report-commands.md)). If the upgrade leaves a reboot pending, the plugin says so and offers nothing more. The safety policy (T070) decides whether the action can be enabled at all.
 
 **Ticket dependencies:** [T078](F35-update-overview.md), [T070](F29-safety-policy.md).
 

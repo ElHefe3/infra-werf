@@ -1,6 +1,6 @@
 # D076 — What a server can report about updates and CVEs without sudo
 
-Date: 2026-12-05. State: open; waiting on the owner's choice of tools. Affected tickets: T076, T077. Related: [F33](../features/F33-update-cve-report.md), [packs](../../docs/plugin-api/packs.md).
+Date: 2026-12-05. State: resolved for T076; lab02 needs the owner's repair (below). Affected tickets: T076, T077. Related: [F33](../features/F33-update-cve-report.md), [packs](../../docs/plugin-api/packs.md).
 
 ## Why this matters
 
@@ -79,8 +79,37 @@ What this means:
 - **Pending updates:** `checkupdates` works only on lab05 today. On three servers, `pacman -Qu` would report package lists a month old, so it would understate what is pending.
 - **Reboot:** the kernel check works everywhere with nothing installed, and no reboot is due.
 
+## After the owner installed the tools (2026-12-05)
+
+The owner ran `homelab/ops/tools/install-update-tools.ps1`, which runs `pacman -Syu --needed arch-audit pacman-contrib fakeroot` on each server. All three tools are now on lab02–lab05.
+
+Run without sudo:
+
+| Server | `checkupdates` | `arch-audit` advisories | Fix in the repositories | `--json` size |
+| --- | --- | --- | --- | --- |
+| lab03 | 3 | 13 | 0 | 3.5 KB |
+| lab04 | 4 | 16 | 0 | 4.1 KB |
+| lab05 | 0 | 10 | 0 | 2.6 KB |
+
+The upgrade loaded new kernels on lab04 and lab05, and both now need a reboot. The kernel check reported this correctly. Their `/boot` holds fresh `vmlinuz-linux` and `initramfs-linux.img`, so they are safe to reboot.
+
+**lab02's upgrade failed with a full disk.** The root filesystem is 6.5 GB, with 1.4 MB free. About 774 MB of it is the package cache and 654 MB is the system log. The upgrade went like this:
+
+1. The `linux` package was upgraded to 7.3.6, and the `mkinitcpio` hook that runs first removed `/boot/vmlinuz-linux`, `/boot/initramfs-linux.img` and the preset.
+2. Unpacking `mise` then failed ("Write failed"), and the whole update was marked failed.
+3. Because of that, the hook that writes the new kernel and initramfs to `/boot` never ran.
+
+`/boot` now holds no kernel, but the systemd-boot entry still points to `/vmlinuz-linux`. **lab02 would not boot if it restarted now.** It still runs 7.2.14. The repair needs root, so the owner does it:
+
+1. Free space (`paccache`, `journalctl --vacuum-size`).
+2. Finish the update.
+3. Reinstall `mise` and `linux`, so the hook writes the boot files.
+4. Confirm both files are in `/boot` before any reboot.
+
+**Lessons for [T079](../features/F34-update-apply.md):** before an upgrade, check there is enough free space for the downloaded packages plus room to unpack them. Afterwards, check that the boot files exist for the installed kernel. Report a failed transaction as one that needs attention, not just as a failed run.
+
 ## Still open
 
-1. **Installing the tools.** Should `arch-audit` (for CVEs), and `pacman-contrib` and `fakeroot` (for current pending updates), be installed on lab02–lab05? The owner installs them; InfraWerf will not. Without `arch-audit`, the plugin reports only pending updates and reboots.
-2. **`checkupdates` or `pacman -Qu`** for pending updates on Arch.
+1. ~~Installing the tools~~: the owner installed them on 2026-12-05.
+2. ~~`checkupdates` or `pacman -Qu`~~: `checkupdates`, proposed on 2026-12-05; the owner did not object.
 3. **Restart-needed services** stay a gap unless the owner accepts root-only tools later (S20).
