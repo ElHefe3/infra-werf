@@ -193,3 +193,81 @@ None yet.
 ### Stop conditions
 
 None beyond the scope's.
+
+## T082 — Exit codes that mean success
+
+<!-- atlas-ticket: {"id":"T082","feature":"F26","status":"deferred","depends_on":["T051"],"evidence":null} -->
+
+**Pillars:** P1, P3
+
+### Outcome and included work
+
+Some read-only programs report a normal answer with a non-zero exit code:
+
+- `checkupdates` exits with 2 when nothing is pending.
+- `grep -c` exits with 1 when nothing matches.
+
+A collector treats every non-zero exit as a failed command, so "nothing to update" and "could not check" look the same. Found while building the Updates plugin (T077), which has to run a second command to tell them apart.
+
+### Exclusions
+
+Reading stderr; treating a timeout or an output limit as success.
+
+### Implementation and contracts
+
+An optional `ok_exit_codes` on a pack command (0 is always included). The plugin page shows it with the command. A new plugin API version.
+
+**Ticket dependencies:** [T051](F25-open-source-readiness.md).
+
+### Acceptance criteria
+
+- [ ] A collector with `ok_exit_codes: [2]` reads `checkupdates`' empty output as no rows, and exit 1 still fails.
+- [ ] Older API versions refuse the field.
+
+### Verification
+
+Pack and manifest tests; the Updates plugin drops its fallback.
+
+### Evidence and closure
+
+None yet.
+
+### Stop conditions
+
+None beyond the scope's.
+
+## T083 — A job may suggest its schedule
+
+<!-- atlas-ticket: {"id":"T083","feature":"F26","status":"deferred","depends_on":["T051"],"evidence":null} -->
+
+**Pillars:** P2
+
+### Outcome and included work
+
+A job may declare the schedule it suggests, such as every 360 minutes for the Updates plugin (T077). The owner then sets the schedule with one click instead of choosing a number, and nothing runs until they do.
+
+### Exclusions
+
+Starting a schedule without the owner.
+
+### Implementation and contracts
+
+An optional `suggested_every_minutes` (5–1440) on a job. The plugin page and the Plugin data tab offer it as the default. A new plugin API version.
+
+**Ticket dependencies:** [T051](F25-open-source-readiness.md).
+
+### Acceptance criteria
+
+- [ ] The suggested schedule is offered and is not started until the owner confirms it.
+
+### Verification
+
+Core and native tests.
+
+### Evidence and closure
+
+None yet.
+
+### Stop conditions
+
+None beyond the scope's.
