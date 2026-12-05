@@ -1,6 +1,6 @@
 # F34 — Applying updates through a plugin
 
-<!-- atlas-feature: {"id":"F34","scope":"S20","depends_on":["F33","F29"],"deferred":true} -->
+<!-- atlas-feature: {"id":"F34","scope":"S20","depends_on":["F33","F35","F29"],"deferred":true} -->
 
 ## Work packet
 
@@ -8,7 +8,7 @@
 
 **User journey:** Open a server's Updates tab → press Install updates → read exactly what will run → type the sudo password → watch it run → see the new counts. Later: choose several servers → review the order taken from the map → approve → updates run one server at a time and stop at the first failure.
 
-**Scope:** [S20](../scopes/S20-update-apply.md). **Feature prerequisites:** [F33](F33-update-cve-report.md), [F29](F29-safety-policy.md).
+**Scope:** [S20](../scopes/S20-update-apply.md). **Feature prerequisites:** [F33](F33-update-cve-report.md), [F35](F35-update-overview.md), [F29](F29-safety-policy.md).
 
 Read [SCOPE.md](../SCOPE.md) for access boundaries; use [AGENT.md](../AGENT.md) for execution/proof rules. Ticket dependencies, not numeric ordering, control implementation. Feature completion is derived from its tickets and scope gate, not independently marked done.
 
@@ -40,7 +40,7 @@ The exact command is fixed by InfraWerf for each package family (for example `ap
 
 If the upgrade leaves a reboot pending, the plugin says so and offers nothing more. The safety policy (T070) decides whether the action can be enabled at all.
 
-**Ticket dependencies:** [T078](F33-update-cve-report.md), [T070](F29-safety-policy.md).
+**Ticket dependencies:** [T078](F35-update-overview.md), [T070](F29-safety-policy.md).
 
 ### Acceptance criteria
 

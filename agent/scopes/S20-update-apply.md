@@ -1,6 +1,6 @@
 # S20 — Applying updates through a plugin
 
-<!-- atlas-scope: {"id":"S20","features":["F34"],"depends_on":["S19","S16"],"window":null,"deferred":true} -->
+<!-- atlas-scope: {"id":"S20","features":["F34"],"depends_on":["S19","S21","S16"],"window":null,"deferred":true} -->
 
 ## Outcome
 
@@ -8,11 +8,11 @@ The owner can install updates from the Updates plugin, on one server or across s
 
 ## Entry and sequence
 
-Defined on 2026-12-04 as the later phases of the Update and CVE plugin. It is deferred until S19 is accepted and the owner activates it.
+Defined on 2026-12-04 as the later phases of the Update and CVE plugin. It is deferred until S19 and S21 are accepted and the owner activates it.
 
 Each ticket widens what a plugin may do, so each starts with an owner decision recorded as a discovery note. T079 comes first, then T080. T081 is independent and may be declined.
 
-**Scope dependencies:** [S19](S19-update-cve-report.md), [S16](S16-safety-policy-and-layered-settings.md). **Budget:** deferred; no fixed window.
+**Scope dependencies:** [S19](S19-update-cve-report.md), [S21](S21-update-overview.md), [S16](S16-safety-policy-and-layered-settings.md). **Budget:** deferred; no fixed window.
 
 ## Feature batches
 
