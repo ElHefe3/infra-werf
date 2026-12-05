@@ -694,3 +694,63 @@ fn unsafe_commands_are_refused_however_they_are_written() {
         validate_manifest(&serde_json::to_vec(&value).unwrap()).unwrap();
     }
 }
+
+/// The candidate commands of the Updates plugin (T076, D076) pass the program rule as written.
+#[test]
+fn update_report_commands_pass_the_program_rule() {
+    let base = String::from_utf8(
+        std::fs::read(
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/plugin-manifests/invalid/forbidden_program.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let with = |argv: &[&str]| {
+        let mut value: serde_json::Value = serde_json::from_str(&base).unwrap();
+        value["contributions"][0]["command"]["argv"] = serde_json::json!(argv);
+        codes(&serde_json::to_vec(&value).unwrap())
+    };
+    for argv in [
+        // Arch Linux
+        &["checkupdates", "--nosync"][..],
+        &["checkupdates"],
+        &["pacman", "-Qu"],
+        &["arch-audit", "--json"],
+        &["arch-audit", "--json", "--upgradable"],
+        &["uname", "-r"],
+        &["pacman", "-Q", "linux"],
+        &["ls", "/usr/lib/modules"],
+        // Debian and Ubuntu
+        &["apt-get", "-s", "upgrade"],
+        &["apt", "list", "--upgradable"],
+        &[
+            "debsecan",
+            "--suite",
+            "bookworm",
+            "--only-fixed",
+            "--format",
+            "summary",
+        ],
+        &["cat", "/var/run/reboot-required.pkgs"],
+        // Container images in use
+        &["podman", "ps", "--format", "json"],
+        &["docker", "ps", "--format", "json"],
+    ] {
+        let mut value: serde_json::Value = serde_json::from_str(&base).unwrap();
+        value["contributions"][0]["command"]["argv"] = serde_json::json!(argv);
+        if let Err(issues) = validate_manifest(&serde_json::to_vec(&value).unwrap()) {
+            panic!("{argv:?} refused: {issues:?}");
+        }
+    }
+    // Written the obvious way, these are refused; D076 records the forms above instead.
+    assert_eq!(with(&["apk", "version", "-l", "<"]), ["unsafe_argument"]);
+    assert_eq!(
+        with(&["arch-audit", "--format", "%n|%s"]),
+        ["unsafe_argument"]
+    );
+    assert_eq!(
+        with(&["docker", "ps", "--format", "{{.Image}}"]),
+        ["undeclared_parameter"]
+    );
+}
