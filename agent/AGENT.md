@@ -14,7 +14,7 @@
 - **Core target:** Windows desktop 100% by the owner’s explicit 2026-10-26 decision. Mobile/coordinator is future S09; agents/rsync stay deferred. Run all remaining desktop batches sequentially without asking between batches; retain proportional proof/review and actual permission boundaries.
 - **Budget target:** two five-hour usage windows; a prioritisation target, not a quota or elapsed-time guarantee.
 - **Baseline:** A01 Python/SQLite/browser work is historical, with evidence in [IMPLEMENTATION.md](../IMPLEMENTATION.md). It does not complete new Rust/React/native tickets.
-- **Tracker:** 83 tickets / 35 features / 21 scopes: 64 core and 19 deferred tickets. Done=61, in progress=2, ready=0, todo=1, deferred=19. Feature-packet ticket metadata is the sole status authority. S10/F16/T034 is the authorised dynamic desktop extension; mobile and server-agent deployment remain deferred.
+- **Tracker:** 86 tickets / 36 features / 22 scopes: 64 core and 22 deferred tickets. Done=61, in progress=2, ready=0, todo=1, deferred=22. Feature-packet ticket metadata is the sole status authority. S10/F16/T034 is the authorised dynamic desktop extension; mobile and server-agent deployment remain deferred.
 
 ## Read protocol
 
@@ -47,6 +47,7 @@
 | 19 | [S19 Updates and CVEs, reported](scopes/S19-update-cve-report.md) | [F33 update and CVE report](features/F33-update-cve-report.md) | T076–T077 | Owner-activated 2026-12-05 and complete the same day; a report-only Updates plugin on today's plugin API |
 | 20 | [S20 Applying updates](scopes/S20-update-apply.md) | [F34 applying updates](features/F34-update-apply.md) | T079–T081 | Defined 2026-12-04; deferred. Upgrades with the sudo password each time, ordered rollouts, outside feeds only if the owner decides |
 | 21 | [S21 Updates across servers](scopes/S21-update-overview.md) | [F35 updates overview](features/F35-update-overview.md) | T078 | Deferred; split from S19 on 2026-12-05, waits for S13's T056–T057 |
+| 22 | [S22 Plugin store](scopes/S22-plugin-store.md) | [F36 plugin store](features/F36-plugin-store.md) | T084–T086 | Defined 2026-12-05 (D077); deferred. Signed catalogs the owner chooses, installed and updated through today's review; four owner decisions open |
 
 [S09 Future mobile](scopes/S09-future-mobile.md) retains T009–T011, Android adapters, pairing and phone acceptance for separate activation after desktop completion.
 
