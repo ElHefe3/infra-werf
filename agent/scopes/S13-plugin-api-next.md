@@ -1,6 +1,6 @@
-# S13 — Deferred plugin API, next version
+# S13 — Plugin API, next version
 
-<!-- atlas-scope: {"id":"S13","features":["F26"],"depends_on":["S12"],"window":null,"deferred":true} -->
+<!-- atlas-scope: {"id":"S13","features":["F26"],"depends_on":["S12"],"window":2,"deferred":false} -->
 
 ## Outcome
 
@@ -8,11 +8,11 @@ The plugin API gaps found while building the reference plugin (T051) are closed 
 
 ## Entry and sequence
 
-The owner activates S13 after S12 is complete and published. Each ticket raises the plugin API version or is a fix within it; [the compatibility rule](../../docs/plugin-api/README.md#compatibility-rule) decides which.
+S12 is complete. The owner activated S13 on 2026-12-05. Each ticket raises the plugin API version or is a fix within it; [the compatibility rule](../../docs/plugin-api/README.md#compatibility-rule) decides which.
 
-Order is by value to plugin authors: patterns and per-workload results first, then composed parameters, then findings and overviews, then clearer errors.
+Order (owner, 2026-12-05): per-workload results (T056) and findings and an overview across servers (T057) first, because they unblock the updates overview ([S21](S21-update-overview.md)); then the Updates plugin's gaps (T082, T083); then patterns (T054), composed parameters (T055) and clearer errors (T058).
 
-**Scope dependencies:** [S12](S12-extensibility.md). **Budget:** deferred; outside the core target.
+**Scope dependencies:** [S12](S12-extensibility.md). **Budget:** owner-authorised extension; no fixed window.
 
 ## Feature batches
 
@@ -24,7 +24,7 @@ Ticket status is canonical in the feature packets; scope progress is derived. Do
 
 ## Acceptance gate
 
-- [ ] The reference plugin uses each closed gap, and its workarounds are removed.
+- [ ] The reference plugin uses each closed gap, and its workarounds are removed. For T082 and T083 the user is the Updates plugin, in `infrawerf-plugins`.
 - [ ] No closed gap lets a pack run something it could not before: no shell, no sudo, no program outside the program rule, no value the owner did not choose or discovery did not find.
 - [ ] Plugins written for the previous API version still load and behave as before.
 

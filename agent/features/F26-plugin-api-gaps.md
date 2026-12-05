@@ -1,6 +1,6 @@
 # F26 — Deferred plugin API gaps found by the reference plugin
 
-<!-- atlas-feature: {"id":"F26","scope":"S13","depends_on":["F25"],"deferred":true} -->
+<!-- atlas-feature: {"id":"F26","scope":"S13","depends_on":["F25"],"deferred":false} -->
 
 ## Work packet
 
@@ -12,11 +12,13 @@
 
 Read [SCOPE.md](../SCOPE.md) for access boundaries; use [AGENT.md](../AGENT.md) for execution/proof rules. Ticket dependencies, not numeric ordering, control implementation. Feature completion is derived from its tickets and scope gate, not independently marked done.
 
-Found while building `examples/systemd-backups`; see [T051 acceptance](../evidence/T051-acceptance.md).
+Found while building `examples/systemd-backups`; see [T051 acceptance](../evidence/T051-acceptance.md). T082 and T083 were found while building the Updates plugin ([T077](F33-update-cve-report.md)).
+
+The owner activated S13 on 2026-12-05, first of all to unblock the updates overview across servers ([S21](../scopes/S21-update-overview.md)). T056 is ready; T057 follows it.
 
 ## T054 — Patterns in pack arguments
 
-<!-- atlas-ticket: {"id":"T054","feature":"F26","status":"deferred","depends_on":["T051"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T054","feature":"F26","status":"todo","depends_on":["T051"],"evidence":null} -->
 
 ### Outcome and included work
 
@@ -51,7 +53,7 @@ Stop if any program in the allowed set would treat a pattern as more than a matc
 
 ## T055 — Composed and user-scope parameters
 
-<!-- atlas-ticket: {"id":"T055","feature":"F26","status":"deferred","depends_on":["T051"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T055","feature":"F26","status":"todo","depends_on":["T051"],"evidence":null} -->
 
 ### Outcome and included work
 
@@ -89,7 +91,7 @@ Stop if composition could produce an argument the owner did not see.
 
 ## T056 — A result per workload
 
-<!-- atlas-ticket: {"id":"T056","feature":"F26","status":"deferred","depends_on":["T051"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T056","feature":"F26","status":"ready","depends_on":["T051"],"evidence":null} -->
 
 ### Outcome and included work
 
@@ -124,7 +126,7 @@ None beyond the scope's.
 
 ## T057 — Job findings and an overview across servers
 
-<!-- atlas-ticket: {"id":"T057","feature":"F26","status":"deferred","depends_on":["T051","T056"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T057","feature":"F26","status":"todo","depends_on":["T051","T056"],"evidence":null} -->
 
 ### Outcome and included work
 
@@ -162,7 +164,7 @@ Stop if an overview would show a server's data where the plugin is not allowed.
 
 ## T058 — Clear errors for a module's command
 
-<!-- atlas-ticket: {"id":"T058","feature":"F26","status":"deferred","depends_on":["T051"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T058","feature":"F26","status":"todo","depends_on":["T051"],"evidence":null} -->
 
 ### Outcome and included work
 
@@ -196,7 +198,7 @@ None beyond the scope's.
 
 ## T082 — Exit codes that mean success
 
-<!-- atlas-ticket: {"id":"T082","feature":"F26","status":"deferred","depends_on":["T051"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T082","feature":"F26","status":"todo","depends_on":["T051"],"evidence":null} -->
 
 **Pillars:** P1, P3
 
@@ -238,7 +240,7 @@ None beyond the scope's.
 
 ## T083 — A job may suggest its schedule
 
-<!-- atlas-ticket: {"id":"T083","feature":"F26","status":"deferred","depends_on":["T051"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T083","feature":"F26","status":"todo","depends_on":["T051"],"evidence":null} -->
 
 **Pillars:** P2
 

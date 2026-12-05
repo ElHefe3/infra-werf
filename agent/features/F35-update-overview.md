@@ -12,7 +12,7 @@
 
 Read [SCOPE.md](../SCOPE.md) for access boundaries; use [AGENT.md](../AGENT.md) for execution/proof rules. Ticket dependencies, not numeric ordering, control implementation. Feature completion is derived from its tickets and scope gate, not independently marked done.
 
-Context: split from F33 on 2026-12-05 when the owner activated S19, because it needs job findings and an overview across servers from the deferred S13 (T056, T057).
+Context: split from F33 on 2026-12-05 when the owner activated S19, because it needs job findings and an overview across servers from S13 (T056, T057), activated the same day.
 
 ## T078 — Security updates across every server
 
