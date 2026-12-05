@@ -14,7 +14,7 @@
 - **Core target:** Windows desktop 100% by the owner’s explicit 2026-10-26 decision. Mobile/coordinator is future S09; agents/rsync stay deferred. Run all remaining desktop batches sequentially without asking between batches; retain proportional proof/review and actual permission boundaries.
 - **Budget target:** two five-hour usage windows; a prioritisation target, not a quota or elapsed-time guarantee.
 - **Baseline:** A01 Python/SQLite/browser work is historical, with evidence in [IMPLEMENTATION.md](../IMPLEMENTATION.md). It does not complete new Rust/React/native tickets.
-- **Tracker:** 81 tickets / 34 features / 20 scopes: 62 core and 19 deferred tickets. Done=59, in progress=2, ready=0, todo=1, deferred=19. Feature-packet ticket metadata is the sole status authority. S10/F16/T034 is the authorised dynamic desktop extension; mobile and server-agent deployment remain deferred.
+- **Tracker:** 81 tickets / 35 features / 21 scopes: 64 core and 17 deferred tickets. Done=59, in progress=2, ready=1, todo=2, deferred=17. Feature-packet ticket metadata is the sole status authority. S10/F16/T034 is the authorised dynamic desktop extension; mobile and server-agent deployment remain deferred.
 
 ## Read protocol
 
@@ -44,8 +44,9 @@
 | 16 | [S16 Safety policy and layered settings](scopes/S16-safety-policy-and-layered-settings.md) | [F29 safety policy](features/F29-safety-policy.md), [F30 layered settings](features/F30-layered-settings.md) | T070–T071, T073–T074 | Activated 2026-12-02 (D070); policy object and trust levels, then layered settings |
 | 17 | [S17 Safety settings page](scopes/S17-safety-settings-page.md) | [F31 safety settings page](features/F31-safety-settings-page.md) | T072 | Activated 2026-12-02; waits for the owner PIN (S14/T065) |
 | 18 | [S18 Work in progress](scopes/S18-work-in-progress.md) | [F32 work in progress](features/F32-work-in-progress.md) | T075 | Owner-requested 2026-12-03; working indicator and a close dialog instead of a refusal |
-| 19 | [S19 Updates and CVEs, reported](scopes/S19-update-cve-report.md) | [F33 update and CVE report](features/F33-update-cve-report.md) | T076–T078 | Defined 2026-12-04; deferred. A report-only plugin; T078 needs S13's T056–T057 |
+| 19 | [S19 Updates and CVEs, reported](scopes/S19-update-cve-report.md) | [F33 update and CVE report](features/F33-update-cve-report.md) | T076–T077 | Owner-activated 2026-12-05; a report-only Updates plugin on today's plugin API |
 | 20 | [S20 Applying updates](scopes/S20-update-apply.md) | [F34 applying updates](features/F34-update-apply.md) | T079–T081 | Defined 2026-12-04; deferred. Upgrades with the sudo password each time, ordered rollouts, outside feeds only if the owner decides |
+| 21 | [S21 Updates across servers](scopes/S21-update-overview.md) | [F35 updates overview](features/F35-update-overview.md) | T078 | Deferred; split from S19 on 2026-12-05, waits for S13's T056–T057 |
 
 [S09 Future mobile](scopes/S09-future-mobile.md) retains T009–T011, Android adapters, pairing and phone acceptance for separate activation after desktop completion.
 
