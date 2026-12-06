@@ -1,6 +1,6 @@
 # F35 — Updates across every server
 
-<!-- atlas-feature: {"id":"F35","scope":"S21","depends_on":["F33","F26"],"deferred":true} -->
+<!-- atlas-feature: {"id":"F35","scope":"S21","depends_on":["F33","F26"],"deferred":false} -->
 
 ## Work packet
 
@@ -16,7 +16,7 @@ Context: split from F33 on 2026-12-05 when the owner activated S19, because it n
 
 ## T078 — Security updates across every server
 
-<!-- atlas-ticket: {"id":"T078","feature":"F35","status":"deferred","depends_on":["T077","T056","T057"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T078","feature":"F35","status":"todo","depends_on":["T077","T056","T057"],"evidence":null} -->
 
 **Pillars:** P1, P4
 
@@ -48,7 +48,7 @@ Core and native tests; owner review of the overview.
 
 ### Evidence and closure
 
-None yet.
+Draft: [T078 acceptance](../evidence/T078-acceptance.md). Built 2026-12-06; waits for T057 and the owner's review.
 
 ### Stop conditions
 

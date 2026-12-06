@@ -195,7 +195,7 @@ v3 is the version S13 builds; more of its changes will be listed here as they la
 - A parameter may sit inside an argument with fixed text around it, as `{name:stem}` for a unit's stem, and may come from `user_service` ([packs](packs.md#parameters)).
 - A pack command may list `ok_exit_codes`: exit codes besides 0 that mean the program ran normally ([packs](packs.md)). New error code `invalid_exit_codes`.
 - A job may give `suggested_every_minutes` ([plugin logic](logic.md#declaring-a-job)), offered to the owner as its schedule; nothing runs until the owner turns it on.
-- A job's result may carry `findings`: things that need the owner's attention, shown on the server's card, in the job's last run and in the Findings view across servers ([plugin logic](logic.md#findings)). In a v1 or v2 plugin, a `findings` key in the result is ordinary data, as before.
+- A job's result may carry `findings`: things that need the owner's attention, shown on the server's card, in the job's last run and in the Findings view across servers, and a one-line `summary` for that view ([plugin logic](logic.md#findings)). In a v1 or v2 plugin, a `findings` key in the result is ordinary data, as before.
 
 Nothing was removed and no v2 rule changed, so a v2 manifest means what it always did.
 

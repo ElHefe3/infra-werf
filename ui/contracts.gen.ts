@@ -541,7 +541,12 @@ attended: boolean, started_at: string, finished_at: string | null, state: JobRun
  * from its result (plugin API v3). Separate from success or failure:
  * a run with findings is done, and its schedule keeps running.
  */
-findings: Array<JobFinding>, };
+findings: Array<JobFinding>,
+/**
+ * A one-line summary of what the run read, for the overview across
+ * servers, read from its result (plugin API v3, T078).
+ */
+summary: string | null, };
 export type JobAsk = { id: string, run_id: string, plugin_name: string, server_name: string, job_title: string, action_title: string, effect: string, control: JobControl, target: JobTarget, workload: string,
 /**
  * The workload needs sudo: the owner types the password, which is used
@@ -554,7 +559,15 @@ export type JobFinding = {
  * A short reason, as the job wrote it, without control characters.
  */
 reason: string, };
-export type JobFindingsView = { server_id: ServerId, server_name: string, plugin_id: string, plugin_name: string, contribution_id: string, title: string, run_id: string, state: JobRunState, attended: boolean, finished_at: string, findings: Array<JobFinding>, };
+export type JobFindingsView = { server_id: ServerId, server_name: string, plugin_id: string, plugin_name: string, contribution_id: string, title: string, run_id: string, state: JobRunState, attended: boolean, finished_at: string, findings: Array<JobFinding>,
+/**
+ * The run's one-line summary, if its plugin gives one (T078).
+ */
+summary: string | null,
+/**
+ * Older than the job's schedule allows: shown, but not as current (T078).
+ */
+stale: boolean, };
 export type FindingsState = { contract_version: number, entries: Array<JobFindingsView>, };
 export type TrustLevel = "read_only" | "confirm_changes" | "trusted_automation";
 export type CapabilityKind = "read" | "change" | "elevation";

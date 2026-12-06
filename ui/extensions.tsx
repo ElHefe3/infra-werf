@@ -95,7 +95,7 @@ function PackBadges({ server }: { server: MapServer }) {
   const attention = (map?.attention ?? []).filter(entry => entry.server_id === server.id);
   if (!shown.length && !attention.length) return null;
   return <div className="pack-badges">{shown.map(badge => { const label = badgeLabel(badge); return <span key={`${badge.plugin_id}.${badge.contribution_id}`} className={`pack-badge ${badge.state}`} title={label.detail} aria-label={label.text}>{label.text}</span>; })}
-    {attention.map(entry => { const text = `⚑ ${entry.title}: ${attentionLabel(entry.findings.length)}`; return <span key={`job.${entry.plugin_id}.${entry.contribution_id}`} className="pack-badge unhealthy attention" title={entry.findings.map(finding => finding.reason).join("\n")} aria-label={text}>{text}</span>; })}</div>;
+    {attention.map(entry => { const text = `⚑ ${entry.title}: ${attentionLabel(entry.findings.length)}${entry.stale ? " (stale)" : ""}`; return <span key={`job.${entry.plugin_id}.${entry.contribution_id}`} className="pack-badge unhealthy attention" title={entry.findings.map(finding => finding.reason).join("\n")} aria-label={text}>{text}</span>; })}</div>;
 }
 
 // Main menu items (T053). The core registers each item; this says which category it sits in and which view it opens.

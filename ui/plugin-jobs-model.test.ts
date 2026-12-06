@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describeJobRun, scheduleLabel } from "./plugin-jobs-model.ts";
 import type { JobRunView } from "./contracts.gen.ts";
 
-const run = (extra: Partial<JobRunView>): JobRunView => ({ run_id: "r", plugin_id: "p", contribution_id: "c", server_id: "s", attended: true, started_at: "2026-11-17T10:00:00Z", finished_at: null, state: "running", outcome: null, actions: [], findings: [], ...extra });
+const run = (extra: Partial<JobRunView>): JobRunView => ({ run_id: "r", plugin_id: "p", contribution_id: "c", server_id: "s", attended: true, started_at: "2026-11-17T10:00:00Z", finished_at: null, state: "running", outcome: null, actions: [], findings: [], summary: null, ...extra });
 const outcome = (extra: object) => ({ exit_code: null, stopped: null, reason: null, logs: [], result: null, fuel_used: 0, host_calls: 0, refused: [], ...extra });
 
 test("a run's end is told in words", () => {

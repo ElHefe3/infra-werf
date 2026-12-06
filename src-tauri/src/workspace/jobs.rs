@@ -591,6 +591,7 @@ impl Workspace {
                 .collect::<Result<Vec<_>, AtlasError>>()
         })?;
         let runs = self.jobs.runs.lock().map_err(|_| failure())?;
+        let now = chrono::Utc::now();
         let mut entries = Vec::new();
         for (server_id, server_name, jobs) in allowed {
             for job in jobs.into_iter().map(|source| source.entry) {
@@ -604,6 +605,9 @@ impl Workspace {
                     })
                     .max_by(|a, b| a.finished_at.cmp(&b.finished_at));
                 if let Some(run) = latest {
+                    let finished_at = run.finished_at.clone().unwrap_or_default();
+                    let stale =
+                        atlas_core::plugin_jobs::stale(&finished_at, job.schedule.as_ref(), now);
                     entries.push(JobFindingsView {
                         server_id: server_id.clone(),
                         server_name: server_name.clone(),
@@ -614,8 +618,10 @@ impl Workspace {
                         run_id: run.run_id.clone(),
                         state: run.state,
                         attended: run.attended,
-                        finished_at: run.finished_at.clone().unwrap_or_default(),
+                        finished_at,
                         findings: run.findings.clone(),
+                        summary: run.summary.clone(),
+                        stale,
                     });
                 }
             }
@@ -710,6 +716,7 @@ impl Workspace {
             outcome: None,
             actions: Vec::new(),
             findings: Vec::new(),
+            summary: None,
         };
         self.jobs
             .runs
@@ -806,18 +813,25 @@ impl Workspace {
         }
         // A run that did its work may report findings; they never make it
         // fail, so its schedule keeps running (T057).
-        let findings = if state == JobRunState::Done {
-            atlas_core::plugin_jobs::findings(
-                host.source.entry.api_version,
-                outcome.result.as_ref(),
+        let (findings, summary) = if state == JobRunState::Done {
+            (
+                atlas_core::plugin_jobs::findings(
+                    host.source.entry.api_version,
+                    outcome.result.as_ref(),
+                ),
+                atlas_core::plugin_jobs::summary(
+                    host.source.entry.api_version,
+                    outcome.result.as_ref(),
+                ),
             )
         } else {
-            Vec::new()
+            (Vec::new(), None)
         };
         if let Ok(mut runs) = self.jobs.runs.lock() {
             if let Some(view) = runs.get_mut(&run_id) {
                 view.state = state;
                 view.findings = findings;
+                view.summary = summary;
                 view.finished_at = Some(chrono::Utc::now().to_rfc3339());
                 view.outcome = Some(outcome);
                 view.actions = std::mem::take(&mut host.actions);

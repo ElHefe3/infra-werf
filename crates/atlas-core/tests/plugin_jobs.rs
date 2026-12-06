@@ -693,6 +693,7 @@ fn the_systemd_backups_job_checks_each_backup_service_and_reports_the_failing_on
     let result = outcome.result.unwrap();
     assert_eq!(result["failing"], 2);
     assert_eq!(result["backups"][1]["result"], "exit-code");
+    assert_eq!(result["summary"], "3 backups checked, 2 failing");
     assert_eq!(
         result["backups"][0]["next_run"],
         "Thu 2026-11-19 03:00:00 SAST"
@@ -757,6 +758,48 @@ fn the_owner_level_is_refused_for_a_plugin_the_owner_did_not_install_and_disabli
         f.store.plugin_level(KEEPER).unwrap(),
         SafetyLevel::Sandboxed
     );
+}
+
+/// T078: a summary line, and when a run's results are stale.
+#[test]
+fn a_summary_is_read_from_v3_and_results_go_stale_with_the_schedule() {
+    use atlas_core::plugin_host::JobSchedule;
+    use atlas_core::plugin_jobs::{MAX_SUMMARY_CHARS, stale, summary};
+    let result =
+        serde_json::json!({ "summary": " 5 pending\u{7} · 0 security fixes · reboot due " });
+    assert_eq!(summary(2, Some(&result)), None);
+    assert_eq!(
+        summary(3, Some(&result)).as_deref(),
+        Some("5 pending  · 0 security fixes · reboot due")
+    );
+    assert_eq!(
+        summary(3, Some(&serde_json::json!({ "summary": "  " }))),
+        None
+    );
+    assert_eq!(summary(3, Some(&serde_json::json!({ "summary": 5 }))), None);
+    let long = serde_json::json!({ "summary": "x".repeat(500) });
+    assert_eq!(
+        summary(3, Some(&long)).unwrap().chars().count(),
+        MAX_SUMMARY_CHARS
+    );
+
+    let now = chrono::Utc::now();
+    let ago = |minutes: i64| (now - chrono::Duration::minutes(minutes)).to_rfc3339();
+    let every = |minutes: u32| JobSchedule {
+        every_minutes: minutes,
+        next_run_at: now.to_rfc3339(),
+        last_run_at: None,
+        last_outcome: None,
+        failures: 0,
+        paused: false,
+    };
+    // Every 360 minutes: fresh until 365 minutes have passed.
+    assert!(!stale(&ago(300), Some(&every(360)), now));
+    assert!(stale(&ago(366), Some(&every(360)), now));
+    // No schedule: stale after 15 minutes, like any observation.
+    assert!(!stale(&ago(10), None, now));
+    assert!(stale(&ago(16), None, now));
+    assert!(stale("not a time", None, now));
 }
 
 /// T057: a job's findings, read from its result only for plugin API v3.

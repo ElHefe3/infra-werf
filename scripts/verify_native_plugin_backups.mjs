@@ -188,6 +188,9 @@ try {
   const findingsView = page.getByRole('region', { name: 'Findings', exact: true });
   await expect(findingsView.getByRole('article', { name: 'Check backups on Backup host', exact: true })).toContainText(reasons[1], { timeout: 15000 });
   await expect(findingsView.getByRole('article', { name: 'Check backups on Second backup host', exact: true })).toContainText('2 need attention');
+  // T078: each entry shows the job's summary line, and a fresh run is not stale.
+  await expect(findingsView.getByLabel('Check backups summary on Backup host', { exact: true })).toHaveText('3 backups checked, 2 failing');
+  expect((await invoke('job_findings')).entries.map(e => [e.summary, e.stale])).toEqual([['3 backups checked, 2 failing', false], ['3 backups checked, 2 failing', false]]);
   await page.screenshot({ path: path.join(directory, 'findings.png') });
   // Withdrawn on one server: its findings leave the overview and its card at once.
   await invoke('plugin_set_grant', { pluginId: PLUGIN, serverId: second.id, capabilities: [] });

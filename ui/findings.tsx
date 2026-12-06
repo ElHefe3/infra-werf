@@ -16,8 +16,9 @@ function Entry({ entry, open }: { entry: JobFindingsView; open: (serverId: strin
     <header><strong>{entry.server_name}</strong><span className="kind">{entry.title} · {entry.plugin_name}</span>
       <button className="text-button" aria-label={`Open ${entry.server_name} plugin data`} onClick={() => open(entry.server_id)}>Open</button></header>
     <p className={`pack-value ${found ? "unhealthy" : entry.state === "done" ? "healthy" : "unknown"}`}>{found ? attentionLabel(found) : entry.state === "done" ? "Nothing needs attention" : RUN[entry.state]}</p>
+    {entry.summary && <p className="finding-summary" aria-label={`${entry.title} summary on ${entry.server_name}`}>{entry.summary}</p>}
     {found > 0 && <ul className="finding-reasons" aria-label={`${entry.title} findings on ${entry.server_name}`}>{entry.findings.map((finding, index) => <li key={index}>{finding.reason}</li>)}</ul>}
-    <small>Last run ended <time dateTime={entry.finished_at}>{date(entry.finished_at)}</time>{entry.attended ? ", started by you" : ", by its schedule"}</small>
+    <small>{entry.stale && <strong className="stale-tag">Stale: older than its schedule allows · </strong>}Last run ended <time dateTime={entry.finished_at}>{date(entry.finished_at)}</time>{entry.attended ? ", started by you" : ", by its schedule"}</small>
   </article>;
 }
 

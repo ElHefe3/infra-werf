@@ -181,6 +181,7 @@ pub extern "C" fn run() -> i32 {
     ));
     finish(&json!({
         "failing": failing,
+        "summary": format!("{} backups checked, {failing} failing", backups.len()),
         "findings": backups
             .iter()
             .filter(|b| b.failing())

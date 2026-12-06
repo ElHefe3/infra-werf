@@ -53,6 +53,9 @@ pub struct JobRunView {
     /// from its result (plugin API v3). Separate from success or failure:
     /// a run with findings is done, and its schedule keeps running.
     pub findings: Vec<JobFinding>,
+    /// A one-line summary of what the run read, for the overview across
+    /// servers, read from its result (plugin API v3, T078).
+    pub summary: Option<String>,
 }
 
 /// One thing a job found that needs the owner's attention (T057).
@@ -67,6 +70,48 @@ pub struct JobFinding {
 pub const MAX_FINDINGS: usize = 20;
 /// The longest reason kept, in characters.
 pub const MAX_FINDING_CHARS: usize = 160;
+
+/// The longest summary kept, in characters.
+pub const MAX_SUMMARY_CHARS: usize = 160;
+
+/// The `summary` text in a finished run's result: one line for the overview
+/// across servers, such as "5 pending · 0 security fixes · reboot due". Only
+/// from plugin API v3; control characters become spaces and it is cut to
+/// [`MAX_SUMMARY_CHARS`] (T078).
+pub fn summary(api_version: u32, result: Option<&Value>) -> Option<String> {
+    if api_version < crate::plugin::FINDINGS_API_VERSION {
+        return None;
+    }
+    let text: String = result?
+        .get("summary")?
+        .as_str()?
+        .trim()
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .take(MAX_SUMMARY_CHARS)
+        .collect();
+    (!text.trim().is_empty()).then_some(text)
+}
+
+/// Whether a run's results are stale: older than the job's schedule allows
+/// (its interval plus five minutes), or, for a job without a schedule, older
+/// than the 15 minutes after which any observation is stale (T078).
+pub fn stale(
+    finished_at: &str,
+    schedule: Option<&crate::plugin_host::JobSchedule>,
+    now: chrono::DateTime<chrono::Utc>,
+) -> bool {
+    let Ok(at) = crate::observation_time(finished_at, now) else {
+        return true;
+    };
+    let limit = match schedule {
+        Some(schedule) => {
+            crate::plugin_host::schedule_minute() * (schedule.every_minutes as i32 + 5)
+        }
+        None => chrono::Duration::seconds(crate::STALE_AFTER_SECONDS),
+    };
+    now.signed_duration_since(at) > limit
+}
 
 /// The findings in a finished run's result. Only a job whose plugin declares
 /// plugin API v3 or newer has them, so an older plugin's result means what it
@@ -130,6 +175,10 @@ pub struct JobFindingsView {
     pub attended: bool,
     pub finished_at: String,
     pub findings: Vec<JobFinding>,
+    /// The run's one-line summary, if its plugin gives one (T078).
+    pub summary: Option<String>,
+    /// Older than the job's schedule allows: shown, but not as current (T078).
+    pub stale: bool,
 }
 
 /// Every allowed job's latest finished run, across servers (T057). Read

@@ -110,6 +110,8 @@ From plugin API v3, a job can say that what it checked needs the owner's attenti
 - **Only where allowed.** A server where the owner no longer allows the job drops out of the Findings view and loses its mark at once, whatever its earlier runs found.
 - **Limits.** Items without a text `reason`, and empty reasons, are skipped. Control characters become spaces, a reason is cut to 160 characters, and past 20 findings the rest are counted in one line. Findings stay in memory with the run.
 - **Older plugins.** In a v1 or v2 plugin, `findings` in a result is ordinary data and marks nothing.
+- **A summary line.** A result may also carry `summary`: one line of text, such as `"5 pending · 0 security fixes · reboot due"`, shown with the job in the Findings view. Control characters become spaces and it is cut to 160 characters. Also v3 only.
+- **Stale results.** The Findings view and the card's mark say "stale" when the latest run is older than the job's schedule plus five minutes, or, without a schedule, older than 15 minutes.
 
 ## Limits
 

@@ -596,3 +596,4 @@ img.app-icon { padding: 4px; background: rgba(255, 255, 255, .85); }
 .finding-entry{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:4px}
 .finding-entry header{display:flex;gap:8px;align-items:center}.finding-entry header .text-button{margin-left:auto}
 .finding-entry.attention{border-color:#ecd3cc}
+.finding-summary{margin:0;font-size:12px}.stale-tag{color:#8a6d3b;font-weight:600}
