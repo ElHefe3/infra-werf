@@ -475,7 +475,7 @@ fn the_guide_and_reference_document_everything_in_the_api() {
     for definition in ["LineStyle", "KindColor"] {
         pack_names.extend(names(definition));
     }
-    assert_eq!(pack_names.len(), 33, "{pack_names:?}");
+    assert_eq!(pack_names.len(), 34, "{pack_names:?}");
     for name in &pack_names {
         assert!(
             packs.contains(&format!("`{name}`")),
@@ -753,4 +753,44 @@ fn update_report_commands_pass_the_program_rule() {
         with(&["docker", "ps", "--format", "{{.Image}}"]),
         ["undeclared_parameter"]
     );
+}
+
+/// T082: `ok_exit_codes` needs API v3 and holds 1 to 8 different codes from 1 to 255.
+#[test]
+fn ok_exit_codes_need_v3_and_stay_within_their_bounds() {
+    let base: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/plugin-manifests/invalid/invalid_exit_codes.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let with = |version: u32, ok: serde_json::Value| {
+        let mut value = base.clone();
+        value["api_version"] = serde_json::json!(version);
+        value["contributions"][0]["command"]["ok_exit_codes"] = ok;
+        validate_manifest(&serde_json::to_vec(&value).unwrap())
+            .err()
+            .map(|issues| issues.iter().map(|i| i.code.code()).collect::<Vec<_>>())
+            .unwrap_or_default()
+    };
+    assert_eq!(with(2, serde_json::json!([2])), ["invalid_exit_codes"]);
+    assert!(with(3, serde_json::json!([2])).is_empty());
+    assert!(with(3, serde_json::json!([1, 2, 100, 255])).is_empty());
+    for bad in [
+        serde_json::json!([0]),
+        serde_json::json!([256]),
+        serde_json::json!([-1]),
+        serde_json::json!([2, 2]),
+        serde_json::json!([1, 2, 3, 4, 5, 6, 7, 8, 9]),
+    ] {
+        assert_eq!(with(3, bad.clone()), ["invalid_exit_codes"], "{bad}");
+    }
+    // The validated command keeps the codes.
+    let mut value = base.clone();
+    value["api_version"] = serde_json::json!(3);
+    let manifest = validate_manifest(&serde_json::to_vec(&value).unwrap()).unwrap();
+    let command = manifest.contributions[0].command.as_ref().unwrap();
+    assert_eq!(command.ok_exit_codes, [2]);
 }

@@ -260,7 +260,13 @@ extract: Extractor,
  * value means unhealthy; no readable value means unknown. Required at
  * `health_check`, not allowed at `collector`.
  */
-healthy?: Array<string> | null, };
+healthy?: Array<string> | null,
+/**
+ * Exit codes besides 0 that mean the program ran normally, such as 2
+ * for `checkupdates` with nothing pending: 1 to 8 codes from 1 to 255.
+ * Its output is then read as usual. Needs plugin API v3 (T082).
+ */
+ok_exit_codes?: Array<number>, };
 export type PackWorkloadKind = {
 /**
  * The column that holds each workload's name.

@@ -164,6 +164,13 @@ pub struct PackCommandView {
     pub results: Vec<PackObservation>,
 }
 
+/// Whether the program ran normally: exit code 0, or one of the command's
+/// `ok_exit_codes` (T082). A run that timed out or printed too much never
+/// gets here.
+pub fn ran_normally(command: &PackCommand, success: bool, exit_code: Option<i32>) -> bool {
+    success || exit_code.is_some_and(|code| command.ok_exit_codes.contains(&code))
+}
+
 /// The most results kept for one command on one server: one for each set of
 /// parameters it was run with. Older ones are dropped. They are held in
 /// memory only, like every pack result (T056).
@@ -572,7 +579,33 @@ mod tests {
             }],
             extract,
             healthy: healthy.map(|v| v.iter().map(|s| (*s).to_owned()).collect()),
+            ok_exit_codes: Vec::new(),
         }
+    }
+
+    #[test]
+    fn listed_exit_codes_mean_the_program_ran_normally() {
+        let mut checkupdates = command(Extractor::Line { line: None }, None);
+        checkupdates.ok_exit_codes = vec![2];
+        // Exit 2 with no output: nothing pending, read as usual.
+        assert!(ran_normally(&checkupdates, false, Some(2)));
+        let nothing = interpret(
+            &checkupdates,
+            ran_normally(&checkupdates, false, Some(2)),
+            "",
+        );
+        assert_ne!(nothing.outcome, PackOutcome::CommandFailed);
+        // Exit 1 still fails, as does a run with no exit code.
+        assert!(!ran_normally(&checkupdates, false, Some(1)));
+        assert!(!ran_normally(&checkupdates, false, None));
+        assert_eq!(
+            interpret(&checkupdates, false, "").outcome,
+            PackOutcome::CommandFailed
+        );
+        // Without the list, only 0 is success.
+        let plain = command(Extractor::Line { line: None }, None);
+        assert!(!ran_normally(&plain, false, Some(2)));
+        assert!(ran_normally(&plain, true, Some(0)));
     }
 
     #[test]

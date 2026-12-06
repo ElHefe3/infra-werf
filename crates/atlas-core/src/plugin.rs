@@ -25,6 +25,9 @@ use ts_rs::TS;
 pub const PLUGIN_API_VERSION: u32 = 3;
 /// From this version a job's result may carry findings (T057).
 pub const FINDINGS_API_VERSION: u32 = 3;
+/// The version S13 adds: findings (T057), `ok_exit_codes` (T082) and a
+/// job's `suggested_every_minutes` (T083).
+pub const V3_API_VERSION: u32 = 3;
 /// The oldest plugin API this InfraWerf still accepts.
 pub const MIN_PLUGIN_API_VERSION: u32 = 1;
 pub const MANIFEST_FILE: &str = "infrawerf-plugin.json";
@@ -277,6 +280,11 @@ pub struct PackCommand {
     /// `health_check`, not allowed at `collector`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub healthy: Option<Vec<String>>,
+    /// Exit codes besides 0 that mean the program ran normally, such as 2
+    /// for `checkupdates` with nothing pending: 1 to 8 codes from 1 to 255.
+    /// Its output is then read as usual. Needs plugin API v3 (T082).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ok_exit_codes: Vec<i32>,
 }
 
 /// A value InfraWerf fills in. The owner picks it from what an authenticated
@@ -632,6 +640,28 @@ fn check_command(
                     "Use dotted names with optional [index], for example pool.disks[0].state.",
                 );
             }
+        }
+    }
+    if !command.ok_exit_codes.is_empty() {
+        let codes = format!("{at}.ok_exit_codes");
+        let mut seen = BTreeSet::new();
+        if api_version < V3_API_VERSION {
+            issues.add(
+                ManifestRule::InvalidExitCodes,
+                codes,
+                format!("\"ok_exit_codes\" needs \"api_version\": {V3_API_VERSION} or newer."),
+            );
+        } else if command.ok_exit_codes.len() > 8
+            || !command
+                .ok_exit_codes
+                .iter()
+                .all(|code| (1..=255).contains(code) && seen.insert(*code))
+        {
+            issues.add(
+                ManifestRule::InvalidExitCodes,
+                codes,
+                "List 1 to 8 different exit codes from 1 to 255; 0 always means success.",
+            );
         }
     }
     let healthy = format!("{at}.healthy");
@@ -1025,10 +1055,13 @@ pub enum ManifestRule {
     /// A job is missing, misplaced or malformed: its module, its actions, or
     /// the capabilities its actions need.
     InvalidJob,
+    /// `ok_exit_codes` in a manifest older than v3, or not 1 to 8 different
+    /// codes from 1 to 255 (T082).
+    InvalidExitCodes,
 }
 
 impl ManifestRule {
-    pub const ALL: [ManifestRule; 42] = [
+    pub const ALL: [ManifestRule; 43] = [
         Self::MalformedJson,
         Self::TooLarge,
         Self::WrongType,
@@ -1071,6 +1104,7 @@ impl ManifestRule {
         Self::InvalidWorkloadKind,
         Self::InvalidView,
         Self::InvalidJob,
+        Self::InvalidExitCodes,
     ];
 
     /// The stable code, as written in output and documentation.

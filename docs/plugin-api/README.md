@@ -173,6 +173,7 @@ Each problem has a code, the field it concerns and a sentence. Codes are part of
 | `invalid_relationship_kind` | A `relationship` is on another point, or has a line or colour that is not in the lists. |
 | `invalid_workload_kind` | A `workload_kind` is not on a collector with a table extractor, or names a column the table does not have. |
 | `invalid_view` | A `view` is on another point, in a v1 manifest, or its `entry` is not a plain path inside the plugin ending in `.html`. |
+| `invalid_exit_codes` | `ok_exit_codes` in a manifest older than v3, or not 1 to 8 different exit codes from 1 to 255. |
 | `invalid_job` | A `job` is missing on a `job`, on another point or in a v1 manifest; its `module` is not a plain path inside the plugin ending in `.wasm`; an action's `id`, `title`, `control`, `target` or `effect` breaks its rule, or two share an `id`, or there are more than 16; or a job with actions does not list `ssh_session` and `control_workloads`. |
 
 ## Compatibility rule
@@ -190,6 +191,7 @@ The plugin API version is one whole number.
 
 v3 is the version S13 builds; more of its changes will be listed here as they land.
 
+- A pack command may list `ok_exit_codes`: exit codes besides 0 that mean the program ran normally ([packs](packs.md)). New error code `invalid_exit_codes`.
 - A job's result may carry `findings`: things that need the owner's attention, shown on the server's card, in the job's last run and in the Findings view across servers ([plugin logic](logic.md#findings)). In a v1 or v2 plugin, a `findings` key in the result is ordinary data, as before.
 
 Nothing was removed and no v2 rule changed, so a v2 manifest means what it always did.

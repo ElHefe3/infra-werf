@@ -1,0 +1,32 @@
+{
+  "id": "org.example.update-count",
+  "name": "Update count",
+  "version": "1.0.0",
+  "api_version": 2,
+  "capabilities": [
+    "ssh_session",
+    "run_approved_command"
+  ],
+  "contributions": [
+    {
+      "id": "pending",
+      "point": "collector",
+      "title": "Pending updates",
+      "capabilities": [
+        "ssh_session",
+        "run_approved_command"
+      ],
+      "command": {
+        "argv": [
+          "checkupdates"
+        ],
+        "extract": {
+          "kind": "line"
+        },
+        "ok_exit_codes": [
+          2
+        ]
+      }
+    }
+  ]
+}

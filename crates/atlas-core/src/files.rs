@@ -971,7 +971,8 @@ impl FileSessions {
                 let reply = peer.run_supervised(&arguments, context, &valid)?;
                 context.checkpoint()?;
                 valid()?;
-                let parsed = crate::pack::interpret(&reader, reply.success, &reply.stdout);
+                let success = crate::pack::ran_normally(&reader, reply.success, reply.exit_code);
+                let parsed = crate::pack::interpret(&reader, success, &reply.stdout);
                 let encoded =
                     serde_json::to_string(&parsed).map_err(|_| error(ErrorCode::IoFailure))?;
                 context.write(&encoded)?;

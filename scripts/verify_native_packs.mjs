@@ -17,9 +17,13 @@ await copyFile(path.join(root, 'examples/host-basics/infrawerf-plugin.json'), pa
 const CAPS = ['ssh_session', 'run_approved_command'];
 const command = (id, title, argv, extra = {}) => ({ id, point: 'collector', title, capabilities: CAPS, command: { argv, extract: { kind: 'line' }, ...extra } });
 const fixturePack = {
-  id: 'org.example.pack-fixture', name: 'Pack fixture', version: '1.0.0', api_version: 2, capabilities: CAPS,
+  id: 'org.example.pack-fixture', name: 'Pack fixture', version: '1.0.0', api_version: 3, capabilities: CAPS,
   contributions: [
     command('listing', 'Large listing', ['ls', '-lR', '/usr']),
+    // T082: grep -c exits 1 when nothing matches and 2 when the file is missing.
+    command('none-ok', 'No match, listed', ['grep', '-c', 'atlas-no-such-line', '/etc/hostname'], { ok_exit_codes: [1] }),
+    command('none-plain', 'No match, not listed', ['grep', '-c', 'atlas-no-such-line', '/etc/hostname']),
+    command('missing-ok', 'Missing file', ['grep', '-c', 'x', '/atlas/no/such/file'], { ok_exit_codes: [1] }),
     command('slow', 'Slow command', ['sleep', '45']),
     command('wait', 'Waiting command', ['sleep', '20']),
     { ...command('named', 'Service name', ['basename', '{unit}', '.service'], { parameters: [{ name: 'unit', source: 'service' }], healthy: ['atlas-fixture'] }), point: 'health_check' },
@@ -206,6 +210,14 @@ try {
   await workspace.getByRole('tab', { name: 'Plugin data', exact: true }).click();
   await expect(card('Large listing')).toContainText('printed more than InfraWerf accepts');
   await expect(card('Slow command')).toContainText('ran longer than InfraWerf allows');
+  // T082: an exit code the pack lists means the program ran normally; others still fail.
+  packs = await invoke('pack_run', run(FIXTURE, 'none-ok'));
+  expect([observation(packs, FIXTURE, 'none-ok').result.outcome, observation(packs, FIXTURE, 'none-ok').result.value]).toEqual(['ok', '0']);
+  packs = await invoke('pack_run', run(FIXTURE, 'none-plain'));
+  expect(observation(packs, FIXTURE, 'none-plain').result.outcome).toBe('command_failed');
+  packs = await invoke('pack_run', run(FIXTURE, 'missing-ok'));
+  expect(observation(packs, FIXTURE, 'missing-ok').result.outcome).toBe('command_failed');
+  results.push('with ok_exit_codes [1], grep -c with no match (exit 1) read "0"; without the list it failed, and a missing file (exit 2) still failed (T082)');
   results.push(`a command printing more than 64 KiB ends as output_limit with no value; a 45-second command ends as timed_out after ${elapsed.toFixed(1)} s, the 30-second limit of built-in collectors`);
 
   // 6. A run in flight is cancelled when the owner turns plugins off, and nothing is left behind.
@@ -222,7 +234,7 @@ try {
   expect(await rejected('pack_run', run(BASICS, 'kernel'))).toBe('denied');
   await invoke('plugins_set_all_off', { off: false });
   packs = await invoke('pack_state', { serverId: host.id });
-  expect(packs.commands.length).toBe(8);
+  expect(packs.commands.length).toBe(11);
   expect(packs.commands.every(c => c.observation === null)).toBe(true);
   results.push('turning all plugins off cancels a pack command in flight within seconds, its remote process is gone, commands disappear from the server and earlier observations are forgotten');
 

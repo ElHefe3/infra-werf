@@ -136,6 +136,7 @@ InfraWerf cannot prove that a program only reads. The rules below stop mistakes 
 | `parameters` | no | Up to 4 values InfraWerf fills in. Each must be used in `argv`. |
 | `extract` | yes | How the output is read: `line`, `table` or `json`. |
 | `healthy` | health checks only | 1 to 8 values, each 1 to 64 characters, that mean healthy. |
+| `ok_exit_codes` | no | Exit codes besides 0 that mean the program ran normally, so its output is read as usual: 1 to 8 different codes from 1 to 255, such as `[2]` for `checkupdates`, which exits with 2 when nothing is pending. Any other non-zero code still fails the command; a timeout or an output limit is never success. The plugin page shows them with the command. Needs `api_version` 3. |
 
 A contribution with a `command` must list both `ssh_session` and `run_approved_command` in its `capabilities`, and the manifest must declare `"api_version": 2`.
 

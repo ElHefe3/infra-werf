@@ -615,6 +615,14 @@
             "type": "string"
           }
         },
+        "ok_exit_codes": {
+          "description": "Exit codes besides 0 that mean the program ran normally, such as 2\nfor `checkupdates` with nothing pending: 1 to 8 codes from 1 to 255.\nIts output is then read as usual. Needs plugin API v3 (T082).",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
         "parameters": {
           "description": "Values filled in from what InfraWerf discovered on the server, at\nmost 4. Each must be used by `argv`.",
           "type": "array",
