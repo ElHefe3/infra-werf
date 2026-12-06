@@ -8,7 +8,7 @@ Boundary: monitoring runs while the Windows app is open. Existing system OpenSSH
 
 ## T034 — Desktop monitoring and lifecycle
 
-<!-- atlas-ticket: {"id":"T034","feature":"F16","status":"in_progress","depends_on":["T019","T020","T025"]} -->
+<!-- atlas-ticket: {"id":"T034","feature":"F16","status":"done","depends_on":["T019","T020","T025"],"evidence":"../evidence/T034-acceptance.md"} -->
 
 ### Outcome and included work
 
@@ -24,11 +24,11 @@ Opt-in SSH checks and approved baseline collection run while the app is open. Lo
 
 ### Acceptance criteria
 
-- [ ] Persistent, opt-in bounded recurring SSH checks and baseline collection, independent of the selected tab.
-- [ ] Prominent reachable/unreachable/unknown/stale status separate from saved inventory; owner-reported offline excludes contact.
-- [ ] Timestamped state transitions and workload changes; bounded history with retention control, no unchanged refresh noise.
-- [ ] Configured-source candidates, explicit activation, archive/ignore/restore and permanent local deletion preview.
-- [ ] Safe native-store upgrade with a pre-upgrade backup; restart and failure/recovery proof on controlled data.
+- [x] Persistent, opt-in bounded recurring SSH checks and baseline collection, independent of the selected tab.
+- [x] Prominent reachable/unreachable/unknown/stale status separate from saved inventory; owner-reported offline excludes contact.
+- [x] Timestamped state transitions and workload changes; bounded history with retention control, no unchanged refresh noise.
+- [x] Configured-source candidates, explicit activation, archive/ignore/restore and permanent local deletion preview.
+- [x] Safe native-store upgrade with a pre-upgrade backup; restart and failure/recovery proof on controlled data.
 
 ### Verification
 
@@ -36,7 +36,7 @@ Proof: focused storage/scheduler tests, TypeScript/Rust checks, native UI journe
 
 ### Evidence and closure
 
-In progress. No acceptance claimed yet.
+[T034 acceptance](../evidence/T034-acceptance.md): pass on release binaries, 2026-12-06, after the [independent review](../evidence/T034-review.md); its two medium findings are fixed.
 
 ### Stop conditions
 
