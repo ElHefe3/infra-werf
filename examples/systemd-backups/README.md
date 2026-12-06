@@ -8,8 +8,8 @@ It is built only with InfraWerf's public plugin API (v3) and is the example the 
 
 | Contribution | Where | What it reads |
 | --- | --- | --- |
-| Failing services | Plugin data tab, as a list of workloads | System services that failed or are stuck restarting: `systemctl list-units --all --type=service --state=failed,auto-restart …` |
-| Failing user services | Plugin data tab | The same for the SSH account's own user services. |
+| Failing backups | Plugin data tab, as a list of workloads | System services with "backup" in their name that failed or are stuck restarting: `systemctl list-units --all --type=service --state=failed,auto-restart … *backup*.service`. `systemctl` matches the pattern itself; no shell reads it. |
+| Failing user backups | Plugin data tab | The same for the SSH account's own user services. |
 | System state | Plugin data tab, and a badge on the server's card | `systemctl is-system-running`. `degraded` means some unit failed. |
 | Last result | Plugin data tab, for a backup you choose | The service's last `Result`. `success` is healthy. |
 | Last finished | Plugin data tab, for a backup you choose | When its last run ended. |
@@ -41,5 +41,4 @@ mise run exec -- python -I scripts/build_example_job.py
 
 Each of these is a gap in the plugin API, recorded as a ticket ([F26](../../agent/features/F26-plugin-api-gaps.md)):
 
-- **Not only backups in the failing list.** A pack argument cannot contain `*`, so the plugin cannot ask for `*-backup.service` alone (T054).
 - **No next run.** A parameter cannot become `<name>.timer`. User-scope backup workers cannot be chosen at all (T055).

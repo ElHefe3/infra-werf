@@ -922,9 +922,11 @@ impl FileSessions {
         allowed: std::sync::Arc<dyn Fn() -> bool + Send + Sync>,
     ) -> Result<crate::pack::PackResult, AtlasError> {
         if argv.is_empty()
-            || !argv
-                .iter()
-                .all(|argument| crate::pack::safe_argument(argument))
+            || !argv.iter().all(|argument| {
+                crate::policy::current()
+                    .packs
+                    .safe_pattern_argument(argument)
+            })
         {
             return Err(error(ErrorCode::Denied));
         }

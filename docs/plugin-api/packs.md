@@ -132,7 +132,7 @@ InfraWerf cannot prove that a program only reads. The rules below stop mistakes 
 
 | Field | Required | Rule |
 | --- | --- | --- |
-| `argv` | yes | The program, then its arguments: 1 to 16 entries. Each entry is 1 to 200 characters from letters, digits and `_ . , : / = + @ % -`, or is exactly `{name}` for a declared parameter. |
+| `argv` | yes | The program, then its arguments: 1 to 16 entries. Each entry is 1 to 200 characters from letters, digits and `_ . , : / = + @ % -`, or is exactly `{name}` for a declared parameter. From `api_version` 3, an argument after the program may also hold the match characters `* ? [ ]`, as in `lab-*-backup.service`: no shell reads them, so the program receives them as text and matches names itself, as `systemctl` and `journalctl` do. The program name and values filled in from discovery never hold them. The plugin page says when a command uses them. |
 | `parameters` | no | Up to 4 values InfraWerf fills in. Each must be used in `argv`. |
 | `extract` | yes | How the output is read: `line`, `table` or `json`. |
 | `healthy` | health checks only | 1 to 8 values, each 1 to 64 characters, that mean healthy. |

@@ -568,11 +568,23 @@ fn check_command(
             }
             continue;
         }
-        if !packs.safe_argument(argument) {
+        // From v3 an argument after the program may hold * ? [ ] (T054).
+        let patterns = index > 0 && api_version >= V3_API_VERSION;
+        let safe = if patterns {
+            packs.safe_pattern_argument(argument)
+        } else {
+            packs.safe_argument(argument)
+        };
+        if !safe {
+            let needs_v3 = index > 0 && packs.safe_pattern_argument(argument);
             issues.add(
                 ManifestRule::UnsafeArgument,
                 field,
-                "An argument is 1 to 200 characters of letters, digits and _ . , : / = + @ % - only. Spaces, quotes, pipes, redirects, $ and other shell characters are not allowed: a command is not run by a shell.",
+                if needs_v3 {
+                    format!("The match characters * ? [ ] need \"api_version\": {V3_API_VERSION} or newer.")
+                } else {
+                    "An argument is 1 to 200 characters of letters, digits and _ . , : / = + @ % - only, and from api_version 3 also * ? [ ] after the program. Spaces, quotes, pipes, redirects, $ and other shell characters are not allowed: a command is not run by a shell.".to_owned()
+                },
             );
         } else if index == 0 {
             let path = argument.contains('/');

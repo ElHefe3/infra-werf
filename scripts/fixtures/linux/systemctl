@@ -39,6 +39,17 @@ backup_property() {
 # Without the marker these commands are unanswered, exactly as before.
 if backups_on; then
 case "$*" in
+  # T054: a unit pattern, matched here as systemctl matches it. A failed
+  # unit that is not a backup is listed only when nothing filters it out.
+  "list-units --all --type=service --state=failed,auto-restart --no-legend --no-pager --plain --full "*)
+    for pattern in "$@"; do :; done
+    for line in 'fixture-backup.service loaded failed failed Synthetic failed backup' 'fixture-loop-backup.service loaded activating auto-restart Synthetic restarting backup' 'fixture-web.service loaded failed failed Synthetic failed web server'; do
+      name="${line%% *}"
+      case "$name" in $pattern) printf '%s\n' "$line" ;; esac
+    done
+    exit 0 ;;
+  "--user list-units --all --type=service --state=failed,auto-restart --no-legend --no-pager --plain --full "*)
+    exit 0 ;;
   "list-units --all --type=service --state=failed,auto-restart --no-legend --no-pager --plain --full")
     printf '%s\n' 'fixture-backup.service loaded failed failed Synthetic failed backup'
     printf '%s\n' 'fixture-loop-backup.service loaded activating auto-restart Synthetic restarting backup'

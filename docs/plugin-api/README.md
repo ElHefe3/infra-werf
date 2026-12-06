@@ -191,6 +191,7 @@ The plugin API version is one whole number.
 
 v3 is the version S13 builds; more of its changes will be listed here as they land.
 
+- An argument after the program may hold the match characters `* ? [ ]` ([packs](packs.md)), which programs such as `systemctl` match themselves. Still refused as `unsafe_argument` in a v1 or v2 manifest.
 - A pack command may list `ok_exit_codes`: exit codes besides 0 that mean the program ran normally ([packs](packs.md)). New error code `invalid_exit_codes`.
 - A job may give `suggested_every_minutes` ([plugin logic](logic.md#declaring-a-job)), offered to the owner as its schedule; nothing runs until the owner turns it on.
 - A job's result may carry `findings`: things that need the owner's attention, shown on the server's card, in the job's last run and in the Findings view across servers ([plugin logic](logic.md#findings)). In a v1 or v2 plugin, a `findings` key in the result is ordinary data, as before.

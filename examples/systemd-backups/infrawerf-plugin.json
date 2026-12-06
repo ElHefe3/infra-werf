@@ -15,7 +15,7 @@
     {
       "id": "failing-services",
       "point": "collector",
-      "title": "Failing services",
+      "title": "Failing backups",
       "capabilities": [
         "ssh_session",
         "run_approved_command"
@@ -30,7 +30,8 @@
           "--no-legend",
           "--no-pager",
           "--plain",
-          "--full"
+          "--full",
+          "*backup*.service"
         ],
         "extract": {
           "kind": "table",
@@ -51,7 +52,7 @@
     {
       "id": "failing-user-services",
       "point": "collector",
-      "title": "Failing user services",
+      "title": "Failing user backups",
       "capabilities": [
         "ssh_session",
         "run_approved_command"
@@ -67,7 +68,8 @@
           "--no-legend",
           "--no-pager",
           "--plain",
-          "--full"
+          "--full",
+          "*backup*.service"
         ],
         "extract": {
           "kind": "table",

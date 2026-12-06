@@ -70,7 +70,8 @@ try {
   await page.getByRole('navigation', { name: 'Settings pages' }).getByRole('button', { name: 'Plugins', exact: true }).click();
   await page.getByRole('region', { name: 'Plugins', exact: true }).getByRole('button', { name: 'Configure Systemd backups', exact: true }).click();
   const pluginPage = page.getByRole('region', { name: 'Systemd backups plugin', exact: true });
-  await expect(pluginPage).toContainText('systemctl list-units --all --type=service --state=failed,auto-restart --no-legend --no-pager --plain --full');
+  await expect(pluginPage).toContainText('systemctl list-units --all --type=service --state=failed,auto-restart --no-legend --no-pager --plain --full *backup*.service');
+  await expect(pluginPage).toContainText('match names');
   await expect(pluginPage).toContainText('systemctl show --no-pager --value --property=Result {unit}');
   await expect(pluginPage).toContainText('job.wasm');
   await pluginPage.getByRole('radio', { name: /^Read-only/ }).check();
@@ -89,10 +90,14 @@ try {
   await workspace.getByRole('tab', { name: 'Plugin data', exact: true }).click();
   const data = workspace.getByRole('region', { name: 'Plugin data', exact: true });
   const card = title => data.getByRole('article', { name: title, exact: true });
-  await card('Failing services').getByRole('button', { name: 'Run Failing services', exact: true }).click();
-  await expect(card('Failing services')).toContainText('fixture-backup.service', { timeout: 30000 });
-  await expect(card('Failing services')).toContainText('fixture-loop-backup.service');
-  await expect(card('Failing services')).not.toContainText('fixture-nightly-backup.service');
+  await card('Failing backups').getByRole('button', { name: 'Run Failing backups', exact: true }).click();
+  await expect(card('Failing backups')).toContainText('fixture-backup.service', { timeout: 30000 });
+  await expect(card('Failing backups')).toContainText('fixture-loop-backup.service');
+  await expect(card('Failing backups')).not.toContainText('fixture-nightly-backup.service');
+  // T054: the unit pattern *backup*.service leaves out a failed unit that is not a backup.
+  await expect(card('Failing backups')).not.toContainText('fixture-web.service');
+  await expect(card('Failing backups')).toContainText('*backup*.service');
+  results.push('the failing list asked systemctl for *backup*.service and left out a failed unit that is not a backup (T054)');
   await card('System state').getByRole('button', { name: 'Run System state', exact: true }).click();
   await expect(card('System state').locator('.pack-value')).toHaveText('Unhealthy: degraded', { timeout: 30000 });
   const picker = card('Last result').getByLabel('Last result unit', { exact: true });

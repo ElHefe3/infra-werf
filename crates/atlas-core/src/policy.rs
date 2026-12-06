@@ -63,6 +63,10 @@ impl CapabilityPolicy {
     }
 }
 
+/// Characters a pack-written argument may hold from plugin API v3 (T054),
+/// for programs such as systemctl and journalctl that match names.
+pub const PATTERN_CHARACTERS: &str = "*?[]";
+
 /// Pack command rules (R06, R07). Packs still run as argument lists with no
 /// shell (R08, fixed).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -94,11 +98,24 @@ impl Default for PackPolicy {
 impl PackPolicy {
     /// Whether `value` is a safe argument under this policy.
     pub fn safe_argument(&self, value: &str) -> bool {
+        self.safe_with(value, b"")
+    }
+
+    /// Whether `value` is safe as an argument a pack wrote, which from
+    /// plugin API v3 may also hold the match characters `* ? [ ]` (T054).
+    /// No shell reads them: the program receives them as text and matches
+    /// names itself. A value filled in from discovery never may.
+    pub fn safe_pattern_argument(&self, value: &str) -> bool {
+        self.safe_with(value, PATTERN_CHARACTERS.as_bytes())
+    }
+
+    fn safe_with(&self, value: &str, more: &[u8]) -> bool {
         !value.is_empty()
             && value.chars().count() <= self.max_argument_chars
             && value.bytes().all(|b| {
                 b.is_ascii_alphanumeric()
                     || b"_.,:/=+@%-".contains(&b)
+                    || more.contains(&b)
                     || self.extra_argument_characters.as_bytes().contains(&b)
             })
     }
@@ -451,6 +468,14 @@ mod tests {
         assert!(!pack.safe_argument("a b"));
         pack.max_argument_chars = 5;
         assert!(!pack.safe_argument("longer"));
+        // T054: match characters only where a pack wrote the argument.
+        let pack = PackPolicy::default();
+        assert!(!pack.safe_argument("lab-*-backup.service"));
+        assert!(pack.safe_pattern_argument("lab-*-backup.service"));
+        assert!(pack.safe_pattern_argument("lab-[ab]-backup?.service"));
+        for unsafe_text in ["a b", "a;b", "$(x)", "a|b", "a'b", "~", "{x}", "a!b", "a^b"] {
+            assert!(!pack.safe_pattern_argument(unsafe_text), "{unsafe_text}");
+        }
     }
 
     #[test]

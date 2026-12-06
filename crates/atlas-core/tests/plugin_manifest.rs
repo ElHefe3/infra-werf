@@ -794,3 +794,45 @@ fn ok_exit_codes_need_v3_and_stay_within_their_bounds() {
     let command = manifest.contributions[0].command.as_ref().unwrap();
     assert_eq!(command.ok_exit_codes, [2]);
 }
+
+/// T054: from API v3 an argument after the program may hold * ? [ ]; older
+/// versions, the program itself and every shell character stay refused.
+#[test]
+fn match_characters_are_allowed_after_the_program_from_v3() {
+    let base: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/plugin-manifests/invalid/forbidden_program.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let with = |version: u32, argv: &[&str]| {
+        let mut value = base.clone();
+        value["api_version"] = serde_json::json!(version);
+        value["contributions"][0]["command"]["argv"] = serde_json::json!(argv);
+        validate_manifest(&serde_json::to_vec(&value).unwrap())
+            .err()
+            .map(|issues| issues.iter().map(|i| i.code.code()).collect::<Vec<_>>())
+            .unwrap_or_default()
+    };
+    let listing = [
+        "systemctl",
+        "list-units",
+        "--no-legend",
+        "lab-*-backup.service",
+    ];
+    assert!(with(3, &listing).is_empty());
+    assert!(with(3, &["journalctl", "-u", "backup-[ab]?.service", "-n", "5"]).is_empty());
+    assert_eq!(with(2, &listing), ["unsafe_argument"]);
+    assert_eq!(with(3, &["sys*ctl", "status"]), ["unsafe_argument"]);
+    for text in [
+        "a b", "a;b", "$(id)", "a|b", "a'b", "~root", "a!b", "a^b", r"a\b",
+    ] {
+        assert_eq!(
+            with(3, &["systemctl", "status", text]),
+            ["unsafe_argument"],
+            "{text}"
+        );
+    }
+}
