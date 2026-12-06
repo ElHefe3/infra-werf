@@ -14,11 +14,11 @@ Read [SCOPE.md](../SCOPE.md) for access boundaries; use [AGENT.md](../AGENT.md) 
 
 Found while building `examples/systemd-backups`; see [T051 acceptance](../evidence/T051-acceptance.md). T082 and T083 were found while building the Updates plugin ([T077](F33-update-cve-report.md)).
 
-The owner activated S13 on 2026-12-05, first of all to unblock the updates overview across servers ([S21](../scopes/S21-update-overview.md)). T056 is done. T057 is built and waits for the owner's review of the overview ([draft evidence](../evidence/T057-acceptance.md)).
+The owner activated S13 on 2026-12-05, first of all to unblock the updates overview across servers ([S21](../scopes/S21-update-overview.md)). T056, T058, T082, T083 and T055 are done. T057 waits for the owner's review of the overview ([draft evidence](../evidence/T057-acceptance.md)); T054 waits for the owner's decision in [D078](../discovery/D078-pack-argument-patterns.md).
 
 ## T054 — Patterns in pack arguments
 
-<!-- atlas-ticket: {"id":"T054","feature":"F26","status":"todo","depends_on":["T051"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T054","feature":"F26","status":"in_progress","depends_on":["T051"],"evidence":null} -->
 
 ### Outcome and included work
 
@@ -36,8 +36,8 @@ No shell reads pack arguments, so these characters reach the program as text. Ch
 
 ### Acceptance criteria
 
-- [ ] A pack can list `lab-*-backup.service` units; the reference plugin's failing list shows only backups.
-- [ ] Manifest tests cover the new characters; older API versions still refuse them.
+- [x] A pack can list `lab-*-backup.service` units; the reference plugin's failing list shows only backups.
+- [x] Manifest tests cover the new characters; older API versions still refuse them.
 
 ### Verification
 
@@ -45,7 +45,7 @@ Manifest tests; the reference plugin's native suite.
 
 ### Evidence and closure
 
-None yet.
+Draft: [T054 acceptance](../evidence/T054-acceptance.md). Built and passing on a release build, 2026-12-06; waits for the owner's decision in [D078](../discovery/D078-pack-argument-patterns.md).
 
 ### Stop conditions
 
@@ -53,7 +53,7 @@ Stop if any program in the allowed set would treat a pattern as more than a matc
 
 ## T055 — Composed and user-scope parameters
 
-<!-- atlas-ticket: {"id":"T055","feature":"F26","status":"todo","depends_on":["T051"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T055","feature":"F26","status":"done","depends_on":["T051"],"evidence":"../evidence/T055-acceptance.md"} -->
 
 ### Outcome and included work
 
@@ -74,8 +74,8 @@ Allow a parameter inside an argument with fixed text around it (`--unit={unit}`)
 
 ### Acceptance criteria
 
-- [ ] The reference plugin shows each backup's next run.
-- [ ] A user-scope service can be chosen and is checked against what the session discovered.
+- [x] The reference plugin shows each backup's next run.
+- [x] A user-scope service can be chosen and is checked against what the session discovered.
 
 ### Verification
 
@@ -83,7 +83,7 @@ Manifest and pack tests; native suite.
 
 ### Evidence and closure
 
-None yet.
+[T055 acceptance](../evidence/T055-acceptance.md): pass on a release build, 2026-12-06.
 
 ### Stop conditions
 
@@ -164,7 +164,7 @@ Stop if an overview would show a server's data where the plugin is not allowed.
 
 ## T058 — Clear errors for a module's command
 
-<!-- atlas-ticket: {"id":"T058","feature":"F26","status":"todo","depends_on":["T051"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T058","feature":"F26","status":"done","depends_on":["T051"],"evidence":"../evidence/T058-acceptance.md"} -->
 
 ### Outcome and included work
 
@@ -182,7 +182,7 @@ Answer `not_granted`, `unknown_workload`, `unknown_command` and `failed` separat
 
 ### Acceptance criteria
 
-- [ ] Each case answers its own code; a sandbox test shows all four.
+- [x] Each case answers its own code; a sandbox test shows all four.
 
 ### Verification
 
@@ -190,7 +190,7 @@ Core tests.
 
 ### Evidence and closure
 
-None yet.
+[T058 acceptance](../evidence/T058-acceptance.md): pass on a release build, 2026-12-06; `not_granted` is reached only by a mid-run withdrawal and is shown by its code path.
 
 ### Stop conditions
 
@@ -198,7 +198,7 @@ None beyond the scope's.
 
 ## T082 — Exit codes that mean success
 
-<!-- atlas-ticket: {"id":"T082","feature":"F26","status":"todo","depends_on":["T051"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T082","feature":"F26","status":"done","depends_on":["T051"],"evidence":"../evidence/T082-acceptance.md"} -->
 
 **Pillars:** P1, P3
 
@@ -223,8 +223,8 @@ An optional `ok_exit_codes` on a pack command (0 is always included). The plugin
 
 ### Acceptance criteria
 
-- [ ] A collector with `ok_exit_codes: [2]` reads `checkupdates`' empty output as no rows, and exit 1 still fails.
-- [ ] Older API versions refuse the field.
+- [x] A collector with `ok_exit_codes: [2]` reads `checkupdates`' empty output as no rows, and exit 1 still fails.
+- [x] Older API versions refuse the field.
 
 ### Verification
 
@@ -232,7 +232,7 @@ Pack and manifest tests; the Updates plugin drops its fallback.
 
 ### Evidence and closure
 
-None yet.
+[T082 acceptance](../evidence/T082-acceptance.md): pass on a release build, 2026-12-06. The Updates plugin's change is on branch `api-v3` of `infrawerf-plugins`.
 
 ### Stop conditions
 
@@ -240,7 +240,7 @@ None beyond the scope's.
 
 ## T083 — A job may suggest its schedule
 
-<!-- atlas-ticket: {"id":"T083","feature":"F26","status":"todo","depends_on":["T051"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T083","feature":"F26","status":"done","depends_on":["T051"],"evidence":"../evidence/T083-acceptance.md"} -->
 
 **Pillars:** P2
 
@@ -260,7 +260,7 @@ An optional `suggested_every_minutes` (5–1440) on a job. The plugin page and t
 
 ### Acceptance criteria
 
-- [ ] The suggested schedule is offered and is not started until the owner confirms it.
+- [x] The suggested schedule is offered and is not started until the owner confirms it.
 
 ### Verification
 
@@ -268,7 +268,7 @@ Core and native tests.
 
 ### Evidence and closure
 
-None yet.
+[T083 acceptance](../evidence/T083-acceptance.md): pass on a release build, 2026-12-06.
 
 ### Stop conditions
 
