@@ -61,6 +61,13 @@ CREATE TABLE IF NOT EXISTS plugin_level (
 CREATE TABLE IF NOT EXISTS edge_kind (
  edge_id TEXT PRIMARY KEY REFERENCES edges(id) ON DELETE CASCADE,
  plugin_id TEXT NOT NULL, kind_id TEXT NOT NULL, title TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS plugin_source (
+ id TEXT PRIMARY KEY, url TEXT NOT NULL UNIQUE, public_key TEXT NOT NULL, key_id TEXT NOT NULL,
+ builtin INTEGER NOT NULL, added_at TEXT NOT NULL, fetched_at TEXT, catalog TEXT, problem TEXT);
+CREATE TABLE IF NOT EXISTS plugin_origin (
+ plugin_id TEXT PRIMARY KEY, source_id TEXT NOT NULL, builtin INTEGER NOT NULL, reviewed INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS store_settings (
+ id INTEGER PRIMARY KEY CHECK(id=1), check_every_hours INTEGER, last_check_at TEXT);
 ";
 /// The most log entries returned to the interface at once.
 pub const MAX_ACTIVITY_PAGE: u32 = 500;
@@ -418,6 +425,9 @@ pub struct PluginView {
     pub safety_level: String,
     /// Exactly which values that level changes; empty when sandboxed.
     pub safety_effects: Vec<String>,
+    /// Installed from a catalog the owner added and not enabled since: it
+    /// may be enabled only Read-only (D077-4).
+    pub read_only_first: bool,
 }
 
 /// A folder in the plugins directory that is not a usable plugin.
@@ -448,7 +458,7 @@ pub struct Installed {
     pub folder: String,
 }
 
-fn name<T: Serialize>(value: T) -> String {
+pub(crate) fn name<T: Serialize>(value: T) -> String {
     match serde_json::to_value(value) {
         Ok(serde_json::Value::String(text)) => text,
         _ => String::new(),
@@ -710,7 +720,7 @@ pub(crate) fn record_policy_action(
     )
 }
 
-fn record(
+pub(crate) fn record(
     db: &Connection,
     plugin: (&str, &str),
     server: Option<&str>,
@@ -1485,6 +1495,7 @@ impl Store {
                 "plugin_schedule",
                 "plugin_elevation",
                 "plugin_level",
+                "plugin_origin",
             ] {
                 transaction
                     .execute(&format!("DELETE FROM {table} WHERE plugin_id=?"), [id])
@@ -1979,7 +1990,10 @@ impl Store {
                 status(found, record)
             };
             let level = self.plugin_level(&manifest.id)?;
+            let read_only_first =
+                !self.store_allows_trust(&manifest.id, TrustLevel::ConfirmChanges)?;
             plugins.push(PluginView {
+                read_only_first,
                 safety_level: level.word().to_string(),
                 safety_effects: crate::safety_level::describe(&crate::policy::current(), level),
                 id: manifest.id.clone(),
@@ -2250,6 +2264,11 @@ impl Store {
             .iter()
             .find(|p| p.manifest.id == plugin)
             .ok_or_else(|| AtlasError::new(ErrorCode::NotFound))?;
+        // From a catalog the owner added: Read-only the first time (D077-4).
+        if !self.store_allows_trust(plugin, trust)? {
+            return Err(AtlasError::new(ErrorCode::Denied));
+        }
+        self.store_mark_reviewed(plugin)?;
         self.db
             .execute(
                 "INSERT INTO plugin_state(plugin_id,trust,manifest_hash,enabled_at) VALUES(?,?,?,?)

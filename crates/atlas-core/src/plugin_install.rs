@@ -123,6 +123,12 @@ pub enum InstallProblemCode {
     ChangedSincePreview,
     /// The update was checked too long ago, or was already applied.
     PreviewExpired,
+    /// A store catalog that is not a valid catalog (T085).
+    CatalogInvalid,
+    /// A downloaded plugin that differs from its catalog entry (T085).
+    CatalogMismatch,
+    /// A store update signed by another key than the installed version (T086).
+    DifferentSigner,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -704,7 +710,7 @@ pub fn https_address(url: &str) -> Result<(), InstallProblem> {
     Ok(())
 }
 
-fn agent() -> Result<ureq::Agent, InstallProblem> {
+pub(crate) fn agent() -> Result<ureq::Agent, InstallProblem> {
     use ureq::tls::{Certificate, RootCerts, TlsConfig};
     let mut tls = TlsConfig::builder();
     if let Some(path) = std::env::var_os(TEST_CA_ENV) {
@@ -735,7 +741,11 @@ fn agent() -> Result<ureq::Agent, InstallProblem> {
 
 /// Fetches one address, at most `limit` bytes. `Ok(None)` when the server
 /// says there is nothing there (404 or 410).
-fn fetch(agent: &ureq::Agent, url: &str, limit: u64) -> Result<Option<Vec<u8>>, InstallProblem> {
+pub(crate) fn fetch(
+    agent: &ureq::Agent,
+    url: &str,
+    limit: u64,
+) -> Result<Option<Vec<u8>>, InstallProblem> {
     let failed = |why: String| {
         problem(
             InstallProblemCode::Unreadable,

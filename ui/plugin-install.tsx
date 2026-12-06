@@ -23,6 +23,7 @@ const PROBLEM: Record<InstallProblemCode, string> = {
   signature_missing: "No signature", signature_invalid: "The signature does not match", invalid_public_key: "Not a minisign public key",
   signature_not_possible: "A folder cannot be signed", already_installed: "Already installed",
   different_plugin: "Another plugin", downgrade: "An older version", changed_since_preview: "Changed since you checked", preview_expired: "Checked too long ago",
+  catalog_invalid: "Not a valid catalog", catalog_mismatch: "Not what the catalog lists", different_signer: "Signed by another key",
 };
 
 /** What the start-up check found, in words. */

@@ -8,6 +8,7 @@ mod jobs;
 mod monitoring;
 mod packs;
 mod pin;
+mod plugin_store;
 mod policy;
 mod tunnels;
 mod views;
@@ -293,7 +294,6 @@ impl Workspace {
         request: &atlas_core::plugin_install::InstallRequest,
     ) -> Result<atlas_core::plugin_install::UpdatePreview, AtlasError> {
         use atlas_core::plugin_install::{UpdatePreview, prepare};
-        let directory = self.plugins_directory();
         let name = self
             .plugins_state()?
             .plugins
@@ -305,6 +305,18 @@ impl Workspace {
             Ok(prepared) => prepared,
             Err(problem) => return Ok(UpdatePreview::refused(plugin, &name, problem)),
         };
+        self.plugin_update_preview(plugin, name, prepared)
+    }
+    /// Compares a checked update with the installed version and keeps it
+    /// under a token for 15 minutes.
+    pub(super) fn plugin_update_preview(
+        &self,
+        plugin: &str,
+        name: String,
+        prepared: atlas_core::plugin_install::Prepared,
+    ) -> Result<atlas_core::plugin_install::UpdatePreview, AtlasError> {
+        use atlas_core::plugin_install::UpdatePreview;
+        let directory = self.plugins_directory();
         let (previous_hash, diff) = match self
             .with_store(|store| store.plugin_update_diff(&directory, plugin, &prepared))?
         {

@@ -7,6 +7,7 @@ import { errorMessage } from "./map-model";
 import { LayeredSettings } from "./layered-settings";
 import { SafetySettings } from "./safety";
 import { PluginActivitySection, PluginsSection } from "./plugins";
+import { PluginStoreSection } from "./plugin-store";
 import { missingSectionsNotice } from "./settings-model";
 
 // Application-wide Settings (D055, T052): everything about InfraWerf itself
@@ -42,6 +43,7 @@ export const appSettings: Record<string, AppSettingsRenderer> = {
     <button disabled={busy} onClick={() => void act(client.discoverServers, "SSH configuration checked for new candidates.")}>Discover configured servers</button>
   </>,
   "builtin.app-settings.plugins": ({ servers, pluginFocus, setPluginFocus }) => <PluginsSection servers={servers} focus={pluginFocus} setFocus={setPluginFocus} />,
+  "builtin.app-settings.plugin-store": () => <PluginStoreSection />,
   "builtin.app-settings.plugin-activity": ({ servers }) => <PluginActivitySection servers={servers} />,
   "builtin.app-settings.preferences": ({ client }) => <LayeredSettings client={client} />,
   "builtin.app-settings.pin": () => <PinSettings />,
@@ -58,6 +60,7 @@ export const SETTINGS_PAGES: { id: string; title: string; sections: string[] }[]
   { id: "pin", title: "PIN", sections: ["builtin.app-settings.pin"] },
   { id: "safety", title: "Safety", sections: ["builtin.app-settings.safety"] },
   { id: "plugins", title: "Plugins", sections: ["builtin.app-settings.plugins"] },
+  { id: "store", title: "Plugin store", sections: ["builtin.app-settings.plugin-store"] },
   { id: "activity", title: "Plugin activity", sections: ["builtin.app-settings.plugin-activity"] },
 ];
 const SECTION_TITLES: Record<string, string> = { "builtin.app-settings.history-retention": "History retention", "builtin.app-settings.preferences": "Preferences", "builtin.app-settings.ssh-discovery": "SSH alias discovery", "builtin.app-settings.menu-layout": "Menu layout" };

@@ -970,6 +970,113 @@ async fn plugin_install(
     .await
     .map_err(|_| AtlasError::new(ErrorCode::IoFailure))?
 }
+/// The plugin store (T085): every catalog and what it last listed.
+#[tauri::command]
+fn store_state(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+) -> Result<atlas_core::catalog::StoreState, AtlasError> {
+    local_desktop(&window)?;
+    workspace.store_state()
+}
+/// Adds a catalog. Nothing is fetched until the owner presses Refresh.
+#[tauri::command]
+fn store_add_source(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    url: String,
+    public_key: String,
+) -> Result<atlas_core::catalog::SourceAdded, AtlasError> {
+    local_desktop(&window)?;
+    let _operation = workspace.inner().begin()?;
+    Ok(match workspace.store_add_source(&url, &public_key)? {
+        Ok(state) => atlas_core::catalog::SourceAdded {
+            contract_version: CONTRACT_VERSION,
+            state: Some(state),
+            problem: None,
+        },
+        Err(problem) => atlas_core::catalog::SourceAdded {
+            contract_version: CONTRACT_VERSION,
+            state: None,
+            problem: Some(problem),
+        },
+    })
+}
+#[tauri::command]
+fn store_remove_source(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    source_id: String,
+) -> Result<atlas_core::catalog::StoreState, AtlasError> {
+    local_desktop(&window)?;
+    let _operation = workspace.inner().begin()?;
+    workspace.store_remove_source(&source_id)
+}
+/// Fetches one catalog, or every catalog when no ID is given (T086).
+#[tauri::command]
+async fn store_refresh(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    source_id: Option<String>,
+) -> Result<atlas_core::catalog::StoreState, AtlasError> {
+    local_desktop(&window)?;
+    let workspace = workspace.inner().clone();
+    let admission = workspace.begin()?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _admission = admission;
+        workspace.store_refresh(source_id.as_deref(), false)
+    })
+    .await
+    .map_err(|_| AtlasError::new(ErrorCode::IoFailure))?
+}
+/// Installs a plugin from a catalog. It arrives disabled.
+#[tauri::command]
+async fn store_install(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    source_id: String,
+    plugin_id: String,
+) -> Result<atlas_core::plugin_install::InstallReport, AtlasError> {
+    local_desktop(&window)?;
+    let workspace = workspace.inner().clone();
+    let admission = workspace.begin()?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _admission = admission;
+        workspace.store_install(&source_id, &plugin_id)
+    })
+    .await
+    .map_err(|_| AtlasError::new(ErrorCode::IoFailure))?
+}
+/// Checks a catalog's newer version of an installed plugin (T086). Applied
+/// with `plugin_update_apply`, like any update.
+#[tauri::command]
+async fn store_update_check(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    source_id: String,
+    plugin_id: String,
+) -> Result<atlas_core::plugin_install::UpdatePreview, AtlasError> {
+    local_desktop(&window)?;
+    let workspace = workspace.inner().clone();
+    let admission = workspace.begin()?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _admission = admission;
+        workspace.store_update_check(&source_id, &plugin_id)
+    })
+    .await
+    .map_err(|_| AtlasError::new(ErrorCode::IoFailure))?
+}
+/// Scheduled update checks (T086): off by default.
+#[tauri::command]
+fn store_set_schedule(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+    hours: Option<u32>,
+) -> Result<atlas_core::catalog::StoreState, AtlasError> {
+    local_desktop(&window)?;
+    let _operation = workspace.inner().begin()?;
+    workspace.store_set_schedule(hours)
+}
 /// Checks an update for an installed plugin and shows what it changes (T046).
 #[tauri::command]
 async fn plugin_update_check(
@@ -1532,6 +1639,7 @@ pub fn run() {
                     }
                     apps::reap(&handle, &workspace);
                     workspace.tick_jobs();
+                    workspace.tick_store();
                     // Running work for the top bar, sent only when it changes (T075).
                     if let Ok(work) = workspace.work_state()
                         && last_work.as_ref() != Some(&work)
@@ -1600,6 +1708,13 @@ pub fn run() {
             plugin_disable,
             plugin_install,
             plugin_update_check,
+            store_state,
+            store_add_source,
+            store_remove_source,
+            store_refresh,
+            store_install,
+            store_update_check,
+            store_set_schedule,
             plugin_update_apply,
             plugin_update_discard,
             plugin_remove,

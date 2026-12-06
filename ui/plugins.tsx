@@ -40,6 +40,7 @@ const OWNER_ACTION: Record<string, string> = {
   install: "Installed by you", remove: "Removed by you, with its permissions", update: "Updated by you", open_view: "View opened by you",
   set_schedule: "Schedule set by you", elevation_exception: "Sudo exception changed by you",
   set_policy_profile: "Safety profile changed by you", set_policy_value: "Safety setting changed by you", set_safety_level: "Safety level changed by you",
+  add_catalog: "Catalog added by you", remove_catalog: "Catalog removed by you", set_update_checks: "Scheduled update checks set by you",
 };
 const SOURCE: Record<string, string> = { folder: "From a folder", archive: "From an archive file", address: "From an HTTPS address" };
 const RUN_OUTCOME: Record<string, string> = { done: "Finished", cancelled: "Cancelled: its permissions changed while it ran", failed: "Failed: nothing was read", refused: "Refused: the plugin is not installed" };
@@ -62,6 +63,11 @@ export function describeActivity(entry: PluginActivity): { action: string; outco
     ? { action: `Its view asked to run "${entry.detail.slice(0, -": declined by you".length)}"`, outcome: "Declined by you" }
     : { action: `Its view asked to run "${entry.detail}"`, outcome: entry.outcome === "refused" ? "Refused: not allowed on this server" : "Shown to you to decide" };
   if (entry.action === "run_command") return { action: entry.outcome === "refused" ? "Asked to run a command" : `Ran its command "${entry.detail}"`, outcome: RUN_OUTCOME[entry.outcome] ?? entry.outcome };
+  if (entry.action === "fetch_catalog") {
+    const scheduled = entry.detail.startsWith("Scheduled check: "), detail = scheduled ? entry.detail.slice("Scheduled check: ".length) : entry.detail;
+    return { action: scheduled ? "Fetched a catalog on schedule" : "Fetched a catalog for you", outcome: entry.outcome === "done" ? detail : `Refused: ${detail}` };
+  }
+  if (entry.action === "add_catalog" || entry.action === "remove_catalog" || entry.action === "set_update_checks") return { action: OWNER_ACTION[entry.action], outcome: entry.detail };
   const owner = OWNER_ACTION[entry.action];
   if (owner) return { action: owner, outcome: entry.action === "enable" ? trustLabel(entry.detail as TrustLevel) : entry.action === "set_permissions" ? (entry.detail || "Everything withdrawn") : entry.action === "revoke_trusted_automation" ? "Now: changes with confirmation" : entry.action === "install" ? `${SOURCE[entry.detail] ?? entry.detail} · disabled until you enable it` : entry.action === "set_schedule" || entry.action === "elevation_exception" || entry.action.startsWith("set_policy_") || entry.action === "set_safety_level" ? entry.detail : entry.action === "update" ? (entry.outcome === "failed" ? `Not applied (${entry.detail}); the installed version is unchanged` : `Version ${entry.detail}`) : "" };
   const outcome = entry.outcome === "allowed" ? "Allowed" : entry.outcome === "needs_confirmation" ? "Allowed after your confirmation" : `Refused: ${REFUSAL[entry.detail as Refusal] ?? entry.detail}`;
@@ -141,7 +147,8 @@ function PluginPage({ plugin, servers, busy, run, back, leave, allOff, activity 
     </div> : <div className="plugin-trust">
       {plugin.status === "changed_since_review" && <p className="form-error" role="alert">This plugin changed after you enabled it, so it has been switched off. Review what changed below, then enable it again.</p>}
       <fieldset className="trust-choice"><legend>Choose how far this plugin may act. Nothing is chosen for you.</legend>
-        {TRUST_LEVELS.map(level => <label key={level.value} title={level.detail}><input type="radio" name={`trust-${plugin.id}`} value={level.value} checked={choice === level.value} disabled={busy} onChange={() => setChoice(level.value)} /><span><strong>{level.label}</strong><small>{level.detail}</small></span></label>)}
+        {plugin.read_only_first && <p className="muted" role="note">Installed from a catalog you added: the first time, it can be enabled Read-only only. You can give it more trust later.</p>}
+        {TRUST_LEVELS.filter(level => !plugin.read_only_first || level.value === "read_only").map(level => <label key={level.value} title={level.detail}><input type="radio" name={`trust-${plugin.id}`} value={level.value} checked={choice === level.value} disabled={busy} onChange={() => setChoice(level.value)} /><span><strong>{level.label}</strong><small>{level.detail}</small></span></label>)}
       </fieldset>
       <button className="primary" disabled={busy || !choice} onClick={() => { if (choice) void run(() => client.enablePlugin(plugin.id, choice), `${plugin.name} enabled: ${trustLabel(choice)}.`); }}>Enable plugin</button>
     </div>}

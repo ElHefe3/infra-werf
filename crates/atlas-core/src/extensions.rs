@@ -576,6 +576,13 @@ pub fn builtin_with(disabled: &[String]) -> ExtensionRegistry {
             &[ReadSavedState, EditMap],
         ),
         (
+            "builtin.app-settings.plugin-store",
+            AppSettingsSection,
+            "Plugin store",
+            45,
+            &[ReadSavedState, EditMap],
+        ),
+        (
             "builtin.app-settings.plugin-activity",
             AppSettingsSection,
             "Plugin activity",
@@ -838,6 +845,7 @@ mod tests {
                 "PIN",
                 "Safety",
                 "Plugins",
+                "Plugin store",
                 "Plugin activity"
             ]
         );

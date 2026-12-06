@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { pinAware } from "./pin-model.ts";
-import type { MonitoringState, MonitoringPolicy, TunnelInfo, TunnelRequest, AppDiscovery, ExtensionCatalogue, PluginsState, PluginActivityLog, TrustLevel, Capability, PackServerState, PackMapState, PackAppsState, InstallRequest, InstallReport, UpdatePreview, PluginViewsState, ViewActionState, JobsState, FindingsState, JobAsk, SettingReading, SettingValue, SyncStatus, PolicyState, WorkState, CloseMode } from "./contracts.gen";
+import type { MonitoringState, MonitoringPolicy, TunnelInfo, TunnelRequest, AppDiscovery, ExtensionCatalogue, PluginsState, PluginActivityLog, TrustLevel, Capability, PackServerState, PackMapState, PackAppsState, InstallRequest, InstallReport, UpdatePreview, StoreState, SourceAdded, PluginViewsState, ViewActionState, JobsState, FindingsState, JobAsk, SettingReading, SettingValue, SyncStatus, PolicyState, WorkState, CloseMode } from "./contracts.gen";
 import { CONTRACT_VERSION, type AddRelationship, type AddServer, type MapState, type UpdateServer, type WorkspaceStatus, type OperationTicket, type SshVerification, type FileSession, type FileAction, type FileResult, type FileChange, type FileMutationPreview, type FileMutationReceipt, type LocalSelection, type TransferView, type ElevationPreview, type ElevationReceipt, type ProtectedPlacementRequest, type ProtectedPlacementStage, type ProtectedPlacementReceipt, type HealthProbeConfig, type HealthSnapshot, type InventoryRefreshResult, type TerminalPoll, type WorkloadInspection, type WorkloadAction, type WorkloadControlPreview, type WorkloadControlReceipt } from "./contracts.gen.ts";
 
 export type NativeTransport = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
@@ -47,6 +47,13 @@ export function createWorkspaceClient(transport: NativeTransport = pinAware(invo
     clearWorkspaceSetting: (key: string) => transport<SettingReading[]>("workspace_setting_clear", { key }),
     dismissSync: (id: string) => transport<SyncStatus>("sync_dismiss", { id }),
     pluginActivity: (limit: number) => request<PluginActivityLog>("plugin_activity", { limit }),
+    storeState: () => request<StoreState>("store_state"),
+    storeAddSource: (url: string, publicKey: string) => request<SourceAdded>("store_add_source", { url, publicKey }),
+    storeRemoveSource: (sourceId: string) => request<StoreState>("store_remove_source", { sourceId }),
+    storeRefresh: (sourceId: string | null) => request<StoreState>("store_refresh", { sourceId }),
+    storeInstall: (sourceId: string, pluginId: string) => request<InstallReport>("store_install", { sourceId, pluginId }),
+    storeUpdateCheck: (sourceId: string, pluginId: string) => request<UpdatePreview>("store_update_check", { sourceId, pluginId }),
+    storeSetSchedule: (hours: number | null) => request<StoreState>("store_set_schedule", { hours }),
     setAllPluginsOff: (off: boolean) => request<PluginsState>("plugins_set_all_off", { off }),
     revokeTrustedAutomation: (pluginId: string) => request<PluginsState>("plugin_revoke_trusted", { pluginId }),
     packMap: () => request<PackMapState>("pack_map"),

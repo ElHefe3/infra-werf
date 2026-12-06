@@ -445,7 +445,7 @@ expected_sha256?: string,
  * a valid signature by that key.
  */
 public_key?: string, };
-export type InstallProblemCode = "unreadable" | "not_https" | "unsupported_archive" | "path_traversal" | "unsafe_entry" | "too_large" | "no_manifest" | "invalid_manifest" | "hash_mismatch" | "signature_missing" | "signature_invalid" | "invalid_public_key" | "signature_not_possible" | "already_installed" | "different_plugin" | "downgrade" | "changed_since_preview" | "preview_expired";
+export type InstallProblemCode = "unreadable" | "not_https" | "unsupported_archive" | "path_traversal" | "unsafe_entry" | "too_large" | "no_manifest" | "invalid_manifest" | "hash_mismatch" | "signature_missing" | "signature_invalid" | "invalid_public_key" | "signature_not_possible" | "already_installed" | "different_plugin" | "downgrade" | "changed_since_preview" | "preview_expired" | "catalog_invalid" | "catalog_mismatch" | "different_signer";
 export type InstallProblem = { code: InstallProblemCode, message: string, };
 export type InstallReport = { contract_version: number,
 /**
@@ -472,6 +472,71 @@ archive_sha256: string | null,
  * The minisign key ID whose signature was verified, if any.
  */
 signer_key_id: string | null, installed_at: string, integrity: Integrity, checked_at: string | null, };
+export type CatalogCommand = {
+/**
+ * The contribution that runs it.
+ */
+id: string, argv: Array<string>, };
+export type CatalogEntry = { id: string, name: string, description: string, version: string,
+/**
+ * The plugin API version it needs; this InfraWerf supports up to
+ * `PLUGIN_API_VERSION`.
+ */
+api_version: number, author: string, license: string, capabilities: Array<Capability>, commands: Array<CatalogCommand>,
+/**
+ * The archive's `https://` address; its signature is the same address
+ * with `.minisig` added.
+ */
+archive: string, archive_sha256: string,
+/**
+ * SHA-256 of the plugin's `infrawerf-plugin.json`.
+ */
+manifest_sha256: string,
+/**
+ * The minisign key ID that signed the archive: the catalog's own key.
+ */
+key_id: string, };
+export type StoreEntryView = { entry: CatalogEntry,
+/**
+ * This InfraWerf supports the plugin API version it needs.
+ */
+supported: boolean,
+/**
+ * The version installed now, if any.
+ */
+installed_version: string | null,
+/**
+ * The catalog lists a newer version than the one installed.
+ */
+newer: boolean,
+/**
+ * The installed version was signed by this catalog's key, so an update
+ * from here may be checked (T086).
+ */
+same_signer: boolean, };
+export type CatalogSourceView = { id: string, url: string, key_id: string,
+/**
+ * The first-party catalog, built in.
+ */
+builtin: boolean, added_at: string,
+/**
+ * When it was last fetched and checked.
+ */
+fetched_at: string | null,
+/**
+ * Why the last fetch was refused, if it was.
+ */
+problem: InstallProblem | null,
+/**
+ * The catalog's own name, once fetched.
+ */
+name: string | null, plugins: Array<StoreEntryView>, };
+export type StoreState = { contract_version: number, sources: Array<CatalogSourceView>,
+/**
+ * Hours between scheduled update checks; `None` is off, the default.
+ */
+check_every_hours: number | null, last_check_at: string | null, };
+export type SourceAdded = { contract_version: number, state: StoreState | null, problem: InstallProblem | null, };
 export type ContributionChangeKind = "added" | "removed" | "command_changed" | "app_changed" | "access_changed" | "presentation";
 export type ContributionChange = { id: string, title: string, change: ContributionChangeKind,
 /**
@@ -613,7 +678,12 @@ safety_level: string,
 /**
  * Exactly which values that level changes; empty when sandboxed.
  */
-safety_effects: Array<string>, };
+safety_effects: Array<string>,
+/**
+ * Installed from a catalog the owner added and not enabled since: it
+ * may be enabled only Read-only (D077-4).
+ */
+read_only_first: boolean, };
 export type InvalidPlugin = { folder: string, problems: Array<string>, };
 export type PluginsState = { contract_version: number, directory: string,
 /**

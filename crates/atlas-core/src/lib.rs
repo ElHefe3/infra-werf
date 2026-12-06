@@ -1,5 +1,6 @@
 //! Shared domain contracts. Native commands and coordinator transports use the
 //! same definitions; neither this crate nor a DTO grants authenticated access.
+pub mod catalog;
 pub mod contracts;
 pub mod extensions;
 pub mod files;
