@@ -77,7 +77,16 @@ try{
   await expect.poll(async()=>(await record()).reachability.state,{timeout:20000}).toBe('reachable');results.push('archive drains checks, hides map card, persists through restart and restores using native form');
   await invoke('monitoring_configure',{serverId:node.id,policy:{...policy,lifecycle:'ignored'}});
   const ignoredAt=JSON.parse(await readFile(info.stats,'utf8')).connections;await delay(32000);expect(JSON.parse(await readFile(info.stats,'utf8')).connections).toBe(ignoredAt);
-  await invoke('remove_server',{id:node.id});expect((await invoke('map_state')).events.every(e=>e.server_id!==node.id)).toBe(true);
+  // T034: deletion goes through the native dialog, which previews what will be removed.
+  const before=await invoke('map_state');const keptEvents=before.events.filter(e=>e.server_id===node.id).length;const keptEdges=before.edges.filter(e=>e.source===node.id||e.target===node.id).length;
+  await page.reload();await page.getByRole('button',{name:'Servers & monitoring',exact:true}).first().click();
+  const ignoredRow=page.locator('details.managed-server').filter({hasText:'monitor-node'});await ignoredRow.locator('summary').click();
+  await ignoredRow.getByRole('button',{name:'Delete local record…',exact:true}).click();
+  const removal=page.getByRole('dialog',{name:'Remove server from map?',exact:true});
+  await expect(removal).toContainText(new RegExp(`Permanently delete monitor-node: [0-9]+ saved workloads, ${keptEdges} relationships and ${keptEvents} retained history events[?]`));
+  await expect(removal).toContainText('No remote data is changed.');await page.screenshot({path:path.join(directory,'deletion-preview.png')});
+  await removal.getByRole('button',{name:'Remove',exact:true}).click();await expect.poll(async()=>(await invoke('map_state')).servers.some(s=>s.id===node.id)).toBe(false);
+  expect((await invoke('map_state')).events.every(e=>e.server_id!==node.id)).toBe(true);results.push(`deletion previewed ${keptEdges} relationships and ${keptEvents} history events in the native dialog before removing them`);
   await invoke('monitoring_discover');const rediscovered=(await invoke('map_state')).servers.find(s=>s.host==='monitor-node');expect(rediscovered.id).not.toBe(node.id);expect((await invoke('monitoring_state')).records.find(r=>r.server_id===rediscovered.id).policy.lifecycle).toBe('candidate');
   expect(JSON.parse(await readFile(info.stats,'utf8')).offline_auth).toBe(0);expect(errors).toEqual([]);results.push('ignore stops checks; deletion removes local history; rediscovery produces a fresh non-contacted candidate; offline host never authenticated');
   // T052: application Settings holds the application-wide options; Servers & monitoring keeps only per-server controls.

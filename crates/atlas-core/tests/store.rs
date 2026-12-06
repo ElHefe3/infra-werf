@@ -322,3 +322,140 @@ fn sqlite_named_user_table_is_rejected_and_retained_in_recovery() {
         assert_eq!(value, "owner data");
     }
 }
+
+/// T034: a schema-2 store as the release before monitoring left it: the
+/// current schema without what schema 3 added.
+fn schema_two(path: &Path) -> (ServerId, ServerId) {
+    let mut store = Store::create(path).unwrap();
+    let a = add(&mut store, "Alpha", "alpha.home");
+    let b = add(&mut store, "Beta", "beta.home");
+    store.add_relationship(relation(&a, &b)).unwrap();
+    drop(store);
+    let db = Connection::open(path).unwrap();
+    db.execute_batch(
+        "DROP TABLE monitoring; DROP TABLE monitoring_settings; PRAGMA user_version=2;",
+    )
+    .unwrap();
+    (a, b)
+}
+
+fn recovery_copies(dir: &Path) -> Vec<std::path::PathBuf> {
+    let mut found: Vec<_> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| {
+            p.file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("pre-monitoring-")
+        })
+        .collect();
+    found.sort();
+    found
+}
+
+fn version_and_servers(path: &Path) -> (i32, Vec<String>, bool) {
+    let db = Connection::open(path).unwrap();
+    let version: i32 = db
+        .pragma_query_value(None, "user_version", |r| r.get(0))
+        .unwrap();
+    let mut statement = db
+        .prepare("SELECT name FROM servers ORDER BY name")
+        .unwrap();
+    let names = statement
+        .query_map([], |r| r.get::<_, String>(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    let monitoring: bool = db
+        .query_row(
+            "SELECT count(*) FROM sqlite_master WHERE name='monitoring'",
+            [],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap()
+        > 0;
+    (version, names, monitoring)
+}
+
+#[test]
+fn schema_two_upgrades_after_a_full_recovery_copy_and_survives_a_restart() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("native.sqlite3");
+    let (a, b) = schema_two(&path);
+    assert_eq!(
+        version_and_servers(&path),
+        (2, vec!["Alpha".into(), "Beta".into()], false)
+    );
+
+    let store = Store::open(&path).unwrap();
+    // A complete schema-2 copy was published before anything changed.
+    let copies = recovery_copies(tmp.path());
+    assert_eq!(copies.len(), 1);
+    assert_eq!(
+        version_and_servers(&copies[0]),
+        (2, vec!["Alpha".into(), "Beta".into()], false)
+    );
+    // The store is schema 3 and kept the owner's servers and relationship.
+    let map = store.snapshot().unwrap();
+    assert_eq!(map.servers.len(), 2);
+    assert!(
+        map.edges
+            .iter()
+            .any(|e| e.source == a && e.target == b && e.label == "Backs up to")
+    );
+    assert_eq!(store.monitoring().unwrap().history_limit, 1000);
+    drop(store);
+    assert_eq!(
+        version_and_servers(&path).0,
+        atlas_core::store::SCHEMA_VERSION
+    );
+
+    // A restart opens it as schema 3 and makes no second copy.
+    let store = Store::open(&path).unwrap();
+    assert_eq!(store.snapshot().unwrap().servers.len(), 2);
+    drop(store);
+    assert_eq!(recovery_copies(tmp.path()).len(), 1);
+}
+
+#[test]
+fn a_failed_schema_upgrade_changes_nothing_and_keeps_its_recovery_copy() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("native.sqlite3");
+    schema_two(&path);
+    // Something in the way of the second table schema 3 creates: the first
+    // is created inside the upgrade's transaction, then the upgrade fails.
+    Connection::open(&path)
+        .unwrap()
+        .execute_batch("CREATE VIEW monitoring_settings AS SELECT 1 AS id;")
+        .unwrap();
+
+    assert!(Store::open(&path).is_err());
+    // Rolled back: still schema 2, no half-made monitoring table, data intact.
+    assert_eq!(
+        version_and_servers(&path),
+        (2, vec!["Alpha".into(), "Beta".into()], false)
+    );
+    // The recovery copy was published before the attempt and is complete.
+    let copies = recovery_copies(tmp.path());
+    assert_eq!(copies.len(), 1);
+    assert_eq!(
+        version_and_servers(&copies[0]),
+        (2, vec!["Alpha".into(), "Beta".into()], false)
+    );
+
+    // Once the obstruction is gone, the same file upgrades.
+    Connection::open(&path)
+        .unwrap()
+        .execute_batch("DROP VIEW monitoring_settings;")
+        .unwrap();
+    let store = Store::open(&path).unwrap();
+    assert_eq!(store.snapshot().unwrap().servers.len(), 2);
+    drop(store);
+    assert_eq!(
+        version_and_servers(&path).0,
+        atlas_core::store::SCHEMA_VERSION
+    );
+    // Each attempt made its own copy; none was overwritten.
+    assert_eq!(recovery_copies(tmp.path()).len(), 2);
+}
