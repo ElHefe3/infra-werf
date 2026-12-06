@@ -1,0 +1,71 @@
+{
+  "id": "org.example.command-errors",
+  "name": "Command errors",
+  "version": "1.0.0",
+  "api_version": 3,
+  "description": "Native test fixture: a job that calls run_command in each wrong way and once correctly.",
+  "license": "MIT",
+  "capabilities": [
+    "read_saved_state",
+    "ssh_session",
+    "run_approved_command"
+  ],
+  "contributions": [
+    {
+      "id": "errors",
+      "point": "job",
+      "title": "Try each error",
+      "capabilities": [
+        "read_saved_state",
+        "ssh_session",
+        "run_approved_command"
+      ],
+      "job": {
+        "module": "job.wasm"
+      }
+    },
+    {
+      "id": "node-name",
+      "point": "collector",
+      "title": "Node name",
+      "capabilities": [
+        "ssh_session",
+        "run_approved_command"
+      ],
+      "command": {
+        "argv": [
+          "uname",
+          "-n"
+        ],
+        "extract": {
+          "kind": "line"
+        }
+      }
+    },
+    {
+      "id": "unit-name",
+      "point": "collector",
+      "title": "Unit name",
+      "capabilities": [
+        "ssh_session",
+        "run_approved_command"
+      ],
+      "command": {
+        "argv": [
+          "basename",
+          "{unit}",
+          ".service"
+        ],
+        "parameters": [
+          {
+            "name": "unit",
+            "source": "service"
+          }
+        ],
+        "extract": {
+          "kind": "line"
+        }
+      }
+    }
+  ]
+}

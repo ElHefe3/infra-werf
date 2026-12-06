@@ -17,6 +17,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const plugins = path.join(directory, 'plugins');
 await cp(path.join(root, 'scripts/fixtures/job-plugin'), path.join(plugins, 'job-plugin'), { recursive: true });
 await cp(path.join(root, 'examples/service-summary'), path.join(plugins, 'service-summary'), { recursive: true });
+await cp(path.join(root, 'scripts/fixtures/command-errors'), path.join(plugins, 'command-errors'), { recursive: true });
 const KEEPER = 'org.example.service-keeper', SUMMARY = 'org.example.service-summary';
 // One schedule "minute" is two seconds here, so a 5-minute schedule fires every 10 s.
 const MINUTE_SECONDS = 2;
@@ -268,6 +269,29 @@ try {
     ['elevation_exception', 'done', /^start-stopped: granted$/],
   ]) expect(keeper.some(e => e.action === action && e.outcome === outcome && detail.test(e.detail)), `${action} ${outcome} ${detail} in ${JSON.stringify(keeper.map(e => [e.action, e.outcome, e.detail]))}`).toBe(true);
   results.push('each run, action (done, declined or refused with its reason), schedule and exception is in the plugin activity log');
+
+  // T058: run_command says which check failed.
+  const ERRORS = 'org.example.command-errors';
+  await invoke('plugin_enable', { pluginId: ERRORS, trust: 'read_only' });
+  const reads = ['read_saved_state', 'ssh_session', 'run_approved_command'];
+  const errorsRun = async serverId => {
+    await invoke('plugin_set_grant', { pluginId: ERRORS, serverId, capabilities: reads });
+    const id = await invoke('plugin_job_run', { serverId, pluginId: ERRORS, contributionId: 'errors' });
+    let run;
+    await expect.poll(async () => { run = (await invoke('plugin_jobs', { serverId })).runs.find(r => r.run_id === id); return run?.state ?? 'waiting'; }, { timeout: 60000 }).not.toMatch(/waiting|running/);
+    return run.outcome.logs.map(line => JSON.parse(line));
+  };
+  const answers = await errorsRun(host.id);
+  expect(answers.slice(0, 3).map(a => a.error)).toEqual(['unknown_command', 'unknown_workload', 'bad_request']);
+  expect(answers[3].ok.result.outcome).toBe('ok');
+  // On a server InfraWerf cannot reach, the same command fails as failed, not as a refusal.
+  const unreachable = await errorsRun(other.id);
+  expect(unreachable[3].error).toBe('failed');
+  // Without run_approved_command the job is not offered at all, so not_granted
+  // comes only from a withdrawal during a run (as before T058).
+  await invoke('plugin_set_grant', { pluginId: ERRORS, serverId: host.id, capabilities: ['read_saved_state', 'ssh_session'] });
+  expect((await invoke('plugin_jobs', { serverId: host.id })).jobs.some(j => j.plugin_id === ERRORS)).toBe(false);
+  results.push("a job's run_command answered unknown_command for a command the plugin does not have, unknown_workload for a workload name in place of its id, bad_request for a missing parameter, ran the right call, and answered failed on a server InfraWerf could not reach (T058)");
 
   expect(pageErrors).toEqual([]);
   const proof = { result: 'pass', results, targets: 'disposable loopback Linux container only', noRealHost: true, sudoOnlyInContainer: true, pageErrors, directory };

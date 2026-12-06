@@ -14,7 +14,11 @@ fn repository(path: &str) -> PathBuf {
         .join(path)
 }
 
-const MODULES: [&str; 2] = ["examples/service-summary", "scripts/fixtures/job-plugin"];
+const MODULES: [&str; 3] = [
+    "examples/service-summary",
+    "scripts/fixtures/job-plugin",
+    "scripts/fixtures/command-errors",
+];
 
 /// The committed `job.wasm` files are built from their `job.wat` sources.
 /// `ATLAS_WRITE_WASM=1` rebuilds them.

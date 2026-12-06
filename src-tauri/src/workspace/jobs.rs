@@ -72,6 +72,69 @@ struct JobHost {
 }
 
 impl JobHost {
+    /// Before a `run_command`: the command is one of this plugin's own, the
+    /// owner allows it on this server, its parameters are exactly the
+    /// declared ones, and each is a workload from the server's saved
+    /// inventory (T058). Each failure has its own code.
+    fn check_run_command(
+        &self,
+        contribution: &str,
+        parameters: &BTreeMap<String, String>,
+    ) -> Result<(), HostError> {
+        let directory = self.workspace.plugins_directory();
+        let (installed, _) = atlas_core::plugin_host::discover(&directory);
+        let declared = installed
+            .iter()
+            .find(|plugin| plugin.manifest.id == self.plugin())
+            .and_then(|plugin| {
+                plugin
+                    .manifest
+                    .contributions
+                    .iter()
+                    .find(|c| c.id == contribution && c.command.is_some())
+            });
+        if declared.is_none() {
+            return Err(error(
+                "unknown_command",
+                "This plugin has no command with that contribution_id.",
+            ));
+        }
+        let allowed = self
+            .workspace
+            .pack_state(&self.server)
+            .map_err(|_| error("failed", "InfraWerf could not read the server's commands."))?
+            .commands
+            .into_iter()
+            .find(|c| c.plugin_id == self.plugin() && c.contribution_id == contribution);
+        let Some(allowed) = allowed else {
+            return Err(error(
+                "not_granted",
+                "The owner does not allow that command on this server.",
+            ));
+        };
+        if parameters.len() != allowed.parameters.len()
+            || !allowed
+                .parameters
+                .iter()
+                .all(|p| parameters.contains_key(&p.name))
+        {
+            return Err(error(
+                "bad_request",
+                "Give exactly the command's parameters, each as a workload id from workloads.",
+            ));
+        }
+        for parameter in &allowed.parameters {
+            let value = &parameters[&parameter.name];
+            if !parameter.choices.iter().any(|choice| &choice.id == value) {
+                return Err(error(
+                    "unknown_workload",
+                    "A parameter is not the id of a workload of the right kind in this server's saved inventory; use an id from workloads, not a name.",
+                ));
+            }
+        }
+        Ok(())
+    }
+
     fn plugin(&self) -> &str {
         &self.source.entry.plugin_id
     }
@@ -460,6 +523,9 @@ impl SandboxHost for JobHost {
                     .get("parameters")
                     .and_then(|p| serde_json::from_value(p.clone()).ok())
                     .unwrap_or_default();
+                // T058: say which check failed, telling the module nothing
+                // about the server it may not read.
+                self.check_run_command(contribution, &parameters)?;
                 // This run's own observation, even if the same command ran
                 // for another workload meanwhile (T056).
                 match self.workspace.run_pack_observation(
@@ -472,9 +538,15 @@ impl SandboxHost for JobHost {
                     Err(failure) if failure.code == ErrorCode::Cancelled => {
                         Err(error("cancelled", "The run was cancelled."))
                     }
-                    Err(_) => Err(error(
+                    // Checked above; refused now means the owner's settings
+                    // or the server's workloads changed while it started.
+                    Err(failure) if failure.code == ErrorCode::Denied => Err(error(
                         "not_granted",
-                        "That command is not allowed on this server, or a parameter is not a discovered workload.",
+                        "That command is not allowed on this server now, or the workload was not found on it.",
+                    )),
+                    Err(_) => Err(error(
+                        "failed",
+                        "The command could not be run on the server.",
                     )),
                 }
             }
