@@ -5,7 +5,7 @@ import { ExtensionBindingError, type Bound } from "./extensions-model.ts";
 // category holds items and an item never holds another menu. A category can
 // be detached as a floating copy of its menu inside the application window.
 
-export type View = "topology" | "inventory" | "transfers" | "activity" | "servers" | "settings";
+export type View = "topology" | "inventory" | "transfers" | "activity" | "findings" | "servers" | "settings";
 export type MenuRenderer = { category: string; icon: string; view: View };
 export type Category = { id: string; title: string };
 export type MenuEntry = { id: string; title: string; icon: string; view: View };

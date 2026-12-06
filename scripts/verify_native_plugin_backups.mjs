@@ -53,7 +53,7 @@ try {
   await page.waitForLoadState('domcontentloaded');
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
-  const invoke = (name, args) => page.evaluate(({ name, args }) => window.__TAURI_INTERNALS__.invoke(name, args), { name, args });
+  const invoke = (name, args) => page.evaluate(({ name, args }) => window.__TAURI_INTERNALS__.invoke(name, args).catch(error => { throw new Error(`${name}: ${JSON.stringify(error)}`); }), { name, args });
   await expect(page.getByText('A clear place to start.', { exact: true })).toBeVisible();
   await invoke('add_server', { input: { name: 'Backup host', host: 'atlas-linux' } });
   const host = (await invoke('map_state')).servers[0];
@@ -123,6 +123,11 @@ try {
   expect(runs[0].state).toBe('done');
   expect(runs[0].outcome.logs).toEqual(expected);
   expect(runs[0].outcome.result.failing).toBe(2);
+  // T057: the failing backups are findings; the run is still done.
+  const reasons = ['fixture-backup.service: exit-code', 'fixture-loop-backup.service: exit-code, 12 restarts'];
+  expect(runs[0].findings.map(f => f.reason)).toEqual(reasons);
+  await expect(job.getByLabel('Check backups findings')).toContainText(reasons[0]);
+  await expect(job).toContainText('2 need attention');
   await job.screenshot({ path: path.join(directory, 'job.png') });
   // T056: the job's runs leave each backup's last result in the Plugin data tab.
   const backupResults = [
@@ -146,7 +151,39 @@ try {
   runs = (await invoke('plugin_jobs', { serverId: host.id })).runs;
   expect(runs[0].outcome.logs).toEqual(expected);
   await expect(job).toContainText('by its schedule');
+  // T057: findings do not count as failures, so the schedule keeps running.
+  expect(runs[0].state).toBe('done');
+  expect(runs[0].findings.length).toBe(2);
+  const schedule = (await invoke('plugin_jobs', { serverId: host.id })).jobs.find(j => j.contribution_id === 'check-backups').schedule;
+  expect([schedule.paused, schedule.failures]).toEqual([false, 0]);
   await invoke('plugin_set_schedule', { serverId: host.id, pluginId: PLUGIN, contributionId: 'check-backups', everyMinutes: null });
+  // T057: the server's card is marked, and the overview lists every allowed server.
+  await workspace.getByRole('button', { name: 'Close dialog', exact: true }).click();
+  await expect(page.getByLabel('⚑ Check backups: 2 need attention')).toBeVisible({ timeout: 15000 });
+  await page.screenshot({ path: path.join(directory, 'card-mark.png') });
+  await invoke('add_server', { input: { name: 'Second backup host', host: 'atlas-linux-nosudo' } });
+  const second = (await invoke('map_state')).servers.find(s => s.name === 'Second backup host');
+  await invoke('plugin_set_grant', { pluginId: PLUGIN, serverId: second.id, capabilities: ['read_saved_state', 'ssh_session', 'run_approved_command'] });
+  await invoke('inventory_refresh', { serverId: second.id });
+  await invoke('plugin_job_run', { serverId: second.id, pluginId: PLUGIN, contributionId: 'check-backups' });
+  await expect.poll(async () => (await invoke('plugin_jobs', { serverId: second.id })).runs[0]?.state, { timeout: 60000 }).toBe('done');
+  let overview = (await invoke('job_findings')).entries;
+  expect(overview.map(e => [e.server_name, e.title, e.findings.map(f => f.reason)])).toEqual([['Backup host', 'Check backups', reasons], ['Second backup host', 'Check backups', reasons]]);
+  await nav.getByRole('button', { name: 'Findings', exact: true }).click();
+  const findingsView = page.getByRole('region', { name: 'Findings', exact: true });
+  await expect(findingsView.getByRole('article', { name: 'Check backups on Backup host', exact: true })).toContainText(reasons[1], { timeout: 15000 });
+  await expect(findingsView.getByRole('article', { name: 'Check backups on Second backup host', exact: true })).toContainText('2 need attention');
+  await page.screenshot({ path: path.join(directory, 'findings.png') });
+  // Withdrawn on one server: its findings leave the overview and its card at once.
+  await invoke('plugin_set_grant', { pluginId: PLUGIN, serverId: second.id, capabilities: [] });
+  overview = (await invoke('job_findings')).entries;
+  expect(overview.map(e => e.server_name)).toEqual(['Backup host']);
+  expect((await invoke('pack_map')).attention.map(e => e.server_id)).toEqual([host.id]);
+  await expect(findingsView.getByRole('article', { name: 'Check backups on Second backup host', exact: true })).toHaveCount(0, { timeout: 15000 });
+  await findingsView.getByRole('button', { name: 'Open Backup host plugin data', exact: true }).click();
+  await expect(workspace.getByRole('region', { name: 'Plugin data', exact: true })).toBeVisible();
+  results.push('the job reported the two failing backups as findings while its run stayed "done" and its schedule kept running; the server card showed "⚑ Check backups: 2 need attention"; the Findings view listed both allowed servers with their failing backups, and withdrawing the plugin on one server removed it from the view and the map at once (T057)');
+
   results.push(`the plugin's Rust job found the three backup services in the saved inventory, read each one's last result, last finish and restart count through the plugin's own commands, and logged "${expected.at(-1)}" with one line per backup; a 5-minute schedule (a minute is ${MINUTE_SECONDS} s here) ran it again unattended at read-only trust with the same result`);
 
   // 4. It read everything and changed nothing.

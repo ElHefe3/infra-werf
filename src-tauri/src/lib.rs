@@ -107,6 +107,15 @@ fn plugin_jobs(
     local_desktop(&window)?;
     workspace.plugin_jobs(&server_id)
 }
+/// Every allowed job's latest run and its findings, across servers (T057).
+#[tauri::command]
+fn job_findings(
+    window: tauri::Webview,
+    workspace: State<'_, Arc<Workspace>>,
+) -> Result<atlas_core::plugin_jobs::FindingsState, AtlasError> {
+    local_desktop(&window)?;
+    workspace.job_findings()
+}
 /// Runs a job now, started by the owner.
 #[tauri::command]
 fn plugin_job_run(
@@ -1603,6 +1612,7 @@ pub fn run() {
             pack_state,
             pack_run,
             plugin_jobs,
+            job_findings,
             plugin_job_run,
             plugin_job_answer,
             plugin_job_asks,

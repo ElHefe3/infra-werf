@@ -306,6 +306,9 @@ pub struct JobSchedule {
 #[serde(deny_unknown_fields)]
 pub struct JobEntry {
     pub plugin_id: String,
+    /// The plugin API version its manifest declares; it decides how the
+    /// job's result is read (findings from v3).
+    pub api_version: u32,
     pub plugin_name: String,
     pub contribution_id: String,
     pub title: String,
@@ -922,6 +925,7 @@ impl Store {
                 found.push(JobSource {
                     entry: JobEntry {
                         plugin_id: manifest.id.clone(),
+                        api_version: manifest.api_version,
                         plugin_name: manifest.name.clone(),
                         contribution_id: entry.id.clone(),
                         title: entry.title.clone(),

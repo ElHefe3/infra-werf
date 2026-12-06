@@ -1,6 +1,7 @@
 import React, { createContext, lazy, Suspense, useContext } from "react";
 import type { ExtensionCatalogue, MapServer, MapState, PackMapState } from "./contracts.gen";
 import { badgeLabel, badgesFor } from "./pack-map-model";
+import { attentionLabel } from "./findings";
 import { bind, forEnabled, type Bound } from "./extensions-model";
 import { SshConnection } from "./ssh-connection";
 import { FileBrowser } from "./file-browser";
@@ -91,8 +92,10 @@ export const PackMapContext = createContext<PackMapState | null>(null);
 function PackBadges({ server }: { server: MapServer }) {
   const map = useContext(PackMapContext);
   const shown = badgesFor(map?.badges ?? [], server.id);
-  if (!shown.length) return null;
-  return <div className="pack-badges">{shown.map(badge => { const label = badgeLabel(badge); return <span key={`${badge.plugin_id}.${badge.contribution_id}`} className={`pack-badge ${badge.state}`} title={label.detail} aria-label={label.text}>{label.text}</span>; })}</div>;
+  const attention = (map?.attention ?? []).filter(entry => entry.server_id === server.id);
+  if (!shown.length && !attention.length) return null;
+  return <div className="pack-badges">{shown.map(badge => { const label = badgeLabel(badge); return <span key={`${badge.plugin_id}.${badge.contribution_id}`} className={`pack-badge ${badge.state}`} title={label.detail} aria-label={label.text}>{label.text}</span>; })}
+    {attention.map(entry => { const text = `⚑ ${entry.title}: ${attentionLabel(entry.findings.length)}`; return <span key={`job.${entry.plugin_id}.${entry.contribution_id}`} className="pack-badge unhealthy attention" title={entry.findings.map(finding => finding.reason).join("\n")} aria-label={text}>{text}</span>; })}</div>;
 }
 
 // Main menu items (T053). The core registers each item; this says which category it sits in and which view it opens.
@@ -101,6 +104,7 @@ const menu: Record<string, MenuRenderer> = {
   "builtin.menu.inventory": { category: "map", icon: "▤", view: "inventory" },
   "builtin.menu.transfers": { category: "operations", icon: "⇅", view: "transfers" },
   "builtin.menu.activity": { category: "operations", icon: "◷", view: "activity" },
+  "builtin.menu.findings": { category: "operations", icon: "⚑", view: "findings" },
   "builtin.menu.servers": { category: "manage", icon: "▥", view: "servers" },
   "builtin.menu.settings": { category: "manage", icon: "⚙", view: "settings" },
 };

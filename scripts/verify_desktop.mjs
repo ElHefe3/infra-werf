@@ -95,7 +95,7 @@ try {
   await fitViewport(1440, 900);
   // T053: categorised main menu and a retractable menu (category pop-outs disabled, D064).
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
-  for (const [category, items] of [['Map', ['Topology', 'Inventory']], ['Operations', ['Transfers', 'Activity']], ['Manage', ['Servers & monitoring', 'Settings']]]) {
+  for (const [category, items] of [['Map', ['Topology', 'Inventory']], ['Operations', ['Transfers', 'Activity', 'Findings']], ['Manage', ['Servers & monitoring', 'Settings']]]) {
     const region = nav.getByRole('region', { name: category, exact: true });
     await expect(region.getByRole('listitem')).toHaveCount(items.length);
     for (const item of items) await expect(region.getByRole('button', { name: item, exact: true })).toBeVisible();

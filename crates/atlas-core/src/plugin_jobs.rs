@@ -6,6 +6,7 @@ use crate::plugin_host::JobEntry;
 use crate::plugin_sandbox::SandboxOutcome;
 use crate::{CONTRACT_VERSION, ServerId};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use ts_rs::{Config, TS};
 
 /// How long a run waits for the owner's answer before the action is refused.
@@ -48,6 +49,113 @@ pub struct JobRunView {
     pub state: JobRunState,
     pub outcome: Option<SandboxOutcome>,
     pub actions: Vec<JobActionRecord>,
+    /// What a finished run found that needs the owner's attention, read
+    /// from its result (plugin API v3). Separate from success or failure:
+    /// a run with findings is done, and its schedule keeps running.
+    pub findings: Vec<JobFinding>,
+}
+
+/// One thing a job found that needs the owner's attention (T057).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct JobFinding {
+    /// A short reason, as the job wrote it, without control characters.
+    pub reason: String,
+}
+
+/// The most findings kept from one run; more are summed up in one line.
+pub const MAX_FINDINGS: usize = 20;
+/// The longest reason kept, in characters.
+pub const MAX_FINDING_CHARS: usize = 160;
+
+/// The findings in a finished run's result. Only a job whose plugin declares
+/// plugin API v3 or newer has them, so an older plugin's result means what it
+/// always did. The result's `findings` is a list of `{"reason": "..."}`;
+/// anything else in it is ignored, empty reasons are skipped, reasons are
+/// cut to [`MAX_FINDING_CHARS`], and past [`MAX_FINDINGS`] the rest are
+/// counted in a last line.
+pub fn findings(api_version: u32, result: Option<&Value>) -> Vec<JobFinding> {
+    if api_version < crate::plugin::FINDINGS_API_VERSION {
+        return Vec::new();
+    }
+    let Some(list) = result
+        .and_then(|result| result.get("findings"))
+        .and_then(Value::as_array)
+    else {
+        return Vec::new();
+    };
+    let reasons: Vec<String> = list
+        .iter()
+        .filter_map(|item| item.get("reason").and_then(Value::as_str))
+        .map(|reason| {
+            reason
+                .trim()
+                .chars()
+                .map(|c| if c.is_control() { ' ' } else { c })
+                .take(MAX_FINDING_CHARS)
+                .collect::<String>()
+        })
+        .filter(|reason| !reason.trim().is_empty())
+        .collect();
+    let mut kept: Vec<JobFinding> = reasons
+        .iter()
+        .take(MAX_FINDINGS)
+        .map(|reason| JobFinding {
+            reason: reason.clone(),
+        })
+        .collect();
+    if reasons.len() > MAX_FINDINGS {
+        let more = reasons.len() - MAX_FINDINGS + 1;
+        kept.truncate(MAX_FINDINGS - 1);
+        kept.push(JobFinding {
+            reason: format!("{more} more findings were not kept."),
+        });
+    }
+    kept
+}
+
+/// One job's latest finished run on one server, for the overview across
+/// servers. Listed only where the owner allows the job right now.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct JobFindingsView {
+    pub server_id: ServerId,
+    pub server_name: String,
+    pub plugin_id: String,
+    pub plugin_name: String,
+    pub contribution_id: String,
+    pub title: String,
+    pub run_id: String,
+    pub state: JobRunState,
+    pub attended: bool,
+    pub finished_at: String,
+    pub findings: Vec<JobFinding>,
+}
+
+/// Every allowed job's latest finished run, across servers (T057). Read
+/// from memory only: it runs nothing and contacts no server.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
+pub struct FindingsState {
+    pub contract_version: u32,
+    pub entries: Vec<JobFindingsView>,
+}
+
+impl FindingsState {
+    pub fn new(mut entries: Vec<JobFindingsView>) -> Self {
+        // Findings first, then by server and job.
+        entries.sort_by(|a, b| {
+            a.findings
+                .is_empty()
+                .cmp(&b.findings.is_empty())
+                .then_with(|| a.server_name.cmp(&b.server_name))
+                .then_with(|| a.title.cmp(&b.title))
+        });
+        Self {
+            contract_version: CONTRACT_VERSION,
+            entries,
+        }
+    }
 }
 
 /// What InfraWerf shows the owner before a job's action runs.
@@ -97,6 +205,9 @@ pub fn typescript_contracts(config: &Config) -> String {
         JobRunView::decl(config),
         JobAsk::decl(config),
         JobsState::decl(config),
+        JobFinding::decl(config),
+        JobFindingsView::decl(config),
+        FindingsState::decl(config),
     ]
     .into_iter()
     .map(|d| format!("export {d}\n"))

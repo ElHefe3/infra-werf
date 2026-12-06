@@ -2,7 +2,7 @@
   "id": "org.example.systemd-backups",
   "name": "Systemd backups",
   "version": "1.0.0",
-  "api_version": 2,
+  "api_version": 3,
   "description": "Shows which backup services failed or are stuck restarting, and when each last finished, read with systemctl and no root.",
   "author": "The InfraWerf contributors",
   "license": "MIT OR Apache-2.0",

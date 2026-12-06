@@ -181,10 +181,18 @@ The plugin API version is one whole number.
 
 1. **When it increases.** The number goes up whenever a plugin written for the previous version could behave differently, or a manifest could mean something different. That includes every new manifest field, extension point or capability, because unknown names are refused rather than ignored.
 2. **What does not increase it.** Clearer wording of a message, a new InfraWerf feature that plugins cannot see, and fixes that make InfraWerf match this document.
-3. **What InfraWerf accepts.** Each InfraWerf release accepts every API version from its oldest supported version to its current one, and treats a manifest exactly as the version it declares defines. Today that is versions 1 and 2.
+3. **What InfraWerf accepts.** Each InfraWerf release accepts every API version from its oldest supported version to its current one, and treats a manifest exactly as the version it declares defines. Today that is versions 1, 2 and 3.
 4. **Newer plugins.** A plugin that declares a newer API version than InfraWerf has is refused with `newer_api_version` and a message naming both versions. It is never loaded with unknown parts ignored.
 5. **Retiring a version.** Support for an old API version is dropped only in a release whose notes say so, and never in the same release that introduces its replacement.
 6. **The plugin's own version** (`version`) is separate. It follows Semantic Versioning and says nothing about API compatibility.
+
+## Changes in v3
+
+v3 is the version S13 builds; more of its changes will be listed here as they land.
+
+- A job's result may carry `findings`: things that need the owner's attention, shown on the server's card, in the job's last run and in the Findings view across servers ([plugin logic](logic.md#findings)). In a v1 or v2 plugin, a `findings` key in the result is ordinary data, as before.
+
+Nothing was removed and no v2 rule changed, so a v2 manifest means what it always did.
 
 ## Changes in v2
 

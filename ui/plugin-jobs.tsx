@@ -7,6 +7,7 @@ import { date } from "./workspace-parts";
 import { Dialog } from "./dialog";
 import { hideViews } from "./plugin-view";
 import { describeJobRun, MIN_SCHEDULE_MINUTES, scheduleLabel } from "./plugin-jobs-model";
+import { attentionLabel } from "./findings";
 const client = createWorkspaceClient();
 
 // Plugin jobs (S12/F24/T049, owner decision D061). A job is the plugin's own
@@ -79,6 +80,7 @@ export function PluginJobs({ server, disabled, openPlugin }: { server: MapServer
         <small className="muted">{scheduleLabel(job.schedule)} · <button className="text-button" onClick={() => openPlugin(job.plugin_id)}>Schedule and sudo settings</button></small>
         {run ? <div className="job-run" aria-label={`${job.title} last run`}>
           <p className={`pack-value ${run.state}`}>{describeJobRun(run)}</p>
+          {run.findings.length > 0 && <div className="job-findings"><p className="pack-value unhealthy">⚑ {attentionLabel(run.findings.length)}</p><ul aria-label={`${job.title} findings`}>{run.findings.map((finding, index) => <li key={index}>{finding.reason}</li>)}</ul></div>}
           {run.actions.length > 0 && <ul aria-label={`${job.title} actions`}>{run.actions.map((action, index) => <li key={index}>{(job.job.actions ?? []).find(a => a.id === action.action_id)?.title ?? action.action_id} on {action.workload || "—"}: {action.outcome}{action.message ? ` · ${action.message}` : ""}</li>)}</ul>}
           {run.outcome && run.outcome.logs.length > 0 && <pre className="job-logs" aria-label={`${job.title} log`}>{run.outcome.logs.join("\n")}</pre>}
           <small>Started <time dateTime={run.started_at}>{date(run.started_at)}</time>{run.attended ? " by you" : " by its schedule"}{run.finished_at ? ` · ended ${date(run.finished_at)}` : ""}</small>

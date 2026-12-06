@@ -14,6 +14,7 @@ import { SettingsScreen } from "./app-settings";
 import { Dialog } from "./dialog";
 import { PluginActionDialog, PluginViewPanel, usePluginViews, viewTabId } from "./plugin-view";
 import { JobAskDialog } from "./plugin-jobs";
+import { FindingsOverview } from "./findings";
 import { MenuSystem, useMenu } from "./menu";
 import type { View } from "./menu-model";
 import type { MonitoringState, PackMapState } from "./contracts.gen";
@@ -276,6 +277,7 @@ function App() {
               {view === "settings" && extensions && <SettingsScreen sections={extensions.appSettings} monitoring={monitoring} client={client} reload={reloadLive} resetMenu={menu.reset} servers={state.servers} pluginFocus={pluginFocus} setPluginFocus={setPluginFocus} />}
               {view === "inventory" && <SavedInventory state={state} query={query} open={open} />}
               {view === "activity" && <div className="activity-view"><h2>Workspace activity</h2><p>Timestamped reachability, inventory and lifecycle changes. Use Settings to set history retention.</p><ActivityList state={state} /></div>}
+              {view === "findings" && <FindingsOverview open={id => { setWorkspaceTab("builtin.tab.plugin-data"); setSelected(id); setWorkspace(id); }} />}
               {view === "transfers" && <TransferQueue rows={transfers.rows} failure={transfers.failure} retry={id => { setWorkspaceTab(TAB.files); setSelected(id); setWorkspace(id); }} />}
             </>}
             

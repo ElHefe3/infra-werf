@@ -106,10 +106,18 @@ impl Workspace {
                 }
             })
             .collect();
+        // Allowed jobs whose latest run found something mark their server.
+        let attention = self
+            .job_findings()?
+            .entries
+            .into_iter()
+            .filter(|entry| !entry.findings.is_empty())
+            .collect();
         Ok(PackMapState {
             contract_version: CONTRACT_VERSION,
             badges,
             relationship_kinds,
+            attention,
         })
     }
 

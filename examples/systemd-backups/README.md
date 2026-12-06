@@ -2,7 +2,7 @@
 
 A plugin for a real need: knowing whether your servers' backups ran. It suits backups that run as systemd services, usually started by timers (restic, borgmatic, rsync scripts and the like), whatever tool they use. It reads everything with `systemctl` through your own SSH access. It needs no root, never sees a backup repository or its password, and changes nothing.
 
-It is built only with InfraWerf's public plugin API (v2) and is the example the [plugin documentation](../../docs/plugin-api/README.md) points to for packs and jobs together.
+It is built only with InfraWerf's public plugin API (v3) and is the example the [plugin documentation](../../docs/plugin-api/README.md) points to for packs and jobs together.
 
 ## What it adds
 
@@ -15,7 +15,7 @@ It is built only with InfraWerf's public plugin API (v2) and is the example the 
 | Last finished | Plugin data tab, for a backup you choose | When its last run ended. |
 | Restarts since started | Plugin data tab, for a backup you choose | How often systemd restarted it. A rising number means a restart loop. |
 | Started by | Plugin data tab, for a backup you choose | The timer that starts it. |
-| Check backups | A job in the Plugin data tab | Finds every system service with "backup" in its name in the server's saved inventory. For each, it reads the last result, last finish and restarts, then writes one line per backup and how many are failing. Each backup's last result then shows in the Plugin data tab. You can run it or set a schedule for it. |
+| Check backups | A job in the Plugin data tab | Finds every system service with "backup" in its name in the server's saved inventory. For each, it reads the last result, last finish and restarts, then writes one line per backup and how many are failing. Each backup's last result then shows in the Plugin data tab, and each failing backup is a finding: the server's card shows "⚑ Check backups: N need attention", and **Findings** in the main menu lists them across every server where you allow the plugin. You can run it or set a schedule for it. |
 
 ## Install and allow
 
@@ -43,4 +43,3 @@ Each of these is a gap in the plugin API, recorded as a ticket ([F26](../../agen
 
 - **Not only backups in the failing list.** A pack argument cannot contain `*`, so the plugin cannot ask for `*-backup.service` alone (T054).
 - **No next run.** A parameter cannot become `<name>.timer`. User-scope backup workers cannot be chosen at all (T055).
-- **"Finished" even when backups failed.** A job cannot flag findings on the server's card. There is also no overview across servers (T057).

@@ -588,3 +588,11 @@ img.app-icon { padding: 4px; background: rgba(255, 255, 255, .85); }
 .close-choices { display: grid; gap: 8px; margin-top: 6px; }
 .close-choices button { display: grid; gap: 3px; text-align: left; padding: 10px 14px; width: 100%; }
 .close-choices button span { font-size: 12px; font-weight: 400; opacity: .8; line-height: 1.4; }
+/* T057: job findings, the server-card mark and the overview across servers. */
+.pack-badge.attention{font-weight:600}
+.job-findings ul,.finding-reasons{margin:4px 0 6px 18px;padding:0;font-size:12px}
+.findings-view{display:grid;gap:12px;max-width:860px}
+.findings-view section{display:grid;gap:8px}
+.finding-entry{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;gap:4px}
+.finding-entry header{display:flex;gap:8px;align-items:center}.finding-entry header .text-button{margin-left:auto}
+.finding-entry.attention{border-color:#ecd3cc}

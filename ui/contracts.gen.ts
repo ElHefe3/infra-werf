@@ -413,7 +413,12 @@ export type PackRelationshipKindView = { plugin_id: string, plugin_name: string,
  * a relationship only when both of its servers are listed.
  */
 server_ids: Array<ServerId>, };
-export type PackMapState = { contract_version: number, badges: Array<PackBadgeView>, relationship_kinds: Array<PackRelationshipKindView>, };
+export type PackMapState = { contract_version: number, badges: Array<PackBadgeView>, relationship_kinds: Array<PackRelationshipKindView>,
+/**
+ * Allowed jobs whose latest run found something that needs the
+ * owner's attention, to mark their server's card (T057).
+ */
+attention: Array<JobFindingsView>, };
 export type PackAppView = { plugin_id: string, plugin_name: string, contribution_id: string, title: string, port: number, path: string, };
 export type PackAppsState = { contract_version: number, server_id: ServerId, apps: Array<PackAppView>, };
 export type InstallSource = { "kind": "folder", path: string, } | { "kind": "archive", path: string, } | { "kind": "address", url: string, };
@@ -518,7 +523,13 @@ export type JobRunView = { run_id: string, plugin_id: string, contribution_id: s
 /**
  * Started by the owner (true) or by a schedule.
  */
-attended: boolean, started_at: string, finished_at: string | null, state: JobRunState, outcome: SandboxOutcome | null, actions: Array<JobActionRecord>, };
+attended: boolean, started_at: string, finished_at: string | null, state: JobRunState, outcome: SandboxOutcome | null, actions: Array<JobActionRecord>,
+/**
+ * What a finished run found that needs the owner's attention, read
+ * from its result (plugin API v3). Separate from success or failure:
+ * a run with findings is done, and its schedule keeps running.
+ */
+findings: Array<JobFinding>, };
 export type JobAsk = { id: string, run_id: string, plugin_name: string, server_name: string, job_title: string, action_title: string, effect: string, control: JobControl, target: JobTarget, workload: string,
 /**
  * The workload needs sudo: the owner types the password, which is used
@@ -526,6 +537,13 @@ export type JobAsk = { id: string, run_id: string, plugin_name: string, server_n
  */
 requires_sudo: boolean, };
 export type JobsState = { contract_version: number, server_id: ServerId, jobs: Array<JobEntry>, runs: Array<JobRunView>, };
+export type JobFinding = {
+/**
+ * A short reason, as the job wrote it, without control characters.
+ */
+reason: string, };
+export type JobFindingsView = { server_id: ServerId, server_name: string, plugin_id: string, plugin_name: string, contribution_id: string, title: string, run_id: string, state: JobRunState, attended: boolean, finished_at: string, findings: Array<JobFinding>, };
+export type FindingsState = { contract_version: number, entries: Array<JobFindingsView>, };
 export type TrustLevel = "read_only" | "confirm_changes" | "trusted_automation";
 export type CapabilityKind = "read" | "change" | "elevation";
 export type PluginStatus = "disabled" | "enabled" | "changed_since_review" | "files_changed";
@@ -615,7 +633,12 @@ failures: number,
  * Paused after too many failures; set it again to resume.
  */
 paused: boolean, };
-export type JobEntry = { plugin_id: string, plugin_name: string, contribution_id: string, title: string, job: JobSpec, trust: TrustLevel, schedule: JobSchedule | null,
+export type JobEntry = { plugin_id: string,
+/**
+ * The plugin API version its manifest declares; it decides how the
+ * job's result is read (findings from v3).
+ */
+api_version: number, plugin_name: string, contribution_id: string, title: string, job: JobSpec, trust: TrustLevel, schedule: JobSchedule | null,
 /**
  * Declared actions the owner granted a sudo exception for here.
  */

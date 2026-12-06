@@ -252,6 +252,9 @@ pub struct PackMapState {
     pub contract_version: u32,
     pub badges: Vec<PackBadgeView>,
     pub relationship_kinds: Vec<PackRelationshipKindView>,
+    /// Allowed jobs whose latest run found something that needs the
+    /// owner's attention, to mark their server's card (T057).
+    pub attention: Vec<crate::plugin_jobs::JobFindingsView>,
 }
 
 /// An application a pack names, allowed on one server. It is always on the

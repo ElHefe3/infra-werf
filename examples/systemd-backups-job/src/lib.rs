@@ -11,6 +11,8 @@
 //!    workload's `id`, never its name): `last-result`,
 //!    `last-finished` and `restarts`.
 //! 3. It logs one line per backup and sets a result the owner can read.
+//!    Each failing backup is also a finding (plugin API v3), which marks
+//!    the server's card and lists it under Findings across servers.
 //!
 //! The job finishes with exit code 0 even when it finds a failed backup:
 //! finding a problem is the job working. It exits with 1 only when it could
@@ -96,6 +98,14 @@ impl Backup {
         self.result.as_deref().is_some_and(|r| r != "success")
             || self.restarts.as_deref().is_some_and(|n| n != "0")
     }
+    /// Why it needs attention, for a finding.
+    fn reason(&self) -> String {
+        let result = self.result.as_deref().unwrap_or("not known");
+        match self.restarts.as_deref().filter(|n| *n != "0") {
+            Some(n) => format!("{}: {result}, {n} restarts", self.unit),
+            None => format!("{}: {result}", self.unit),
+        }
+    }
     fn line(&self) -> String {
         let field = |v: &Option<String>| {
             v.as_deref()
@@ -168,6 +178,11 @@ pub extern "C" fn run() -> i32 {
     ));
     finish(&json!({
         "failing": failing,
+        "findings": backups
+            .iter()
+            .filter(|b| b.failing())
+            .map(|b| json!({ "reason": b.reason() }))
+            .collect::<Vec<_>>(),
         "backups": backups.iter().map(|b| json!({
             "unit": b.unit,
             "result": b.result,

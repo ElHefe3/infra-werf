@@ -738,3 +738,51 @@ fn the_owner_level_is_refused_for_a_plugin_the_owner_did_not_install_and_disabli
         SafetyLevel::Sandboxed
     );
 }
+
+/// T057: a job's findings, read from its result only for plugin API v3.
+#[test]
+fn findings_are_read_only_from_a_v3_result_and_bounded() {
+    use atlas_core::plugin_jobs::{MAX_FINDING_CHARS, MAX_FINDINGS, findings};
+    let result = serde_json::json!({
+        "checked": 3,
+        "findings": [
+            { "reason": "fixture-backup.service: exit-code" },
+            { "reason": "  loop\u{7}backup\nrestarting  " },
+            { "reason": "   " },
+            { "note": "no reason" },
+            "plain text",
+        ],
+    });
+    // An older plugin's result means what it always did.
+    assert!(findings(2, Some(&result)).is_empty());
+    let found: Vec<String> = findings(3, Some(&result))
+        .into_iter()
+        .map(|f| f.reason)
+        .collect();
+    assert_eq!(
+        found,
+        [
+            "fixture-backup.service: exit-code",
+            "loop backup restarting"
+        ]
+    );
+    // No result, no list, or a list of nothing readable: no findings.
+    assert!(findings(3, None).is_empty());
+    assert!(findings(3, Some(&serde_json::json!({ "findings": "two" }))).is_empty());
+    assert!(findings(3, Some(&serde_json::json!({ "findings": [] }))).is_empty());
+    // Long reasons are cut; past the bound the rest are counted.
+    let many: Vec<Value> = (0..MAX_FINDINGS + 5)
+        .map(|n| serde_json::json!({ "reason": format!("{n}{}", "x".repeat(400)) }))
+        .collect();
+    let kept = findings(3, Some(&serde_json::json!({ "findings": many })));
+    assert_eq!(kept.len(), MAX_FINDINGS);
+    assert!(
+        kept[..MAX_FINDINGS - 1]
+            .iter()
+            .all(|f| f.reason.chars().count() == MAX_FINDING_CHARS)
+    );
+    assert_eq!(
+        kept.last().unwrap().reason,
+        "6 more findings were not kept."
+    );
+}

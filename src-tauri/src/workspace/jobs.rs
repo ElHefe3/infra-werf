@@ -20,8 +20,8 @@ use atlas_core::plugin_host::{
     ACTION_JOB_ACTION, ACTION_JOB_RUN, ActivityOutcome, DueSchedule, JobSource, Refusal,
 };
 use atlas_core::plugin_jobs::{
-    ASK_TIMEOUT_SECONDS, JobActionRecord, JobAsk, JobRunState, JobRunView, JobsState,
-    RUN_DEADLINE_SECONDS,
+    ASK_TIMEOUT_SECONDS, FindingsState, JobActionRecord, JobAsk, JobFindingsView, JobRunState,
+    JobRunView, JobsState, RUN_DEADLINE_SECONDS,
 };
 use atlas_core::plugin_sandbox::{HostError, SandboxHost, SandboxStop};
 use atlas_core::workloads::{WorkloadAction, WorkloadKind, workload_control_requires_sudo};
@@ -493,6 +493,59 @@ impl Workspace {
         let _ = ASK_EMITTER.set(emit);
     }
 
+    /// Every job the owner allows right now, on every server, with its latest
+    /// finished run and what it found (T057). It reads saved settings and
+    /// memory only. A server where the job is no longer allowed is left out,
+    /// whatever its earlier runs found.
+    pub fn job_findings(&self) -> Result<FindingsState, AtlasError> {
+        let directory = self.plugins_directory();
+        let allowed = self.with_store(|store| {
+            store
+                .snapshot()?
+                .servers
+                .into_iter()
+                .map(|server| {
+                    Ok((
+                        server.id.clone(),
+                        server.name,
+                        store.plugin_jobs(&directory, &server.id)?,
+                    ))
+                })
+                .collect::<Result<Vec<_>, AtlasError>>()
+        })?;
+        let runs = self.jobs.runs.lock().map_err(|_| failure())?;
+        let mut entries = Vec::new();
+        for (server_id, server_name, jobs) in allowed {
+            for job in jobs.into_iter().map(|source| source.entry) {
+                let latest = runs
+                    .values()
+                    .filter(|run| {
+                        run.server_id == server_id
+                            && run.plugin_id == job.plugin_id
+                            && run.contribution_id == job.contribution_id
+                            && run.finished_at.is_some()
+                    })
+                    .max_by(|a, b| a.finished_at.cmp(&b.finished_at));
+                if let Some(run) = latest {
+                    entries.push(JobFindingsView {
+                        server_id: server_id.clone(),
+                        server_name: server_name.clone(),
+                        plugin_id: job.plugin_id,
+                        plugin_name: job.plugin_name,
+                        contribution_id: job.contribution_id,
+                        title: job.title,
+                        run_id: run.run_id.clone(),
+                        state: run.state,
+                        attended: run.attended,
+                        finished_at: run.finished_at.clone().unwrap_or_default(),
+                        findings: run.findings.clone(),
+                    });
+                }
+            }
+        }
+        Ok(FindingsState::new(entries))
+    }
+
     /// A server's jobs, with their latest runs.
     pub fn plugin_jobs(&self, server: &ServerId) -> Result<JobsState, AtlasError> {
         let directory = self.plugins_directory();
@@ -579,6 +632,7 @@ impl Workspace {
             state: JobRunState::Running,
             outcome: None,
             actions: Vec::new(),
+            findings: Vec::new(),
         };
         self.jobs
             .runs
@@ -673,9 +727,20 @@ impl Workspace {
             let _ = self
                 .with_store(|store| store.plugin_schedule_finished(&directory, due, outcome_word));
         }
+        // A run that did its work may report findings; they never make it
+        // fail, so its schedule keeps running (T057).
+        let findings = if state == JobRunState::Done {
+            atlas_core::plugin_jobs::findings(
+                host.source.entry.api_version,
+                outcome.result.as_ref(),
+            )
+        } else {
+            Vec::new()
+        };
         if let Ok(mut runs) = self.jobs.runs.lock() {
             if let Some(view) = runs.get_mut(&run_id) {
                 view.state = state;
+                view.findings = findings;
                 view.finished_at = Some(chrono::Utc::now().to_rfc3339());
                 view.outcome = Some(outcome);
                 view.actions = std::mem::take(&mut host.actions);

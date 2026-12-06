@@ -22,7 +22,9 @@ use std::collections::BTreeSet;
 use ts_rs::TS;
 
 /// The plugin API this InfraWerf implements.
-pub const PLUGIN_API_VERSION: u32 = 2;
+pub const PLUGIN_API_VERSION: u32 = 3;
+/// From this version a job's result may carry findings (T057).
+pub const FINDINGS_API_VERSION: u32 = 3;
 /// The oldest plugin API this InfraWerf still accepts.
 pub const MIN_PLUGIN_API_VERSION: u32 = 1;
 pub const MANIFEST_FILE: &str = "infrawerf-plugin.json";

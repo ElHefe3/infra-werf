@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { pinAware } from "./pin-model.ts";
-import type { MonitoringState, MonitoringPolicy, TunnelInfo, TunnelRequest, AppDiscovery, ExtensionCatalogue, PluginsState, PluginActivityLog, TrustLevel, Capability, PackServerState, PackMapState, PackAppsState, InstallRequest, InstallReport, UpdatePreview, PluginViewsState, ViewActionState, JobsState, JobAsk, SettingReading, SettingValue, SyncStatus, PolicyState, WorkState, CloseMode } from "./contracts.gen";
+import type { MonitoringState, MonitoringPolicy, TunnelInfo, TunnelRequest, AppDiscovery, ExtensionCatalogue, PluginsState, PluginActivityLog, TrustLevel, Capability, PackServerState, PackMapState, PackAppsState, InstallRequest, InstallReport, UpdatePreview, PluginViewsState, ViewActionState, JobsState, FindingsState, JobAsk, SettingReading, SettingValue, SyncStatus, PolicyState, WorkState, CloseMode } from "./contracts.gen";
 import { CONTRACT_VERSION, type AddRelationship, type AddServer, type MapState, type UpdateServer, type WorkspaceStatus, type OperationTicket, type SshVerification, type FileSession, type FileAction, type FileResult, type FileChange, type FileMutationPreview, type FileMutationReceipt, type LocalSelection, type TransferView, type ElevationPreview, type ElevationReceipt, type ProtectedPlacementRequest, type ProtectedPlacementStage, type ProtectedPlacementReceipt, type HealthProbeConfig, type HealthSnapshot, type InventoryRefreshResult, type TerminalPoll, type WorkloadInspection, type WorkloadAction, type WorkloadControlPreview, type WorkloadControlReceipt } from "./contracts.gen.ts";
 
 export type NativeTransport = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
@@ -53,6 +53,7 @@ export function createWorkspaceClient(transport: NativeTransport = pinAware(invo
     packApps: (serverId: string) => request<PackAppsState>("pack_apps", { serverId }),
     openPackApp: (serverId: string, pluginId: string, contributionId: string) => request<TunnelInfo>("pack_app_open", { serverId, pluginId, contributionId }),
     pluginJobs: (serverId: string) => request<JobsState>("plugin_jobs", { serverId }),
+    jobFindings: () => request<FindingsState>("job_findings"),
     runJob: (serverId: string, pluginId: string, contributionId: string) => transport<string>("plugin_job_run", { serverId, pluginId, contributionId }),
     answerJob: (id: string, run: boolean, password: string | null) => transport<void>("plugin_job_answer", { id, run, password }),
     jobAsks: () => transport<JobAsk[]>("plugin_job_asks"),

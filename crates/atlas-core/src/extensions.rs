@@ -612,6 +612,13 @@ pub fn builtin_with(disabled: &[String]) -> ExtensionRegistry {
             &[ReadSavedState],
         ),
         (
+            "builtin.menu.findings",
+            MenuItem,
+            "Findings",
+            45,
+            &[ReadSavedState],
+        ),
+        (
             "builtin.menu.servers",
             MenuItem,
             "Servers & monitoring",
@@ -846,6 +853,7 @@ mod tests {
                 "Inventory",
                 "Transfers",
                 "Activity",
+                "Findings",
                 "Servers & monitoring",
                 "Settings"
             ]

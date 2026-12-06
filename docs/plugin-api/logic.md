@@ -71,7 +71,7 @@ Only these three, from the module `infrawerf`. A module that imports anything el
 | --- | --- | --- |
 | `call` | `(ptr: i32, len: i32) -> i64` | Calls a host function. The request at `ptr` is JSON: `{"function": "<name>", "args": {...}}`. The answer is JSON written into memory from `alloc`. The return value is `(ptr << 32) \| len` of the answer. |
 | `log` | `(ptr: i32, len: i32)` | Adds a line of text to the run's log. |
-| `result` | `(ptr: i32, len: i32)` | Sets the run's result, which must be JSON. |
+| `result` | `(ptr: i32, len: i32)` | Sets the run's result, which must be JSON. From plugin API v3 it may carry [findings](#findings). |
 
 An answer is `{"ok": <value>}` or `{"error": "<code>", "message": "<sentence>"}`. Error codes: `not_granted`, `unknown_function`, `unknown_server`, `bad_request`, `too_large`, `unavailable`, and for `control` also `unknown_action`, `unknown_workload`, `ambiguous_workload`, `wrong_target`, `needs_confirmation`, `no_elevation_exception`, `sudo_never_unattended`, `declined`, `no_answer` (5 minutes passed), `no_password`, `cancelled` and `failed`, or the permission refusal that applies, such as `trust_too_low`, `not_granted` or `plugin_disabled`.
 
@@ -88,6 +88,27 @@ Each host function needs exactly one capability on the server the run is for.
 | `control` | `control_workloads` | Asks for one declared action: `{"action": "<id>", "workload": "<name>"}` or `"workload_id"` instead of a name. See [actions](#actions). The answer is the observed outcome. |
 
 Each call is decided against the owner's permissions at that moment and is in the plugin activity log, allowed or refused.
+
+## Findings
+
+From plugin API v3, a job can say that what it checked needs the owner's attention, without failing. Its result carries a list of findings, each with a short reason:
+
+```json
+{
+  "failing": 2,
+  "findings": [
+    { "reason": "restic-backup.service: exit-code" },
+    { "reason": "borgmatic.service: exit-code, 12 restarts" }
+  ]
+}
+```
+
+- **Only when the run is done.** Findings are read when the module returns 0. A failed or cancelled run has none; it already shows as failed.
+- **Not a failure.** A run with findings is done, and its schedule keeps running. A failing exit code is still for "could not check".
+- **Where the owner sees them.** The job's last run in the Plugin data tab lists them, the server's card shows "⚑ <job>: N need attention", and the Findings view in the main menu lists every allowed job's latest run across servers, findings first.
+- **Only where allowed.** A server where the owner no longer allows the job drops out of the Findings view and loses its mark at once, whatever its earlier runs found.
+- **Limits.** Items without a text `reason`, and empty reasons, are skipped. Control characters become spaces, a reason is cut to 160 characters, and past 20 findings the rest are counted in one line. Findings stay in memory with the run.
+- **Older plugins.** In a v1 or v2 plugin, `findings` in a result is ordinary data and marks nothing.
 
 ## Limits
 

@@ -14,7 +14,7 @@ Read [SCOPE.md](../SCOPE.md) for access boundaries; use [AGENT.md](../AGENT.md) 
 
 Found while building `examples/systemd-backups`; see [T051 acceptance](../evidence/T051-acceptance.md). T082 and T083 were found while building the Updates plugin ([T077](F33-update-cve-report.md)).
 
-The owner activated S13 on 2026-12-05, first of all to unblock the updates overview across servers ([S21](../scopes/S21-update-overview.md)). T056 is done; T057 is ready.
+The owner activated S13 on 2026-12-05, first of all to unblock the updates overview across servers ([S21](../scopes/S21-update-overview.md)). T056 is done. T057 is built and waits for the owner's review of the overview ([draft evidence](../evidence/T057-acceptance.md)).
 
 ## T054 — Patterns in pack arguments
 
@@ -126,7 +126,7 @@ None beyond the scope's.
 
 ## T057 — Job findings and an overview across servers
 
-<!-- atlas-ticket: {"id":"T057","feature":"F26","status":"ready","depends_on":["T051","T056"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T057","feature":"F26","status":"in_progress","depends_on":["T051","T056"],"evidence":null} -->
 
 ### Outcome and included work
 
@@ -147,7 +147,7 @@ Let a job's result carry findings (attention, with a short reason) that a badge 
 
 ### Acceptance criteria
 
-- [ ] The reference plugin's failed backups mark the server's card and its job, without pausing the schedule.
+- [x] The reference plugin's failed backups mark the server's card and its job, without pausing the schedule.
 - [ ] One place lists failed backups across every allowed server.
 
 ### Verification
@@ -156,7 +156,7 @@ Core and native tests; owner review of the overview.
 
 ### Evidence and closure
 
-None yet.
+Draft: [T057 acceptance](../evidence/T057-acceptance.md). Native suites pass on a release build, 2026-12-06; owner review of the overview pending.
 
 ### Stop conditions
 

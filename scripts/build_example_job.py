@@ -23,8 +23,11 @@ BUILT = CRATE / "target" / "wasm32-unknown-unknown" / "release" / "systemd_backu
 
 
 def main() -> int:
-    cargo_home = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo")).resolve()
-    remaps = [f"--remap-path-prefix={cargo_home}=/cargo", f"--remap-path-prefix={ROOT}=/src"]
+    # Both as written and resolved: ~/.cargo may be a link to another drive.
+    raw = [Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo")), Path.home() / ".cargo"]
+    homes = dict.fromkeys([*raw, *(p.resolve() for p in raw)])
+    cargo_home = raw[0].resolve()
+    remaps = [f"--remap-path-prefix={home}=/cargo" for home in homes] + [f"--remap-path-prefix={ROOT}=/src"]
     env = dict(os.environ, RUSTFLAGS=" ".join(remaps), CARGO_ENCODED_RUSTFLAGS="\x1f".join(remaps))
     subprocess.run(
         ["cargo", "build", "--release", "--locked", "--target", "wasm32-unknown-unknown",
