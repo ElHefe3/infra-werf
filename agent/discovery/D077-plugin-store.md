@@ -1,6 +1,6 @@
 # D077 — A plugin store on top of today's install path
 
-Date: 2026-12-05. State: open; four decisions are the owner's (below). Affected tickets: T084, T085, T086. Related: [S22](../scopes/S22-plugin-store.md), [F36](../features/F36-plugin-store.md), [D058](D058-plugin-install-sources-and-signatures.md), [F22](../features/F22-plugin-install-integrity.md).
+Date: 2026-12-05. State: decided 2026-12-06 (below); four decisions were the owner's. Affected tickets: T084, T085, T086. Related: [S22](../scopes/S22-plugin-store.md), [F36](../features/F36-plugin-store.md), [D058](D058-plugin-install-sources-and-signatures.md), [F22](../features/F22-plugin-install-integrity.md).
 
 ## Why this matters
 
@@ -29,6 +29,17 @@ Fetching a catalog is a new kind of request, but of the same sort as T045: an ad
 2. **A built-in first-party catalog.** Shipping the owner's key inside InfraWerf makes setup one click, but changes D058's rule that InfraWerf trusts no key by itself. Keeping the rule means adding the catalog once by hand.
 3. **Automatic update checks.** Today InfraWerf goes online only when the owner presses a button. Scheduled checks would be new outbound traffic; proposed as a setting, off by default.
 4. **Third-party catalogs.** The same source mechanism covers them. Proposed: allowed later, with Read-only as the only trust level offered at first install from them.
+
+## Decided (2026-12-06)
+
+Asked for the next feature, the owner activated S22 and chose:
+
+1. **Hosting: make `infrawerf-plugins` public.** Done first: the Updates harness's real host4 output was replaced by a made-up Arch sample. The catalog is served from the repository (`catalog/index.json` on `main`, through `raw.githubusercontent.com`), and each archive is a GitHub release asset. The old output is still in the repository's history (commit `230e18e`); the owner decides whether to publish with that history or a fresh one.
+2. **Built-in first-party key.** This changes D058's "no key is trusted by default" for this one catalog only: InfraWerf ships its address and key, and still trusts no other key. Until the owner creates the key (`minisign -G`), `FIRST_PARTY_KEY` is empty and no catalog is built in.
+3. **Scheduled update checks: a setting, off by default.** Every 6 hours, every day or every week. A scheduled check only fetches catalogs; each fetch is logged as scheduled. Nothing is installed or updated without the owner.
+4. **Third-party catalogs: allowed, Read-only first.** Built now with the same mechanism: a plugin from a catalog the owner added can be enabled only Read-only the first time, enforced in the core.
+
+One change from the proposed design: entries carry `api_version` instead of a minimum InfraWerf version, because InfraWerf checks support by plugin API version. Format: [docs/plugin-api/catalog.md](../../docs/plugin-api/catalog.md).
 
 ## Order
 

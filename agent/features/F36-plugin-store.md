@@ -1,6 +1,6 @@
 # F36 — Plugin store
 
-<!-- atlas-feature: {"id":"F36","scope":"S22","depends_on":["F22","F26","F33"],"deferred":true} -->
+<!-- atlas-feature: {"id":"F36","scope":"S22","depends_on":["F22","F26","F33"],"deferred":false} -->
 
 ## Work packet
 
@@ -16,7 +16,7 @@ Context: the owner talked through a store on 2026-12-05. The design and four ope
 
 ## T084 — Signed releases and the first-party catalog
 
-<!-- atlas-ticket: {"id":"T084","feature":"F36","status":"deferred","depends_on":["T077"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T084","feature":"F36","status":"todo","depends_on":["T077"],"evidence":null} -->
 
 **Pillars:** P3, P4
 
@@ -46,7 +46,7 @@ Install both plugins from their published addresses on the installed build, with
 
 ### Evidence and closure
 
-None yet.
+Draft: [S22 progress](../evidence/S22-progress.md). The tools are built and tested with TEST keys (2026-12-06); acceptance waits for the owner's key, the public repository and the first signed release.
 
 ### Stop conditions
 
@@ -54,7 +54,7 @@ Stop if publishing would need the private key outside the owner's PC.
 
 ## T085 — Catalog sources and the Store tab
 
-<!-- atlas-ticket: {"id":"T085","feature":"F36","status":"deferred","depends_on":["T084","T046"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T085","feature":"F36","status":"todo","depends_on":["T084","T046"],"evidence":null} -->
 
 **Pillars:** P2, P4, P5
 
@@ -87,7 +87,7 @@ Core tests for the catalog and each refusal; a native suite against a loopback H
 
 ### Evidence and closure
 
-None yet.
+Draft: [S22 progress](../evidence/S22-progress.md). Built 2026-12-06; the native `plugin-store` suite passes. Waits for T084's first signed catalog and the owner's review.
 
 ### Stop conditions
 
@@ -95,7 +95,7 @@ Stop if the store would need InfraWerf to trust a key the owner did not choose, 
 
 ## T086 — Update checks from the store
 
-<!-- atlas-ticket: {"id":"T086","feature":"F36","status":"deferred","depends_on":["T085"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T086","feature":"F36","status":"todo","depends_on":["T085"],"evidence":null} -->
 
 **Pillars:** P4, P2
 
@@ -125,7 +125,7 @@ Core tests; the `plugin-update` native suite extended with a catalog; owner revi
 
 ### Evidence and closure
 
-None yet.
+Draft: [S22 progress](../evidence/S22-progress.md). Built 2026-12-06 with T085; the same suite covers update checks, the different-key refusal and the schedule.
 
 ### Stop conditions
 
