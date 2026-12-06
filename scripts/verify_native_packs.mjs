@@ -169,7 +169,7 @@ try {
   await invoke('plugin_set_grant', { pluginId: FIXTURE, serverId: host.id, capabilities: CAPS });
   await workspace.getByRole('tab', { name: 'Services', exact: true }).click();
   await workspace.getByRole('tab', { name: 'Plugin data', exact: true }).click();
-  await expect(data.getByRole('article')).toHaveCount(8);
+  await expect(data.getByRole('article')).toHaveCount(13);
   // Permission changes forget what packs observed.
   await expect(card('Kernel version')).toContainText('Not run yet.');
   const picker = card('Service name').getByLabel('Service name unit', { exact: true });

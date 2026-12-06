@@ -279,14 +279,14 @@ try {
     const id = await invoke('plugin_job_run', { serverId, pluginId: ERRORS, contributionId: 'errors' });
     let run;
     await expect.poll(async () => { run = (await invoke('plugin_jobs', { serverId })).runs.find(r => r.run_id === id); return run?.state ?? 'waiting'; }, { timeout: 60000 }).not.toMatch(/waiting|running/);
-    return run.outcome.logs.map(line => JSON.parse(line));
+    return run.outcome.logs; // Each log line is cut at 300 characters, so an answer is read by its start.
   };
   const answers = await errorsRun(host.id);
-  expect(answers.slice(0, 3).map(a => a.error)).toEqual(['unknown_command', 'unknown_workload', 'bad_request']);
-  expect(answers[3].ok.result.outcome).toBe('ok');
+  expect(answers.slice(0, 3).map(a => JSON.parse(a).error)).toEqual(['unknown_command', 'unknown_workload', 'bad_request']);
+  expect(answers[3]).toMatch(/^{"ok":{.*"outcome":"ok"/);
   // On a server InfraWerf cannot reach, the same command fails as failed, not as a refusal.
   const unreachable = await errorsRun(other.id);
-  expect(unreachable[3].error).toBe('failed');
+  expect(JSON.parse(unreachable[3]).error).toBe('failed');
   // Without run_approved_command the job is not offered at all, so not_granted
   // comes only from a withdrawal during a run (as before T058).
   await invoke('plugin_set_grant', { pluginId: ERRORS, serverId: host.id, capabilities: ['read_saved_state', 'ssh_session'] });

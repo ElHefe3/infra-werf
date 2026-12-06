@@ -538,12 +538,17 @@ impl SandboxHost for JobHost {
                     Err(failure) if failure.code == ErrorCode::Cancelled => {
                         Err(error("cancelled", "The run was cancelled."))
                     }
-                    // Checked above; refused now means the owner's settings
-                    // or the server's workloads changed while it started.
-                    Err(failure) if failure.code == ErrorCode::Denied => Err(error(
-                        "not_granted",
-                        "That command is not allowed on this server now, or the workload was not found on it.",
-                    )),
+                    // Refused after the checks above: ask again. If they
+                    // still pass, the owner allows it and InfraWerf could not
+                    // run it there (no SSH access, or the session did not find
+                    // the workload); otherwise say what changed.
+                    Err(failure) if failure.code == ErrorCode::Denied => {
+                        self.check_run_command(contribution, &parameters)?;
+                        Err(error(
+                            "failed",
+                            "InfraWerf could not run the command on this server: it has no SSH access there, or the server no longer has that workload.",
+                        ))
+                    }
                     Err(_) => Err(error(
                         "failed",
                         "The command could not be run on the server.",
