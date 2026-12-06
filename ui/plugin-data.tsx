@@ -30,7 +30,7 @@ export function describeResult(observation: PackObservation): string {
 function Result({ command, observation }: { command: PackCommandView; observation: PackObservation }) {
   const { result } = observation;
   const chosen = Object.values(observation.parameters);
-  const kind = packWorkloads(command);
+  const kind = packWorkloads({ ...command, observation });
   return <div className="pack-result">
     <p className={`pack-value ${result.health ?? (result.outcome === "ok" ? "ok" : "unknown")}`}>{chosen.length > 0 && <span className="muted">{chosen.join(", ")}: </span>}{describeResult(observation)}</p>
     {kind && kind.length > 0 && <ul className="pack-workloads" aria-label={`${command.title} workloads`}>{kind.map((row, index) => <li key={`${row.name}.${index}`}><span className="workload-icon">◆</span><span>{row.name}</span>{row.state && <span className="small-state">{row.state}</span>}</li>)}</ul>}
@@ -75,7 +75,9 @@ export function PluginData({ server, disabled, onBusy, openPlugin }: { server: M
           <code className="pack-argv" aria-label={`${command.title} command`}>{commandLine(command.argv)}</code>
           {command.parameters.map(parameter => { const id = `${key(command)}.${parameter.name}`; return <label key={parameter.name}><span>{`{${parameter.name}}`} is a {parameter.source} from this server’s saved inventory</span>
             <select aria-label={`${command.title} ${parameter.name}`} value={choices[id] ?? ""} onChange={event => setChoices(current => ({ ...current, [id]: event.target.value }))}><option value="">{parameter.choices.length ? "Choose…" : `No ${parameter.source} in saved inventory`}</option>{parameter.choices.map(choice => <option key={choice.id} value={choice.id}>{choice.name}</option>)}</select></label>; })}
-          {command.observation ? <Result command={command} observation={command.observation} /> : <p className="muted">Not run yet.</p>}
+          {command.results.length === 0 && <p className="muted">Not run yet.</p>}
+          {command.parameters.length > 0 && command.results.length > 1 && <p className="muted pack-results-note">The latest result for each {command.parameters.map(parameter => parameter.source).join(" and ")} it ran for, newest first.</p>}
+          {command.results.map(observation => <Result key={JSON.stringify(observation.parameters)} command={command} observation={observation} />)}
         </article>;
       })}
     </section>)}

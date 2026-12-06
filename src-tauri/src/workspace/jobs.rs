@@ -460,19 +460,15 @@ impl SandboxHost for JobHost {
                     .get("parameters")
                     .and_then(|p| serde_json::from_value(p.clone()).ok())
                     .unwrap_or_default();
-                match self.workspace.run_pack_command(
+                // This run's own observation, even if the same command ran
+                // for another workload meanwhile (T056).
+                match self.workspace.run_pack_observation(
                     &self.server,
                     self.plugin(),
                     contribution,
                     &parameters,
                 ) {
-                    Ok(state) => Ok(state
-                        .commands
-                        .into_iter()
-                        .find(|c| c.plugin_id == self.plugin() && c.contribution_id == contribution)
-                        .and_then(|c| c.observation)
-                        .map(|o| serde_json::to_value(o).unwrap_or(Value::Null))
-                        .unwrap_or(Value::Null)),
+                    Ok(observation) => Ok(serde_json::to_value(observation).unwrap_or(Value::Null)),
                     Err(failure) if failure.code == ErrorCode::Cancelled => {
                         Err(error("cancelled", "The run was cancelled."))
                     }

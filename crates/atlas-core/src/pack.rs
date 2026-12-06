@@ -157,7 +157,25 @@ pub struct PackCommandView {
     /// Set when the pack presents this table's rows as workloads of a kind
     /// named by `title`.
     pub workload_kind: Option<crate::plugin::PackWorkloadKind>,
+    /// The newest result, whatever it was run for; the first of `results`.
     pub observation: Option<PackObservation>,
+    /// The latest result for each set of parameters it was run with, newest
+    /// first, at most [`RESULTS_PER_COMMAND`] (T056).
+    pub results: Vec<PackObservation>,
+}
+
+/// The most results kept for one command on one server: one for each set of
+/// parameters it was run with. Older ones are dropped. They are held in
+/// memory only, like every pack result (T056).
+pub const RESULTS_PER_COMMAND: usize = 32;
+
+/// Keep `observation` as the latest result for its parameters: it replaces
+/// an older result for the same parameters, goes first, and the oldest
+/// results beyond [`RESULTS_PER_COMMAND`] are dropped.
+pub fn remember(results: &mut Vec<PackObservation>, observation: PackObservation) {
+    results.retain(|kept| kept.parameters != observation.parameters);
+    results.insert(0, observation);
+    results.truncate(RESULTS_PER_COMMAND);
 }
 
 /// What a pack badge says about one server. A small fixed set: a pack
@@ -484,6 +502,63 @@ pub fn typescript_contracts(config: &Config) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn observed(at: &str, unit: Option<&str>, value: &str) -> PackObservation {
+        PackObservation {
+            observed_at: at.into(),
+            fresh: true,
+            source: "backups.last-result".into(),
+            source_binding: "binding".into(),
+            parameters: unit
+                .map(|unit| BTreeMap::from([("unit".to_owned(), unit.to_owned())]))
+                .unwrap_or_default(),
+            result: PackResult {
+                outcome: PackOutcome::Ok,
+                value: Some(value.into()),
+                columns: Vec::new(),
+                rows: Vec::new(),
+                truncated: false,
+                health: None,
+            },
+        }
+    }
+
+    #[test]
+    fn one_result_is_kept_per_workload_newest_first_within_the_bound() {
+        let mut results = Vec::new();
+        remember(&mut results, observed("1", Some("a.service"), "success"));
+        remember(&mut results, observed("2", Some("b.service"), "failed"));
+        remember(&mut results, observed("3", Some("c.service"), "success"));
+        // Three backups, three results, the newest first.
+        let order: Vec<_> = results.iter().map(|r| r.observed_at.as_str()).collect();
+        assert_eq!(order, ["3", "2", "1"]);
+        // Running one again replaces its old result and moves it first.
+        remember(&mut results, observed("4", Some("a.service"), "failed"));
+        let order: Vec<_> = results
+            .iter()
+            .map(|r| (r.observed_at.as_str(), r.result.value.as_deref().unwrap()))
+            .collect();
+        assert_eq!(order, [("4", "failed"), ("3", "success"), ("2", "failed")]);
+        // Past the bound, the oldest go.
+        for n in 0..RESULTS_PER_COMMAND + 5 {
+            remember(
+                &mut results,
+                observed(&format!("x{n}"), Some(&format!("u{n}.service")), "success"),
+            );
+        }
+        assert_eq!(results.len(), RESULTS_PER_COMMAND);
+        assert_eq!(
+            results[0].observed_at,
+            format!("x{}", RESULTS_PER_COMMAND + 4)
+        );
+        assert!(results.iter().all(|r| r.observed_at.starts_with('x')));
+        // A command without parameters keeps exactly one result.
+        let mut single = Vec::new();
+        remember(&mut single, observed("1", None, "running"));
+        remember(&mut single, observed("2", None, "degraded"));
+        assert_eq!(single.len(), 1);
+        assert_eq!(single[0].result.value.as_deref(), Some("degraded"));
+    }
 
     fn command(extract: Extractor, healthy: Option<&[&str]>) -> PackCommand {
         PackCommand {

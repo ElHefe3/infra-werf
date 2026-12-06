@@ -9,7 +9,7 @@ A pack is a plugin made only of data. From plugin API v2, a contribution at the 
 - **Every run is checked again.** If the owner withdraws a permission, disables the plugin, or turns all plugins off, the next run is refused, and a run in flight is cancelled and its process on the server is killed. The same happens when a run hits the time limit.
 - **A command is a list of arguments, not a line of shell.** There are no pipes, redirects, variables, wildcards or quotes, because no shell reads it.
 - **No sudo, shells, interpreters or network clients.** See [the program rule](#the-program-rule).
-- **Results are not saved.** InfraWerf keeps the latest result of each command in memory until it closes or the plugin's permissions change. It never writes pack output to disk, and raw output never reaches the screen: only the extracted values do.
+- **Results are not saved.** InfraWerf keeps the latest result of each command for each workload it ran for, at most 32 per command and server, in memory until it closes or the plugin's permissions change. It never writes pack output to disk, and raw output never reaches the screen: only the extracted values do.
 
 InfraWerf cannot prove that a program only reads. The rules below stop mistakes and obvious abuse; the owner reading the command is the real check. Write commands an owner can judge at a glance.
 
@@ -220,7 +220,7 @@ These are the limits of InfraWerf's built-in collectors, enforced by the same co
 ## What the owner sees
 
 - **Settings → Plugins → your plugin** lists each command exactly as written, with its parameters and how its output is read, before the plugin is enabled.
-- **A server's Plugin data tab** lists the commands allowed on that server. Each has a Run button and shows its latest result with when it was read, whether it is still fresh (15 minutes) and which plugin produced it.
+- **A server's Plugin data tab** lists the commands allowed on that server. Each has a Run button and shows its latest result for each workload it ran for, newest first, whether the owner or a job ran it, with when it was read, whether it is still fresh (15 minutes) and which plugin produced it.
 - **Settings → Plugin activity** records every run: what was asked, whether it was allowed, and whether the run finished, failed or was cancelled.
 
 ## Adding to existing screens

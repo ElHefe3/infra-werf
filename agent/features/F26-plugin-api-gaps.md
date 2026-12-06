@@ -14,7 +14,7 @@ Read [SCOPE.md](../SCOPE.md) for access boundaries; use [AGENT.md](../AGENT.md) 
 
 Found while building `examples/systemd-backups`; see [T051 acceptance](../evidence/T051-acceptance.md). T082 and T083 were found while building the Updates plugin ([T077](F33-update-cve-report.md)).
 
-The owner activated S13 on 2026-12-05, first of all to unblock the updates overview across servers ([S21](../scopes/S21-update-overview.md)). T056 is ready; T057 follows it.
+The owner activated S13 on 2026-12-05, first of all to unblock the updates overview across servers ([S21](../scopes/S21-update-overview.md)). T056 is done; T057 is ready.
 
 ## T054 — Patterns in pack arguments
 
@@ -91,7 +91,7 @@ Stop if composition could produce an argument the owner did not see.
 
 ## T056 — A result per workload
 
-<!-- atlas-ticket: {"id":"T056","feature":"F26","status":"ready","depends_on":["T051"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T056","feature":"F26","status":"done","depends_on":["T051"],"evidence":"../evidence/T056-acceptance.md"} -->
 
 ### Outcome and included work
 
@@ -109,8 +109,8 @@ Keep the latest result per command and parameter value, within a bound, and show
 
 ### Acceptance criteria
 
-- [ ] After the reference plugin's job runs, the Plugin data tab shows each backup's last result.
-- [ ] The bound and the in-memory rule hold.
+- [x] After the reference plugin's job runs, the Plugin data tab shows each backup's last result.
+- [x] The bound and the in-memory rule hold.
 
 ### Verification
 
@@ -118,7 +118,7 @@ Pack tests; native suite.
 
 ### Evidence and closure
 
-None yet.
+[T056 acceptance](../evidence/T056-acceptance.md): pass on a release build, 2026-12-06.
 
 ### Stop conditions
 
@@ -126,7 +126,7 @@ None beyond the scope's.
 
 ## T057 — Job findings and an overview across servers
 
-<!-- atlas-ticket: {"id":"T057","feature":"F26","status":"todo","depends_on":["T051","T056"],"evidence":null} -->
+<!-- atlas-ticket: {"id":"T057","feature":"F26","status":"ready","depends_on":["T051","T056"],"evidence":null} -->
 
 ### Outcome and included work
 

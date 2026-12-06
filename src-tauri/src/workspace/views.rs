@@ -268,6 +268,7 @@ impl ViewLink {
                                 "choices": p.choices.iter().map(|choice| serde_json::json!({ "id": choice.id, "name": choice.name })).collect::<Vec<_>>(),
                             })).collect::<Vec<_>>(),
                             "observation": c.observation,
+                            "results": c.results,
                         })
                     })
                     .collect::<Vec<_>>(),
@@ -804,7 +805,7 @@ impl Workspace {
             .map_err(|_| failure())?
             .contains_key(&request.view);
         let outcome = if still_open {
-            self.run_pack_command(
+            self.run_pack_observation(
                 &request.server_id,
                 &request.plugin_id,
                 &request.contribution_id,
@@ -818,15 +819,8 @@ impl Workspace {
             .get_mut(id)
             .ok_or_else(|| AtlasError::new(ErrorCode::NotFound))?;
         match outcome {
-            Ok(state) => {
-                action.observation = state
-                    .commands
-                    .into_iter()
-                    .find(|c| {
-                        c.plugin_id == request.plugin_id
-                            && c.contribution_id == request.contribution_id
-                    })
-                    .and_then(|c| c.observation);
+            Ok(observation) => {
+                action.observation = Some(observation);
                 action.state = ViewActionState::Done;
             }
             Err(error) if error.code == ErrorCode::Cancelled => {

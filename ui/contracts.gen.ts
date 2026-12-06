@@ -390,7 +390,16 @@ argv: Array<string>, parameters: Array<PackParameterView>,
  * Set when the pack presents this table's rows as workloads of a kind
  * named by `title`.
  */
-workload_kind: PackWorkloadKind | null, observation: PackObservation | null, };
+workload_kind: PackWorkloadKind | null,
+/**
+ * The newest result, whatever it was run for; the first of `results`.
+ */
+observation: PackObservation | null,
+/**
+ * The latest result for each set of parameters it was run with, newest
+ * first, at most [`RESULTS_PER_COMMAND`] (T056).
+ */
+results: Array<PackObservation>, };
 export type PackServerState = { contract_version: number, server_id: ServerId, commands: Array<PackCommandView>, };
 export type PackBadgeState = "healthy" | "unhealthy" | "value" | "stale" | "unknown";
 export type PackBadgeView = { server_id: ServerId, plugin_id: string, plugin_name: string, contribution_id: string, title: string, state: PackBadgeState, value: string | null,

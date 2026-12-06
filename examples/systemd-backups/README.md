@@ -15,7 +15,7 @@ It is built only with InfraWerf's public plugin API (v2) and is the example the 
 | Last finished | Plugin data tab, for a backup you choose | When its last run ended. |
 | Restarts since started | Plugin data tab, for a backup you choose | How often systemd restarted it. A rising number means a restart loop. |
 | Started by | Plugin data tab, for a backup you choose | The timer that starts it. |
-| Check backups | A job in the Plugin data tab | Finds every system service with "backup" in its name in the server's saved inventory. For each, it reads the last result, last finish and restarts, then writes one line per backup and how many are failing. You can run it or set a schedule for it. |
+| Check backups | A job in the Plugin data tab | Finds every system service with "backup" in its name in the server's saved inventory. For each, it reads the last result, last finish and restarts, then writes one line per backup and how many are failing. Each backup's last result then shows in the Plugin data tab. You can run it or set a schedule for it. |
 
 ## Install and allow
 
@@ -43,5 +43,4 @@ Each of these is a gap in the plugin API, recorded as a ticket ([F26](../../agen
 
 - **Not only backups in the failing list.** A pack argument cannot contain `*`, so the plugin cannot ask for `*-backup.service` alone (T054).
 - **No next run.** A parameter cannot become `<name>.timer`. User-scope backup workers cannot be chosen at all (T055).
-- **One backup at a time in the Plugin data tab.** Only the last command result is kept; the job's log has them all (T056).
 - **"Finished" even when backups failed.** A job cannot flag findings on the server's card. There is also no overview across servers (T057).

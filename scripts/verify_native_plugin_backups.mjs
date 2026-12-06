@@ -101,11 +101,12 @@ try {
   await expect(card('Last result').locator('.pack-value')).toHaveText('fixture-backup.service: Unhealthy: exit-code', { timeout: 30000 });
   await picker.selectOption({ label: 'fixture-nightly-backup.service' });
   await card('Last result').getByRole('button', { name: 'Run Last result', exact: true }).click();
-  await expect(card('Last result').locator('.pack-value')).toHaveText('fixture-nightly-backup.service: Healthy: success', { timeout: 30000 });
+  // T056: each backup keeps its own last result, newest first.
+  await expect(card('Last result').locator('.pack-value')).toHaveText(['fixture-nightly-backup.service: Healthy: success', 'fixture-backup.service: Unhealthy: exit-code'], { timeout: 30000 });
   const badge = (await invoke('pack_map')).badges.find(b => b.server_id === host.id);
   expect([badge.state, badge.value]).toEqual(['unhealthy', 'degraded']);
   await page.screenshot({ path: path.join(directory, 'plugin-data.png') });
-  results.push('the plugin\'s commands listed the failed and the restarting backup and not the healthy one; System state read "degraded" and the badge shows it as unhealthy; Last result read exit-code for the failed backup and success for the healthy one');
+  results.push('the plugin\'s commands listed the failed and the restarting backup and not the healthy one; System state read "degraded" and the badge shows it as unhealthy; Last result read exit-code for the failed backup and success for the healthy one, and the tab kept both results (T056)');
 
   // 3. The Rust job checks every backup service, run now and on a schedule.
   const job = workspace.getByRole('article', { name: 'Check backups job' });
@@ -123,6 +124,22 @@ try {
   expect(runs[0].outcome.logs).toEqual(expected);
   expect(runs[0].outcome.result.failing).toBe(2);
   await job.screenshot({ path: path.join(directory, 'job.png') });
+  // T056: the job's runs leave each backup's last result in the Plugin data tab.
+  const backupResults = [
+    'fixture-nightly-backup.service: Healthy: success',
+    'fixture-loop-backup.service: Unhealthy: exit-code',
+    'fixture-backup.service: Unhealthy: exit-code',
+  ];
+  const lastResult = (await invoke('pack_state', { serverId: host.id })).commands.find(c => c.plugin_id === PLUGIN && c.contribution_id === 'last-result');
+  expect(lastResult.results.map(r => [r.parameters.unit, r.result.value])).toEqual([['fixture-nightly-backup.service', 'success'], ['fixture-loop-backup.service', 'exit-code'], ['fixture-backup.service', 'exit-code']]);
+  expect(lastResult.observation).toEqual(lastResult.results[0]);
+  await workspace.getByRole('button', { name: 'Close dialog', exact: true }).click();
+  await page.getByRole('button', { name: 'Open Backup host workspace', exact: true }).click();
+  await workspace.getByRole('tab', { name: 'Plugin data', exact: true }).click();
+  await expect(card('Last result').locator('.pack-value')).toHaveText(backupResults, { timeout: 30000 });
+  await expect(card('Last result')).toContainText('The latest result for each service it ran for, newest first.');
+  await card('Last result').screenshot({ path: path.join(directory, 'last-results.png') });
+  results.push("after the job ran, the Plugin data tab showed each of the three backups' last result, newest first, from the job's own runs (T056)");
   await invoke('plugin_set_schedule', { serverId: host.id, pluginId: PLUGIN, contributionId: 'check-backups', everyMinutes: 5 });
   const first = runs[0].run_id;
   await expect.poll(async () => { const latest = (await invoke('plugin_jobs', { serverId: host.id })).runs[0]; return latest.run_id !== first && !latest.attended && latest.state !== 'running' ? latest.state : 'waiting'; }, { timeout: 60000 }).toBe('done');

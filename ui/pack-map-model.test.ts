@@ -36,11 +36,14 @@ test("a kind is offered only between two servers its plugin is allowed on", () =
 });
 
 test("a collector's table becomes workloads of the pack's kind", () => {
-  const command = (rows: string[][] | null): PackCommandView => ({
-    plugin_id: "p", plugin_name: "P", contribution_id: "sockets", title: "Socket units", health_check: false, argv: ["systemctl"], parameters: [],
-    workload_kind: { name_column: "unit", state_column: "active" },
-    observation: rows && { observed_at: "2026-11-17T08:00:00Z", fresh: true, source: "p.sockets", source_binding: "b", parameters: {}, result: { outcome: "ok", value: null, columns: ["unit", "load", "active"], rows, truncated: false, health: null } },
-  });
+  const command = (rows: string[][] | null): PackCommandView => {
+    const observation = rows && { observed_at: "2026-11-17T08:00:00Z", fresh: true, source: "p.sockets", source_binding: "b", parameters: {}, result: { outcome: "ok" as const, value: null, columns: ["unit", "load", "active"], rows, truncated: false, health: null } };
+    return {
+      plugin_id: "p", plugin_name: "P", contribution_id: "sockets", title: "Socket units", health_check: false, argv: ["systemctl"], parameters: [],
+      workload_kind: { name_column: "unit", state_column: "active" },
+      observation, results: observation ? [observation] : [],
+    };
+  };
   assert.deepEqual(packWorkloads(command([["dbus.socket", "loaded", "active"], ["ssh.socket", "loaded", "inactive"]])), [{ name: "dbus.socket", state: "active" }, { name: "ssh.socket", state: "inactive" }]);
   assert.deepEqual(packWorkloads(command(null)), []);
   assert.equal(packWorkloads({ ...command(null), workload_kind: null }), null);

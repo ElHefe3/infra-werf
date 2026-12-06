@@ -177,7 +177,8 @@ try {
   await expect(card('Service name').locator('.pack-value')).toHaveText('atlas-fixture.service: Healthy: atlas-fixture', { timeout: 30000 });
   await picker.selectOption({ label: 'fixture-stopped.service' });
   await card('Service name').getByRole('button', { name: 'Run Service name', exact: true }).click();
-  await expect(card('Service name').locator('.pack-value')).toHaveText('fixture-stopped.service: Unhealthy: fixture-stopped', { timeout: 30000 });
+  // T056: each service keeps its own last result, newest first.
+  await expect(card('Service name').locator('.pack-value')).toHaveText(['fixture-stopped.service: Unhealthy: fixture-stopped', 'atlas-fixture.service: Healthy: atlas-fixture'], { timeout: 30000 });
   // A name, shell text or an unknown ID in place of a discovered workload ID runs nothing.
   inContainer('rm', '-f', '/tmp/atlas-pack-injected');
   for (const value of ['atlas-fixture.service', '$(touch /tmp/atlas-pack-injected)', 'x; touch /tmp/atlas-pack-injected', 'wl1_' + '0'.repeat(64)]) {
