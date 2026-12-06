@@ -9,7 +9,7 @@
 //! 2. For each one, `run_command` runs three of the plugin's own read-only
 //!    commands with that service as `{unit}` (a parameter's value is the
 //!    workload's `id`, never its name): `last-result`,
-//!    `last-finished` and `restarts`.
+//!    `last-finished`, `restarts` and `next-run`.
 //! 3. It logs one line per backup and sets a result the owner can read.
 //!    Each failing backup is also a finding (plugin API v3), which marks
 //!    the server's card and lists it under Findings across servers.
@@ -90,6 +90,7 @@ struct Backup {
     result: Option<String>,
     finished: Option<String>,
     restarts: Option<String>,
+    next: Option<String>,
 }
 
 impl Backup {
@@ -114,12 +115,13 @@ impl Backup {
                 .to_owned()
         };
         format!(
-            "{} {}: {}, last finished {}, {} restarts",
+            "{} {}: {}, last finished {}, {} restarts, next run {}",
             if self.failing() { "FAILING" } else { "ok" },
             self.unit,
             field(&self.result),
             field(&self.finished),
             field(&self.restarts),
+            field(&self.next),
         )
     }
 }
@@ -167,6 +169,7 @@ pub extern "C" fn run() -> i32 {
         }
         backup.finished = read("last-finished", &backup.id).ok();
         backup.restarts = read("restarts", &backup.id).ok();
+        backup.next = read("next-run", &backup.id).ok();
         say(&backup.line());
         backups.push(backup);
     }
@@ -188,6 +191,7 @@ pub extern "C" fn run() -> i32 {
             "result": b.result,
             "last_finished": b.finished,
             "restarts": b.restarts,
+            "next_run": b.next,
             "failing": b.failing(),
         })).collect::<Vec<_>>(),
     }));

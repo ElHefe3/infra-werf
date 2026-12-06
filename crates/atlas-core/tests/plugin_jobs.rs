@@ -624,7 +624,11 @@ impl SandboxHost for BackupHost {
                     ("last-finished", _) => "Wed 2026-11-18 03:00:12 SAST",
                     ("restarts", "lab-c-backup.service") => "41",
                     ("restarts", _) => "0",
-                    _ => return Err(HostError::new("not_granted", "no such command")),
+                    ("next-run", "lab-a-backup.service") => "Thu 2026-11-19 03:00:00 SAST",
+                    ("next-run", _) => {
+                        return Err(HostError::new("failed", "no timer of that name"));
+                    }
+                    _ => return Err(HostError::new("unknown_command", "no such command")),
                 };
                 Ok(
                     serde_json::json!({ "result": { "outcome": "ok", "value": value, "columns": [], "rows": [], "truncated": false, "health": null } }),
@@ -676,19 +680,31 @@ fn the_systemd_backups_job_checks_each_backup_service_and_reports_the_failing_on
             "s:lab-c-backup.service"
         ]
     );
-    assert_eq!(host.asked.len(), 1 + 3 * 3);
+    assert_eq!(host.asked.len(), 1 + 3 * 4);
     assert_eq!(
         outcome.logs,
         [
-            "ok lab-a-backup.service: success, last finished Wed 2026-11-18 03:00:12 SAST, 0 restarts",
-            "FAILING lab-b-backup.service: exit-code, last finished Wed 2026-11-18 03:00:12 SAST, 0 restarts",
-            "FAILING lab-c-backup.service: success, last finished Wed 2026-11-18 03:00:12 SAST, 41 restarts",
+            "ok lab-a-backup.service: success, last finished Wed 2026-11-18 03:00:12 SAST, 0 restarts, next run Thu 2026-11-19 03:00:00 SAST",
+            "FAILING lab-b-backup.service: exit-code, last finished Wed 2026-11-18 03:00:12 SAST, 0 restarts, next run not known",
+            "FAILING lab-c-backup.service: success, last finished Wed 2026-11-18 03:00:12 SAST, 41 restarts, next run not known",
             "3 backups checked, 2 failing",
         ]
     );
     let result = outcome.result.unwrap();
     assert_eq!(result["failing"], 2);
     assert_eq!(result["backups"][1]["result"], "exit-code");
+    assert_eq!(
+        result["backups"][0]["next_run"],
+        "Thu 2026-11-19 03:00:00 SAST"
+    );
+    // T057: each failing backup is a finding.
+    assert_eq!(
+        result["findings"],
+        serde_json::json!([
+            { "reason": "lab-b-backup.service: exit-code" },
+            { "reason": "lab-c-backup.service: success, 41 restarts" },
+        ])
+    );
 }
 
 #[test]

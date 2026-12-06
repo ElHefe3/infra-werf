@@ -206,7 +206,7 @@ extensions: Array<ExtensionInfo>,
  * Contributions of enabled extensions only.
  */
 contributions: Array<Contribution>, };
-export type ParameterSource = "service" | "container";
+export type ParameterSource = "service" | "container" | "user_service";
 export type Separator = "whitespace" | "tab" | "comma";
 export type Extractor = { "kind": "line",
 /**

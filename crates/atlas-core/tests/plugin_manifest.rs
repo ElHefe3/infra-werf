@@ -475,7 +475,7 @@ fn the_guide_and_reference_document_everything_in_the_api() {
     for definition in ["LineStyle", "KindColor"] {
         pack_names.extend(names(definition));
     }
-    assert_eq!(pack_names.len(), 34, "{pack_names:?}");
+    assert_eq!(pack_names.len(), 35, "{pack_names:?}");
     for name in &pack_names {
         assert!(
             packs.contains(&format!("`{name}`")),
@@ -751,7 +751,7 @@ fn update_report_commands_pass_the_program_rule() {
     );
     assert_eq!(
         with(&["docker", "ps", "--format", "{{.Image}}"]),
-        ["undeclared_parameter"]
+        ["unsafe_argument"]
     );
 }
 
@@ -835,4 +835,67 @@ fn match_characters_are_allowed_after_the_program_from_v3() {
             "{text}"
         );
     }
+}
+
+/// T055: text around a parameter, {name:stem} and user_service need API v3.
+#[test]
+fn composed_parameters_and_user_services_need_v3() {
+    let base: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/plugin-manifests/invalid/forbidden_program.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let with = |version: u32, argv: &[&str], source: &str| {
+        let mut value = base.clone();
+        value["api_version"] = serde_json::json!(version);
+        value["contributions"][0]["command"]["argv"] = serde_json::json!(argv);
+        value["contributions"][0]["command"]["parameters"] =
+            serde_json::json!([{ "name": "unit", "source": source }]);
+        validate_manifest(&serde_json::to_vec(&value).unwrap())
+            .err()
+            .map(|issues| issues.iter().map(|i| i.code.code()).collect::<Vec<_>>())
+            .unwrap_or_default()
+    };
+    let timer = ["systemctl", "show", "--value", "{unit:stem}.timer"];
+    assert!(with(3, &timer, "service").is_empty());
+    assert!(with(3, &["systemctl", "status", "--unit={unit}"], "service").is_empty());
+    assert!(
+        with(
+            3,
+            &["systemctl", "--user", "status", "{unit}"],
+            "user_service"
+        )
+        .is_empty()
+    );
+    // A refused argument also leaves its parameter unused.
+    let refused = |codes: Vec<String>, code: &str| codes.iter().any(|c| c == code);
+    assert!(refused(with(2, &timer, "service"), "unsafe_argument"));
+    assert_eq!(
+        with(
+            2,
+            &["systemctl", "--user", "status", "{unit}"],
+            "user_service"
+        ),
+        ["invalid_parameter"]
+    );
+    assert!(refused(
+        with(3, &["systemctl", "show", "{unit:upper}"], "service"),
+        "invalid_parameter"
+    ));
+    // One parameter per argument, and only safe text around it.
+    assert!(refused(
+        with(3, &["systemctl", "show", "{unit}-{unit}"], "service"),
+        "unsafe_argument"
+    ));
+    assert!(refused(
+        with(3, &["systemctl", "show", "a;{unit}"], "service"),
+        "unsafe_argument"
+    ));
+    assert_eq!(
+        with(3, &["systemctl", "show", "{other}.timer"], "service"),
+        ["undeclared_parameter", "unused_parameter"]
+    );
 }

@@ -125,6 +125,7 @@ fn candidates(
     workloads.iter().filter(move |w| {
         let kind = match source {
             ParameterSource::Service => w.kind == WorkloadKind::Service && w.scope == "system",
+            ParameterSource::UserService => w.kind == WorkloadKind::Service && w.scope == "user",
             ParameterSource::Container => w.kind == WorkloadKind::Container,
         };
         kind && w.supported && safe_argument(&w.name) && !w.name.starts_with('-')
@@ -320,6 +321,44 @@ pub fn placeholder(argument: &str) -> Option<&str> {
     argument.strip_prefix('{')?.strip_suffix('}')
 }
 
+/// A parameter inside an argument: fixed text before and after it, and an
+/// optional derived form, as in `--unit={unit}` or `{unit:stem}.timer`
+/// (T055). The manifest check allows only the `stem` form, safe text
+/// around it and one parameter per argument.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Slot<'a> {
+    pub prefix: &'a str,
+    pub name: &'a str,
+    pub form: Option<&'a str>,
+    pub suffix: &'a str,
+}
+
+/// The parameter in an argument, if it holds `{...}`.
+pub fn slot(argument: &str) -> Option<Slot<'_>> {
+    let open = argument.find('{')?;
+    let close = open + argument[open..].find('}')?;
+    let inner = &argument[open + 1..close];
+    let (name, form) = match inner.split_once(':') {
+        Some((name, form)) => (name, Some(form)),
+        None => (inner, None),
+    };
+    Some(Slot {
+        prefix: &argument[..open],
+        name,
+        form,
+        suffix: &argument[close + 1..],
+    })
+}
+
+/// A unit's stem: its name without the last `.suffix`, as `lab-backup`
+/// from `lab-backup.service`. A name without a dot is its own stem.
+pub fn stem(name: &str) -> &str {
+    match name.rsplit_once('.') {
+        Some((stem, _)) if !stem.is_empty() => stem,
+        _ => name,
+    }
+}
+
 /// The argument vector to run. Each parameter value is the ID of a workload
 /// that this authenticated session discovered; anything else is refused.
 /// Returns the vector and, per parameter, the workload's name for display.
@@ -341,8 +380,22 @@ pub fn resolve(
     }
     let mut argv = Vec::with_capacity(command.argv.len());
     for argument in &command.argv {
-        match placeholder(argument) {
-            Some(name) => argv.push(names.get(name).ok_or_else(denied)?.clone()),
+        match slot(argument) {
+            Some(slot) => {
+                let value = names.get(slot.name).ok_or_else(denied)?;
+                let value = match slot.form {
+                    None => value.as_str(),
+                    Some("stem") => stem(value),
+                    Some(_) => return Err(denied()),
+                };
+                // The composed argument is still a safe argument, and a
+                // value at its start still cannot read as an option.
+                let composed = format!("{}{value}{}", slot.prefix, slot.suffix);
+                if !safe_argument(&composed) || (slot.prefix.is_empty() && value.starts_with('-')) {
+                    return Err(denied());
+                }
+                argv.push(composed);
+            }
             None => argv.push(argument.clone()),
         }
     }
@@ -581,6 +634,48 @@ mod tests {
             healthy: healthy.map(|v| v.iter().map(|s| (*s).to_owned()).collect()),
             ok_exit_codes: Vec::new(),
         }
+    }
+
+    #[test]
+    fn a_parameter_inside_an_argument_and_its_stem_are_composed_safely() {
+        let mut timer = command(Extractor::Line { line: None }, None);
+        timer.argv = vec![
+            "systemctl".into(),
+            "show".into(),
+            "--property=NextElapseUSecRealtime".into(),
+            "{unit:stem}.timer".into(),
+            "--unit={unit}".into(),
+        ];
+        let found = [
+            workload(
+                "wl1_a",
+                WorkloadKind::Service,
+                "system",
+                "lab-backup.service",
+            ),
+            workload("wl1_u", WorkloadKind::Service, "user", "sync.service"),
+        ];
+        let with = |id: &str| BTreeMap::from([("unit".to_owned(), id.to_owned())]);
+        let (argv, _) = resolve(&timer, &with("wl1_a"), &found).unwrap();
+        assert_eq!(argv[3..], ["lab-backup.timer", "--unit=lab-backup.service"]);
+        assert_eq!(stem("a.b.service"), "a.b");
+        assert_eq!(stem("plain"), "plain");
+        assert_eq!(stem(".hidden"), ".hidden");
+        // A user service is offered only to a user_service parameter.
+        assert!(resolve(&timer, &with("wl1_u"), &found).is_err());
+        timer.parameters[0].source = ParameterSource::UserService;
+        let (argv, names) = resolve(&timer, &with("wl1_u"), &found).unwrap();
+        assert_eq!(argv[3], "sync.timer");
+        assert_eq!(names["unit"], "sync.service");
+        assert!(resolve(&timer, &with("wl1_a"), &found).is_err());
+        assert_eq!(choices(ParameterSource::UserService, &found).len(), 1);
+        // The slot parser sees text, name and form.
+        let s = slot("--unit={unit:stem}.timer").unwrap();
+        assert_eq!(
+            (s.prefix, s.name, s.form, s.suffix),
+            ("--unit=", "unit", Some("stem"), ".timer")
+        );
+        assert_eq!(slot("plain"), None);
     }
 
     #[test]

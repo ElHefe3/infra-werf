@@ -36,10 +36,10 @@ pub const MAX_PLUGIN_CONTRIBUTIONS: usize = 64;
 /// First ID segments a plugin may not use.
 pub const RESERVED_ID_PREFIXES: [&str; 2] = ["builtin", "infrawerf"];
 
-/// The contents of `infrawerf-plugin.json` for plugin API v2.
+/// The contents of `infrawerf-plugin.json` for plugin API v3.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[schemars(title = "InfraWerf plugin manifest (API v2)")]
+#[schemars(title = "InfraWerf plugin manifest (API v3)")]
 pub struct PluginManifest {
     /// Reverse-domain identifier, for example `org.example.backup-overview`:
     /// at least three lower-case segments of letters, digits and hyphens,
@@ -311,6 +311,9 @@ pub enum ParameterSource {
     Service,
     /// The name of a container found in the server's inventory.
     Container,
+    /// The name of a user-scope systemd service of the SSH account, found
+    /// in the server's inventory. Needs plugin API v3 (T055).
+    UserService,
 }
 
 /// How a command's output becomes a value or a table.
@@ -491,7 +494,6 @@ fn check_command(
     at: &str,
     issues: &mut Issues,
 ) {
-    use crate::pack::placeholder;
     let packs = &policy.packs;
     let health = contribution.point == ExtensionPoint::HealthCheck;
     if api_version < PACK_API_VERSION {
@@ -546,24 +548,57 @@ fn check_command(
                 "Use a name of lower-case letters, digits and underscores, starting with a letter, 32 characters at most, and use it once.",
             );
         }
+        if parameter.source == ParameterSource::UserService && api_version < V3_API_VERSION {
+            issues.add(
+                ManifestRule::InvalidParameter,
+                format!("{at}.parameters[{index}].source"),
+                format!("\"user_service\" needs \"api_version\": {V3_API_VERSION} or newer."),
+            );
+        }
     }
     let mut used = BTreeSet::new();
     for (index, argument) in command.argv.iter().enumerate() {
         let field = format!("{at}.argv[{index}]");
-        if let Some(name) = placeholder(argument) {
+        if let Some(slot) = crate::pack::slot(argument) {
+            let composed =
+                !slot.prefix.is_empty() || !slot.suffix.is_empty() || slot.form.is_some();
             if index == 0 {
                 issues.add(
                     ManifestRule::UnsafeArgument,
                     field,
                     "The program cannot be a parameter.",
                 );
-            } else if names.contains(name) {
-                used.insert(name);
+            } else if composed && api_version < V3_API_VERSION {
+                issues.add(
+                    ManifestRule::UnsafeArgument,
+                    field,
+                    format!("Text around a parameter, or {{name:stem}}, needs \"api_version\": {V3_API_VERSION} or newer."),
+                );
+            } else if slot.form.is_some_and(|form| form != "stem") {
+                issues.add(
+                    ManifestRule::InvalidParameter,
+                    field,
+                    "The only derived form is {name:stem}: the name without its last .suffix.",
+                );
+            } else if [slot.prefix, slot.suffix]
+                .iter()
+                .any(|text| !text.is_empty() && !packs.safe_argument(text))
+            {
+                issues.add(
+                    ManifestRule::UnsafeArgument,
+                    field,
+                    "The text around a parameter uses only letters, digits and _ . , : / = + @ % -, and an argument holds one parameter at most.",
+                );
+            } else if names.contains(slot.name) {
+                used.insert(slot.name);
             } else {
                 issues.add(
                     ManifestRule::UndeclaredParameter,
                     field,
-                    format!("\"{name}\" is not in this command's parameters list."),
+                    format!(
+                        "\"{}\" is not in this command's parameters list.",
+                        slot.name
+                    ),
                 );
             }
             continue;

@@ -235,6 +235,34 @@
       }
     },
     {
+      "id": "next-run",
+      "point": "collector",
+      "title": "Next run",
+      "capabilities": [
+        "ssh_session",
+        "run_approved_command"
+      ],
+      "command": {
+        "argv": [
+          "systemctl",
+          "show",
+          "--no-pager",
+          "--value",
+          "--property=NextElapseUSecRealtime",
+          "{unit:stem}.timer"
+        ],
+        "parameters": [
+          {
+            "name": "unit",
+            "source": "service"
+          }
+        ],
+        "extract": {
+          "kind": "line"
+        }
+      }
+    },
+    {
       "id": "check-backups",
       "point": "job",
       "title": "Check backups",

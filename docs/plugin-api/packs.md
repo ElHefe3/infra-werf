@@ -180,8 +180,10 @@ A parameter is a value that differs per server, such as a service name. The pack
 
 | Field | Rule |
 | --- | --- |
-| `name` | Lower-case letters, digits and underscores, starting with a letter, 32 characters at most. Written in `argv` as `{name}`, as a whole entry. |
-| `source` | `service`: a system-scope systemd service from the server's inventory. `container`: a container from the server's inventory. |
+| `name` | Lower-case letters, digits and underscores, starting with a letter, 32 characters at most. Written in `argv` as `{name}`, as a whole entry, or from `api_version` 3 with fixed text around it, as in `--unit={name}`. |
+| `source` | `service`: a system-scope systemd service from the server's inventory. `container`: a container from the server's inventory. `user_service`: a user-scope systemd service of the SSH account, from the server's inventory; needs `api_version` 3, and the command says `--user` itself. |
+
+From `api_version` 3 an entry may also hold one parameter with fixed text before or after it, and the parameter may be written `{name:stem}`: the name without its last `.suffix`, so `{unit:stem}.timer` turns `lab-backup.service` into `lab-backup.timer`. The text around it uses only the safe characters (no `* ? [ ]`), an entry holds one parameter at most, and the composed argument must still be a safe argument or the run is refused. The plugin page shows the entry exactly as written. Any other form than `stem` is refused with `invalid_parameter`, and text around a parameter in an older manifest with `unsafe_argument`.
 
 Using `{name}` without declaring it is refused with `undeclared_parameter`; declaring one that `argv` never uses, with `unused_parameter`. When a command runs, InfraWerf checks the chosen workload again against what that authenticated session found, and refuses a name that is not a safe argument.
 

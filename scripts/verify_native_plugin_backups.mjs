@@ -119,9 +119,9 @@ try {
   const log = job.getByLabel('Check backups log');
   await expect(log).toContainText('3 backups checked, 2 failing', { timeout: 60000 });
   const expected = [
-    'FAILING fixture-backup.service: exit-code, last finished Wed 2026-11-18 03:00:12 UTC, 0 restarts',
-    'FAILING fixture-loop-backup.service: exit-code, last finished Wed 2026-11-18 09:41:07 UTC, 12 restarts',
-    'ok fixture-nightly-backup.service: success, last finished Wed 2026-11-18 03:00:12 UTC, 0 restarts',
+    'FAILING fixture-backup.service: exit-code, last finished Wed 2026-11-18 03:00:12 UTC, 0 restarts, next run Thu 2026-11-19 03:00:00 UTC',
+    'FAILING fixture-loop-backup.service: exit-code, last finished Wed 2026-11-18 09:41:07 UTC, 12 restarts, next run not known',
+    'ok fixture-nightly-backup.service: success, last finished Wed 2026-11-18 03:00:12 UTC, 0 restarts, next run Thu 2026-11-19 03:00:00 UTC',
     '3 backups checked, 2 failing',
   ];
   let runs = (await invoke('plugin_jobs', { serverId: host.id })).runs;
@@ -147,7 +147,10 @@ try {
   await page.getByRole('button', { name: 'Open Backup host workspace', exact: true }).click();
   await workspace.getByRole('tab', { name: 'Plugin data', exact: true }).click();
   await expect(card('Last result').locator('.pack-value')).toHaveText(backupResults, { timeout: 30000 });
-  await expect(card('Last result')).toContainText('The latest result for each service it ran for, newest first.');
+  await expect(card('Last result')).toContainText('The latest result for each system service it ran for, newest first.');
+  // T055: the job read each backup's next run from {unit:stem}.timer.
+  await expect(card('Next run').locator('.pack-value')).toHaveText(['fixture-nightly-backup.service: Thu 2026-11-19 03:00:00 UTC', 'fixture-loop-backup.service: The command reported a failure, so nothing was read.', 'fixture-backup.service: Thu 2026-11-19 03:00:00 UTC'], { timeout: 30000 });
+  results.push("the Plugin data tab showed each backup's next run, read from its timer through {unit:stem}.timer (T055)");
   await card('Last result').screenshot({ path: path.join(directory, 'last-results.png') });
   results.push("after the job ran, the Plugin data tab showed each of the three backups' last result, newest first, from the job's own runs (T056)");
   // T083: the plugin's suggested schedule is offered and starts only when the owner turns it on.

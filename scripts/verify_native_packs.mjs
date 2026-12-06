@@ -24,6 +24,9 @@ const fixturePack = {
     command('none-ok', 'No match, listed', ['grep', '-c', 'atlas-no-such-line', '/etc/hostname'], { ok_exit_codes: [1] }),
     command('none-plain', 'No match, not listed', ['grep', '-c', 'atlas-no-such-line', '/etc/hostname']),
     command('missing-ok', 'Missing file', ['grep', '-c', 'x', '/atlas/no/such/file'], { ok_exit_codes: [1] }),
+    // T055: a parameter inside an argument, its stem, and a user service.
+    command('timer-of', 'Timer of', ['basename', '--suffix=.timer', '{unit:stem}.timer'], { parameters: [{ name: 'unit', source: 'service' }] }),
+    command('user-unit', 'User unit', ['basename', '{unit}', '.service'], { parameters: [{ name: 'unit', source: 'user_service' }] }),
     command('slow', 'Slow command', ['sleep', '45']),
     command('wait', 'Waiting command', ['sleep', '20']),
     { ...command('named', 'Service name', ['basename', '{unit}', '.service'], { parameters: [{ name: 'unit', source: 'service' }], healthy: ['atlas-fixture'] }), point: 'health_check' },
@@ -99,7 +102,7 @@ try {
   await expect(pluginPage.getByLabel('Disk usage command', { exact: true })).toHaveText('df -P -k');
   await expect(pluginPage.getByLabel('Kernel version command', { exact: true })).toHaveText('uname -r');
   await expect(pluginPage.getByLabel('Service is active command', { exact: true })).toHaveText('systemctl is-active {unit}');
-  await expect(pluginPage).toContainText('{unit} is a service you choose from that server’s inventory.');
+  await expect(pluginPage).toContainText('{unit} is a system service you choose from that server’s inventory.');
   await expect(pluginPage).toContainText('Healthy when it is active.');
   await expect(pluginPage).toContainText('No shell reads the command, and it cannot use sudo.');
   await page.screenshot({ path: path.join(directory, 'pack-review.png') });
@@ -217,6 +220,21 @@ try {
   expect(observation(packs, FIXTURE, 'none-plain').result.outcome).toBe('command_failed');
   packs = await invoke('pack_run', run(FIXTURE, 'missing-ok'));
   expect(observation(packs, FIXTURE, 'missing-ok').result.outcome).toBe('command_failed');
+  // T055: composed from a discovered service, and a user service checked against what the session found.
+  const commandOf = (state, id) => state.commands.find(c => c.plugin_id === FIXTURE && c.contribution_id === id);
+  let current = await invoke('pack_state', { serverId: host.id });
+  const systemChoice = commandOf(current, 'timer-of').parameters[0].choices.find(c => c.name === 'atlas-fixture.service');
+  packs = await invoke('pack_run', run(FIXTURE, 'timer-of', { unit: systemChoice.id }));
+  expect(observation(packs, FIXTURE, 'timer-of').result.value).toBe('atlas-fixture');
+  const userChoices = commandOf(current, 'user-unit').parameters[0].choices;
+  expect(userChoices.map(c => c.name)).toContain('fixture-worker.service');
+  expect(userChoices.map(c => c.name)).not.toContain('atlas-fixture.service');
+  packs = await invoke('pack_run', run(FIXTURE, 'user-unit', { unit: userChoices.find(c => c.name === 'fixture-worker.service').id }));
+  expect(observation(packs, FIXTURE, 'user-unit').result.value).toBe('fixture-worker');
+  // A system service's ID is not a user service, and a name is never an ID.
+  expect(await rejected('pack_run', run(FIXTURE, 'user-unit', { unit: systemChoice.id }))).toBe('denied');
+  expect(await rejected('pack_run', run(FIXTURE, 'user-unit', { unit: 'fixture-worker.service' }))).toBe('denied');
+  results.push('{unit:stem}.timer turned atlas-fixture.service into atlas-fixture.timer; a user_service parameter offered and ran the user service fixture-worker.service, and refused a system service ID or a name (T055)');
   results.push('with ok_exit_codes [1], grep -c with no match (exit 1) read "0"; without the list it failed, and a missing file (exit 2) still failed (T082)');
   results.push(`a command printing more than 64 KiB ends as output_limit with no value; a 45-second command ends as timed_out after ${elapsed.toFixed(1)} s, the 30-second limit of built-in collectors`);
 
@@ -234,7 +252,7 @@ try {
   expect(await rejected('pack_run', run(BASICS, 'kernel'))).toBe('denied');
   await invoke('plugins_set_all_off', { off: false });
   packs = await invoke('pack_state', { serverId: host.id });
-  expect(packs.commands.length).toBe(11);
+  expect(packs.commands.length).toBe(13);
   expect(packs.commands.every(c => c.observation === null)).toBe(true);
   results.push('turning all plugins off cancels a pack command in flight within seconds, its remote process is gone, commands disappear from the server and earlier observations are forgotten');
 

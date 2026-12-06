@@ -15,7 +15,8 @@ It is built only with InfraWerf's public plugin API (v3) and is the example the 
 | Last finished | Plugin data tab, for a backup you choose | When its last run ended. |
 | Restarts since started | Plugin data tab, for a backup you choose | How often systemd restarted it. A rising number means a restart loop. |
 | Started by | Plugin data tab, for a backup you choose | The timer that starts it. |
-| Check backups | A job in the Plugin data tab | Finds every system service with "backup" in its name in the server's saved inventory. For each, it reads the last result, last finish and restarts, then writes one line per backup and how many are failing. Each backup's last result then shows in the Plugin data tab, and each failing backup is a finding: the server's card shows "⚑ Check backups: N need attention", and **Findings** in the main menu lists them across every server where you allow the plugin. You can run it or set a schedule for it. |
+| Next run | Plugin data tab, for a backup you choose | When its timer fires next: `systemctl show … --property=NextElapseUSecRealtime {unit:stem}.timer`, so `lab-backup.service` reads `lab-backup.timer`. |
+| Check backups | A job in the Plugin data tab | Finds every system service with "backup" in its name in the server's saved inventory. For each, it reads the last result, last finish, restarts and next run, then writes one line per backup and how many are failing. Each backup's last result then shows in the Plugin data tab, and each failing backup is a finding: the server's card shows "⚑ Check backups: N need attention", and **Findings** in the main menu lists them across every server where you allow the plugin. You can run it or set a schedule for it. |
 
 ## Install and allow
 
@@ -39,6 +40,7 @@ mise run exec -- python -I scripts/build_example_job.py
 
 ## Limits
 
-Each of these is a gap in the plugin API, recorded as a ticket ([F26](../../agent/features/F26-plugin-api-gaps.md)):
+- **Needs InfraWerf with plugin API v3.** It uses findings, a suggested schedule, the unit pattern and `{unit:stem}`. The gaps it found in v2 are recorded in [F26](../../agent/features/F26-plugin-api-gaps.md).
+- **System backups only.** The job and the per-backup commands read system services. A pack can now offer user services (`user_service`), but this example does not.
+- **A backup without a timer of the same name** has no next run here: "not known".
 
-- **No next run.** A parameter cannot become `<name>.timer`. User-scope backup workers cannot be chosen at all (T055).

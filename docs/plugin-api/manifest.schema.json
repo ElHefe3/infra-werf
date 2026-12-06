@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "InfraWerf plugin manifest (API v2)",
-  "description": "The contents of `infrawerf-plugin.json` for plugin API v2.",
+  "title": "InfraWerf plugin manifest (API v3)",
+  "description": "The contents of `infrawerf-plugin.json` for plugin API v3.",
   "type": "object",
   "properties": {
     "api_version": {
@@ -726,6 +726,11 @@
           "description": "The name of a container found in the server's inventory.",
           "type": "string",
           "const": "container"
+        },
+        {
+          "description": "The name of a user-scope systemd service of the SSH account, found\nin the server's inventory. Needs plugin API v3 (T055).",
+          "type": "string",
+          "const": "user_service"
         }
       ]
     },
