@@ -357,6 +357,15 @@
         "module": {
           "description": "The module, relative to the plugin's folder, ending in `.wasm`.",
           "type": "string"
+        },
+        "suggested_every_minutes": {
+          "description": "How often the plugin suggests running it, in minutes, 5 to 1440. It\nis offered to the owner as the schedule; nothing runs until the owner\nturns the schedule on. Needs plugin API v3 (T083).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
         }
       },
       "additionalProperties": false,

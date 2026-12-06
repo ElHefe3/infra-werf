@@ -336,7 +336,13 @@ module: string,
  * permission to control workloads on the server, and a run asks the
  * owner first unless the plugin is at trusted automation.
  */
-actions?: Array<JobAction>, };
+actions?: Array<JobAction>,
+/**
+ * How often the plugin suggests running it, in minutes, 5 to 1440. It
+ * is offered to the owner as the schedule; nothing runs until the owner
+ * turns the schedule on. Needs plugin API v3 (T083).
+ */
+suggested_every_minutes?: number | null, };
 export type PackOutcome = "ok" | "command_failed" | "unreadable" | "output_limit" | "timed_out";
 export type PackHealth = "healthy" | "unhealthy" | "unknown";
 export type PackResult = { outcome: PackOutcome,

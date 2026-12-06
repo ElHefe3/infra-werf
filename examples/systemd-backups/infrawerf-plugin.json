@@ -242,7 +242,8 @@
         "run_approved_command"
       ],
       "job": {
-        "module": "job.wasm"
+        "module": "job.wasm",
+        "suggested_every_minutes": 60
       }
     }
   ]

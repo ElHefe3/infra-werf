@@ -145,6 +145,13 @@ try {
   await expect(card('Last result')).toContainText('The latest result for each service it ran for, newest first.');
   await card('Last result').screenshot({ path: path.join(directory, 'last-results.png') });
   results.push("after the job ran, the Plugin data tab showed each of the three backups' last result, newest first, from the job's own runs (T056)");
+  // T083: the plugin's suggested schedule is offered and starts only when the owner turns it on.
+  expect((await invoke('plugin_jobs', { serverId: host.id })).jobs.find(j => j.contribution_id === 'check-backups').schedule).toBe(null);
+  await expect(job).toContainText('The plugin suggests running it every 60 minutes while InfraWerf is open.');
+  await job.getByRole('button', { name: 'Turn on the suggested schedule for Check backups', exact: true }).click();
+  await expect.poll(async () => (await invoke('plugin_jobs', { serverId: host.id })).jobs.find(j => j.contribution_id === 'check-backups').schedule?.every_minutes ?? null).toBe(60);
+  await expect(job.getByRole('button', { name: 'Turn on the suggested schedule for Check backups', exact: true })).toHaveCount(0);
+  results.push('the job\'s suggested schedule (every 60 minutes) was offered with no schedule set, and one click by the owner turned it on (T083)');
   await invoke('plugin_set_schedule', { serverId: host.id, pluginId: PLUGIN, contributionId: 'check-backups', everyMinutes: 5 });
   const first = runs[0].run_id;
   await expect.poll(async () => { const latest = (await invoke('plugin_jobs', { serverId: host.id })).runs[0]; return latest.run_id !== first && !latest.attended && latest.state !== 'running' ? latest.state : 'waiting'; }, { timeout: 60000 }).toBe('done');

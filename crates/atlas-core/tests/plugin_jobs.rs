@@ -786,3 +786,22 @@ fn findings_are_read_only_from_a_v3_result_and_bounded() {
         "6 more findings were not kept."
     );
 }
+
+/// T083: a job may suggest its schedule, from API v3, within the schedule bounds.
+#[test]
+fn a_suggested_schedule_needs_v3_and_the_schedule_bounds() {
+    let with = |version: u32, minutes: Value| {
+        let mut m = keeper();
+        m["api_version"] = serde_json::json!(version);
+        m["contributions"][0]["job"]["suggested_every_minutes"] = minutes;
+        codes(&m)
+    };
+    assert_eq!(with(2, serde_json::json!(360)), ["invalid_job"]);
+    assert!(with(3, serde_json::json!(360)).is_empty());
+    assert!(with(3, serde_json::json!(5)).is_empty());
+    assert!(with(3, serde_json::json!(1440)).is_empty());
+    for bad in [4, 1441, 0] {
+        assert_eq!(with(3, serde_json::json!(bad)), ["invalid_job"], "{bad}");
+    }
+    assert_eq!(with(3, serde_json::json!(-5)), ["invalid_job"]);
+}

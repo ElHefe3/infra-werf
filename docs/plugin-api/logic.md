@@ -32,6 +32,7 @@ A contribution at the `job` point carries a `job`:
 | Field | Rule |
 | --- | --- |
 | `module` | The module, a plain path inside the plugin's folder ending in `.wasm`. Its hash is part of the plugin's install record, so a changed module switches the plugin off until the owner reviews it. |
+| `suggested_every_minutes` | Optional, plugin API v3. How often the plugin suggests running the job, 5 to 1440 minutes. The plugin page and the Plugin data tab offer it as the schedule; nothing runs on a schedule until the owner turns it on. |
 | `actions` | Optional. At most 16. Each is one workload control the job may ask for. A job with actions lists `ssh_session` and `control_workloads`; `elevate` only if an action may need sudo. |
 | `id` | Lower-case letters, digits and hyphens, starting with a letter, 32 characters at most, unique in the job. |
 | `title` | What the owner reads, 1 to 40 characters. |

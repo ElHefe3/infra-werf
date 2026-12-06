@@ -131,6 +131,11 @@ pub struct JobSpec {
     /// owner first unless the plugin is at trusted automation.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub actions: Vec<JobAction>,
+    /// How often the plugin suggests running it, in minutes, 5 to 1440. It
+    /// is offered to the owner as the schedule; nothing runs until the owner
+    /// turns the schedule on. Needs plugin API v3 (T083).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suggested_every_minutes: Option<u32>,
 }
 
 /// One action a job may ask for: a workload control on a service or a
@@ -858,6 +863,22 @@ fn check_additions(
                     format!("{field}.actions"),
                     "A job declares at most 16 actions.",
                 );
+            }
+            if let Some(minutes) = job.suggested_every_minutes {
+                use crate::plugin_host::{MAX_SCHEDULE_MINUTES, MIN_SCHEDULE_MINUTES};
+                if manifest.api_version < V3_API_VERSION {
+                    issues.add(
+                        ManifestRule::InvalidJob,
+                        format!("{field}.suggested_every_minutes"),
+                        format!("\"suggested_every_minutes\" needs \"api_version\": {V3_API_VERSION} or newer."),
+                    );
+                } else if !(MIN_SCHEDULE_MINUTES..=MAX_SCHEDULE_MINUTES).contains(&minutes) {
+                    issues.add(
+                        ManifestRule::InvalidJob,
+                        format!("{field}.suggested_every_minutes"),
+                        format!("Suggest a schedule of {MIN_SCHEDULE_MINUTES} to {MAX_SCHEDULE_MINUTES} minutes."),
+                    );
+                }
             }
             let mut seen = BTreeSet::new();
             for (index, action) in job.actions.iter().enumerate() {

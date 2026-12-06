@@ -38,10 +38,11 @@ export function JobSettings({ pluginId, server, busy }: { pluginId: string; serv
     try { setState(await work()); setMessage(done); } catch (error) { setFailure(errorMessage(error)); }
   }
   return <div className="job-settings" aria-label={`Jobs on ${server.name}`}>
-    {jobs.map(job => { const key = `${job.contribution_id}`; const every = minutes[key] ?? String(job.schedule?.every_minutes ?? 15);
+    {jobs.map(job => { const key = `${job.contribution_id}`; const suggested = job.job.suggested_every_minutes ?? null; const every = minutes[key] ?? String(job.schedule?.every_minutes ?? suggested ?? 15);
       return <div key={key} className="job-setting">
         <strong>{job.title}</strong>
         <p className="muted">{scheduleLabel(job.schedule)}</p>
+        {suggested !== null && <p className="muted" aria-label={`${job.title} suggested schedule`}>The plugin suggests every {suggested} minutes. Nothing runs until you turn a schedule on.</p>}
         <label>Every <input aria-label={`${job.title} interval on ${server.name}`} type="number" min={MIN_SCHEDULE_MINUTES} max={1440} value={every} onChange={e => setMinutes(current => ({ ...current, [key]: e.target.value }))} /> minutes</label>
         <div className="plugin-actions">
           <button disabled={busy} onClick={() => void act(() => client.setJobSchedule(server.id, pluginId, job.contribution_id, Number(every)), `${job.title} runs every ${every} minutes on ${server.name} while InfraWerf is open.`)}>{job.schedule ? "Change schedule" : "Turn on schedule"}</button>
@@ -78,6 +79,7 @@ export function PluginJobs({ server, disabled, openPlugin }: { server: MapServer
           {running ? <button onClick={() => run && void client.cancelJob(run.run_id).then(load)}>Stop</button>
             : <button className="primary" disabled={disabled} aria-label={`Run ${job.title}`} onClick={() => void start(job)}>Run now</button>}</header>
         <small className="muted">{scheduleLabel(job.schedule)} · <button className="text-button" onClick={() => openPlugin(job.plugin_id)}>Schedule and sudo settings</button></small>
+        {!job.schedule && job.job.suggested_every_minutes && <p className="job-suggestion"><span className="muted">The plugin suggests running it every {job.job.suggested_every_minutes} minutes while InfraWerf is open.</span> <button disabled={disabled} aria-label={`Turn on the suggested schedule for ${job.title}`} onClick={() => void client.setJobSchedule(server.id, job.plugin_id, job.contribution_id, job.job.suggested_every_minutes ?? null).then(load, error => setFailure(errorMessage(error)))}>Turn on every {job.job.suggested_every_minutes} minutes</button></p>}
         {run ? <div className="job-run" aria-label={`${job.title} last run`}>
           <p className={`pack-value ${run.state}`}>{describeJobRun(run)}</p>
           {run.findings.length > 0 && <div className="job-findings"><p className="pack-value unhealthy">⚑ {attentionLabel(run.findings.length)}</p><ul aria-label={`${job.title} findings`}>{run.findings.map((finding, index) => <li key={index}>{finding.reason}</li>)}</ul></div>}
