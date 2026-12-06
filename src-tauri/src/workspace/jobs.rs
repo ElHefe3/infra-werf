@@ -253,7 +253,13 @@ impl JobHost {
             }
         };
         // The workload must be one this server's authenticated discovery
-        // found, of the action's kind.
+        // found, of the action's kind. Connecting holds the contact lock, so
+        // a change to the server's policy waits for it, as for monitoring
+        // (T034 review, finding 1).
+        let workspace = self.workspace.clone();
+        let contact = workspace
+            .live_contact_guard()
+            .map_err(|_| error("unavailable", "InfraWerf is busy or closing."))?;
         let target = self
             .workspace
             .ssh_target(&self.server)
@@ -283,6 +289,20 @@ impl JobHost {
                     "InfraWerf could not open an authenticated session.",
                 )
             })?;
+        // Still the same server, still allowed to be contacted.
+        if !self
+            .workspace
+            .ssh_target(&self.server)
+            .is_ok_and(|current| current == target)
+        {
+            let _ = self.workspace.files.close(&session.session_id);
+            return Err(error(
+                "unavailable",
+                "The server can no longer be contacted.",
+            ));
+        }
+        // Not held while the owner is asked; taken again to act.
+        drop(contact);
         let result = self.control_in(
             &session,
             &action,
@@ -438,6 +458,11 @@ impl JobHost {
         if self.cancel.load(Ordering::SeqCst) {
             return refuse(self, "cancelled", "The run was cancelled.");
         }
+        // Act under the contact lock; confirming checks the server again.
+        let workspace = self.workspace.clone();
+        let Ok(_contact) = workspace.live_contact_guard() else {
+            return refuse(self, "unavailable", "InfraWerf is busy or closing.");
+        };
         match self.workspace.confirm_workload_control(
             &self.server,
             &session.session_id,

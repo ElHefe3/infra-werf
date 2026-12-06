@@ -24,7 +24,7 @@ async function launch(){
   const {ATLAS_NATIVE_DB,ATLAS_LEGACY_DB,ATLAS_REPORTS_DIR,...environment}=process.env;
   app=spawn(process.env.ATLAS_DESKTOP_BINARY ?? path.join(root,'target/release/atlas-native.exe'),[],{cwd:root,windowsHide:true,env:{...environment,ATLAS_NATIVE_DB:database,ATLAS_SSH_CONFIG:info.config,WEBVIEW2_USER_DATA_FOLDER:path.join(directory,'webview'),WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port=9237 --remote-debugging-address=127.0.0.1'},stdio:'ignore'});
   for(let n=0;n<100;n++){if(app.exitCode!==null)throw new Error('Native application exited');try{if((await fetch(endpoint+'/json/version')).ok)break;}catch{}await delay(200);}
-  browser=await chromium.connectOverCDP(endpoint);page=browser.contexts()[0].pages()[0];page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));await page.waitForLoadState('domcontentloaded');await page.waitForFunction(()=>Boolean(window.__TAURI_INTERNALS__?.invoke));
+  for(let attempt=1;;attempt++){try{browser=await chromium.connectOverCDP(endpoint);break;}catch(error){if(attempt>=30)throw error;await delay(500);}}page=browser.contexts()[0].pages()[0];page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));await page.waitForLoadState('domcontentloaded');await page.waitForFunction(()=>Boolean(window.__TAURI_INTERNALS__?.invoke));
 }
 async function quit(){await page.getByRole('button',{name:'Quit InfraWerf',exact:true}).click();await expect.poll(()=>app.exitCode,{timeout:20000}).not.toBe(null);await browser.close();browser=null;}
 const policy={lifecycle:'active',enabled:true,owner_offline:false,inventory_enabled:true,interval_seconds:30,inventory_interval_seconds:300};

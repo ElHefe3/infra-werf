@@ -785,11 +785,29 @@ impl Workspace {
         })?;
         self.apply_health(state)
     }
+    /// The server to contact. Refused when the owner marked it offline, it
+    /// is not active, or its SSH identity changed and waits for the owner's
+    /// review (T034 review, finding 2): Refresh, Files, Terminal, plugins and
+    /// tunnels then wait too, not only automatic collection.
     fn ssh_target(&self, id: &ServerId) -> Result<ServerTarget, AtlasError> {
+        self.ssh_target_with(id, false)
+    }
+    /// As [`Self::ssh_target`], but a monitoring check may still contact a
+    /// server whose identity waits for review: it only compares the key, and
+    /// that is how a changed key that changes back is noticed.
+    pub(super) fn ssh_target_for_check(&self, id: &ServerId) -> Result<ServerTarget, AtlasError> {
+        self.ssh_target_with(id, true)
+    }
+    fn ssh_target_with(
+        &self,
+        id: &ServerId,
+        review_pending_ok: bool,
+    ) -> Result<ServerTarget, AtlasError> {
         if self.monitoring_state()?.records.iter().any(|r| {
             r.server_id == *id
                 && (r.policy.owner_offline
-                    || r.policy.lifecycle != atlas_core::monitoring::ServerLifecycle::Active)
+                    || r.policy.lifecycle != atlas_core::monitoring::ServerLifecycle::Active
+                    || (!review_pending_ok && r.pending_fingerprint.is_some()))
         }) {
             return Err(AtlasError::new(ErrorCode::Denied));
         }
@@ -802,9 +820,26 @@ impl Workspace {
         ServerTarget::new(server.id, &server.host)
     }
     pub fn prepare_ssh(self: &Arc<Self>, id: &ServerId) -> Result<OperationTicket, AtlasError> {
+        self.prepare_ssh_with(id, false)
+    }
+    /// A connection check for monitoring or for accepting a reviewed
+    /// identity, allowed while that identity waits for review.
+    pub(super) fn prepare_ssh_for_check(
+        self: &Arc<Self>,
+        id: &ServerId,
+    ) -> Result<OperationTicket, AtlasError> {
+        self.prepare_ssh_with(id, true)
+    }
+    fn prepare_ssh_with(
+        self: &Arc<Self>,
+        id: &ServerId,
+        review_pending_ok: bool,
+    ) -> Result<OperationTicket, AtlasError> {
         let _admission = self.begin()?;
-        self.broker
-            .prepare_connection_check(Some(&self.authority), &self.ssh_target(id)?)
+        self.broker.prepare_connection_check(
+            Some(&self.authority),
+            &self.ssh_target_with(id, review_pending_ok)?,
+        )
     }
     pub fn verify_ssh(
         self: &Arc<Self>,
@@ -819,8 +854,26 @@ impl Workspace {
         id: &ServerId,
         operation: &OperationId,
     ) -> Result<SshVerification, AtlasError> {
+        self.verify_ssh_with(id, operation, false)
+    }
+    /// The connection check itself only compares the server's key with the
+    /// one pinned; monitoring and identity acceptance run it while a review
+    /// is pending, and nothing else does.
+    pub(super) fn verify_ssh_for_check(
+        self: &Arc<Self>,
+        id: &ServerId,
+        operation: &OperationId,
+    ) -> Result<SshVerification, AtlasError> {
+        self.verify_ssh_with(id, operation, true)
+    }
+    fn verify_ssh_with(
+        self: &Arc<Self>,
+        id: &ServerId,
+        operation: &OperationId,
+        review_pending_ok: bool,
+    ) -> Result<SshVerification, AtlasError> {
         let admission = self.begin()?;
-        let target = self.ssh_target(id)?;
+        let target = self.ssh_target_with(id, review_pending_ok)?;
         let alias = target.host().to_owned();
         let options = self.ssh.clone();
         let text = self.broker.execute_connection_check(
@@ -835,7 +888,7 @@ impl Workspace {
                 context.write(&serde_json::to_string(&result).map_err(|_| failure())?)
             },
         )?;
-        if self.ssh_target(id)? != target {
+        if self.ssh_target_with(id, review_pending_ok)? != target {
             return Err(AtlasError::new(ErrorCode::Denied));
         }
         serde_json::from_str(&text).map_err(|_| failure())
@@ -1436,6 +1489,67 @@ mod tests {
         }
         drop(workspace);
         std::fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn an_identity_awaiting_review_refuses_owner_contact_but_not_the_check() {
+        use atlas_core::monitoring::MonitoringPolicy;
+        let directory =
+            std::env::temp_dir().join(format!("infra-review-{}", ServerId::generate().as_str()));
+        let workspace = Workspace::new(Paths {
+            database: directory.join("native.sqlite3"),
+            legacy: None,
+            reports: None,
+        });
+        let id = workspace
+            .with_store(|s| {
+                s.add_server(AddServer {
+                    name: "Review fixture".into(),
+                    host: "127.0.0.1".into(),
+                })
+            })
+            .unwrap();
+        workspace
+            .set_monitoring(
+                &id,
+                MonitoringPolicy {
+                    enabled: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert!(workspace.prepare_ssh(&id).is_ok());
+        // A changed key waits for the owner's review (T034 review, finding 2).
+        let mut record = workspace.monitoring_state().unwrap().records[0].clone();
+        record.pending_fingerprint = Some("SHA256:replacement".into());
+        assert!(
+            workspace
+                .with_store(|s| s.observe_monitoring(&record))
+                .unwrap()
+        );
+        assert!(
+            workspace
+                .prepare_ssh(&id)
+                .is_err_and(|e| e.code == ErrorCode::Denied)
+        );
+        assert!(workspace.refresh_inventory(&id).is_err());
+        assert!(workspace.ssh_target_for_check(&id).is_ok());
+        // Resolved: owner contact is allowed again.
+        record.pending_fingerprint = None;
+        assert!(
+            workspace
+                .with_store(|s| s.observe_monitoring(&record))
+                .unwrap()
+        );
+        assert!(workspace.prepare_ssh(&id).is_ok());
+        for _ in 0..100 {
+            if !workspace.live.lock().unwrap().discovery_running {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        drop(workspace);
+        let _ = std::fs::remove_dir_all(directory);
     }
 
     #[test]

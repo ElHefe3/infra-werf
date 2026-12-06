@@ -872,7 +872,7 @@ mod tests {
 
     fn job(plugin: &str, contribution: &str) -> serde_json::Value {
         serde_json::json!({
-            "plugin_id": plugin, "plugin_name": plugin, "contribution_id": contribution,
+            "plugin_id": plugin, "api_version": 3, "plugin_name": plugin, "contribution_id": contribution,
             "title": contribution, "job": {"module": "job.wasm"}, "trust": "read_only",
             "schedule": null, "elevation_exceptions": [],
         })
@@ -883,6 +883,7 @@ mod tests {
             "run_id": started, "plugin_id": plugin, "contribution_id": contribution,
             "server_id": "srv_00000000000000000000000000000001", "attended": false,
             "started_at": started, "finished_at": started, "state": "done", "actions": [],
+            "findings": [], "summary": null,
             "outcome": {"exit_code": 0, "stopped": null, "reason": null, "logs": ["secret log"],
                         "result": {"n": result}, "fuel_used": 1, "host_calls": 0, "refused": []},
         })

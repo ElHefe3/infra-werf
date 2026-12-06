@@ -32,8 +32,8 @@ impl Workspace {
         if !self.live_current(&record) {
             return Err(AtlasError::new(ErrorCode::Conflict));
         }
-        let ticket = self.prepare_ssh(id)?;
-        let check = self.verify_ssh_inner(id, &ticket.operation_id)?;
+        let ticket = self.prepare_ssh_for_check(id)?;
+        let check = self.verify_ssh_for_check(id, &ticket.operation_id)?;
         if check.state != SshCheckState::Verified || check.fingerprint.as_deref() != Some(accepted)
         {
             return Err(AtlasError::new(ErrorCode::HostTrustFailure));
@@ -85,7 +85,7 @@ impl Workspace {
                     && r.policy.permits_contact()
             })
         }) && self
-            .ssh_target(&record.server_id)
+            .ssh_target_for_check(&record.server_id)
             .is_ok_and(|t| t.host() == record.host)
     }
     pub fn tick_live(self: &Arc<Self>) {
@@ -161,7 +161,7 @@ impl Workspace {
                 let mut observation=record.clone();
                 let contact=workspace.live_contact_guard();
                 if contact.is_ok() && workspace.live_current(&record) {
-                    let checked=workspace.prepare_ssh(&record.server_id).and_then(|ticket|workspace.verify_ssh_inner(&record.server_id,&ticket.operation_id));
+                    let checked=workspace.prepare_ssh_for_check(&record.server_id).and_then(|ticket|workspace.verify_ssh_for_check(&record.server_id,&ticket.operation_id));
                     let at=chrono::Utc::now().to_rfc3339();
                     let mut verified=false;
                     let mut source_binding=None;
