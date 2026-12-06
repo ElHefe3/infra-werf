@@ -19,12 +19,53 @@ fn label(tunnel_id: &str) -> String {
     format!("{PREFIX}{tunnel_id}")
 }
 
+fn is_web_url(url: &tauri::Url) -> bool {
+    matches!(url.scheme(), "http" | "https")
+}
+
+fn stays_on_tunnel_origin(target: &tauri::Url, origin: &tauri::Url) -> bool {
+    is_web_url(target) && target.origin() == origin.origin()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::stays_on_tunnel_origin;
+
+    #[test]
+    fn only_same_origin_web_navigation_is_allowed() {
+        for (base, accepted) in [
+            ("http://127.0.0.1:43210/", "http://127.0.0.1:43210/settings"),
+            (
+                "https://127.0.0.1:43210/",
+                "https://127.0.0.1:43210/settings",
+            ),
+        ] {
+            let origin = base.parse().unwrap();
+            assert!(stays_on_tunnel_origin(&accepted.parse().unwrap(), &origin));
+            for rejected in [
+                "http://127.0.0.1:43211/",
+                "https://127.0.0.1:43211/",
+                "file:///tmp/example.html",
+                "about:blank",
+            ] {
+                assert!(!stays_on_tunnel_origin(&rejected.parse().unwrap(), &origin));
+            }
+        }
+        let http = "http://127.0.0.1:43210/".parse().unwrap();
+        let https = "https://127.0.0.1:43210/".parse().unwrap();
+        assert!(!stays_on_tunnel_origin(&https, &http));
+    }
+}
+
 fn open_window(app: &AppHandle, info: &TunnelInfo) -> Result<(), AtlasError> {
     let url: tauri::Url = info
         .url
         .parse()
         .map_err(|_| AtlasError::new(ErrorCode::InvalidInput))?;
-    let origin = url.origin();
+    if !is_web_url(&url) {
+        return Err(AtlasError::new(ErrorCode::InvalidInput));
+    }
+    let tunnel_url = url.clone();
     WebviewWindowBuilder::new(app, label(&info.tunnel_id), WebviewUrl::External(url))
         .title(format!(
             "{} · localhost:{} — InfraWerf",
@@ -35,7 +76,7 @@ fn open_window(app: &AppHandle, info: &TunnelInfo) -> Result<(), AtlasError> {
         .incognito(true)
         // Stay on the tunnel origin; other destinations would leave the
         // reviewed forward (and could be any site).
-        .on_navigation(move |target| target.origin() == origin)
+        .on_navigation(move |target| stays_on_tunnel_origin(target, &tunnel_url))
         .build()
         .map(|_| ())
         .map_err(|_| AtlasError::new(ErrorCode::IoFailure))
