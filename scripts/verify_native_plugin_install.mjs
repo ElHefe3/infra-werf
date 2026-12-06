@@ -46,7 +46,11 @@ async function launch() {
     try { if ((await fetch('http://127.0.0.1:9240/json/version')).ok) break; } catch {}
     await delay(200);
   }
-  browser = await chromium.connectOverCDP('http://127.0.0.1:9240');
+  // The debugging port can answer before it accepts a connection; retry briefly.
+  for (let attempt = 1; ; attempt++) {
+    try { browser = await chromium.connectOverCDP('http://127.0.0.1:9240'); break; }
+    catch (error) { if (attempt >= 30 || app.exitCode !== null) throw error; await delay(500); }
+  }
   page = browser.contexts()[0].pages()[0];
   page.setDefaultTimeout(15000);
   await page.waitForLoadState('domcontentloaded');
