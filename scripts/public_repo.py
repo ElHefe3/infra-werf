@@ -42,7 +42,8 @@ TERMS_FILE = ".public-terms.json"
 
 # Addresses that may appear: documentation and test values, not anyone's lab.
 ALLOWED_NETWORKS = [ipaddress.ip_network(n) for n in ("10.0.0.0/24", "192.168.1.10/32", "127.0.0.0/8", "192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24")]
-ALLOWED_EMAIL = re.compile(rb"(?i)@(?:example\.(?:com|org|net)|users\.noreply\.github\.com|anthropic\.com)$|noreply"
+ALLOWED_EMAIL = re.compile(rb"(?i)@(?:example\.(?:com|org|net)|users\.noreply\.github\.com|anthropic\.com|openssh\.com)$|noreply"
+                           # OpenSSH names its protocol extensions name@openssh.com (tun@openssh.com).
                            # File names and unit names that look like addresses: 128x128@2x.png, worker@2.service.
                            rb"|\.(?:png|svg|ico|service|socket|timer|json|js|ts|tsx|rs|md)$")
 
