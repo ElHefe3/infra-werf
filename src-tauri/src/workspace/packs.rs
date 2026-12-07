@@ -107,12 +107,18 @@ impl Workspace {
             })
             .collect();
         // Allowed jobs whose latest run found something mark their server.
+        // The badges above do not depend on them, so a failure here leaves
+        // the marks off rather than failing the whole map.
         let attention = self
-            .job_findings()?
-            .entries
-            .into_iter()
-            .filter(|entry| !entry.findings.is_empty())
-            .collect();
+            .job_findings()
+            .map(|state| {
+                state
+                    .entries
+                    .into_iter()
+                    .filter(|entry| !entry.findings.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default();
         Ok(PackMapState {
             contract_version: CONTRACT_VERSION,
             badges,

@@ -921,12 +921,16 @@ impl FileSessions {
         argv: Vec<String>,
         allowed: std::sync::Arc<dyn Fn() -> bool + Send + Sync>,
     ) -> Result<crate::pack::PackResult, AtlasError> {
+        // As the manifest rule: the program never holds * ? [ ], and the
+        // arguments after it may (v3 only, which the reviewed manifest
+        // already enforced).
+        let policy = crate::policy::current();
+        let packs = &policy.packs;
         if argv.is_empty()
-            || !argv.iter().all(|argument| {
-                crate::policy::current()
-                    .packs
-                    .safe_pattern_argument(argument)
-            })
+            || !packs.safe_argument(&argv[0])
+            || !argv[1..]
+                .iter()
+                .all(|argument| packs.safe_pattern_argument(argument))
         {
             return Err(error(ErrorCode::Denied));
         }

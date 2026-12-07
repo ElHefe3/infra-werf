@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { scheduleLabel, sourceStatus, STORE_SCHEDULES } from "./plugin-store-model.ts";
+import { refreshRefusal, scheduleLabel, sourceStatus, STORE_SCHEDULES } from "./plugin-store-model.ts";
 import type { CatalogSourceView } from "./contracts.gen.ts";
 
 const source = (over: Partial<CatalogSourceView>): CatalogSourceView => ({ id: "c", url: "https://example.org/index.json", key_id: "ABCD", builtin: false, added_at: "2026-12-06T00:00:00Z", fetched_at: null, problem: null, name: null, plugins: [], ...over });
@@ -17,4 +17,14 @@ test("a catalog's status says whether it was fetched, refused or never fetched",
   const refused = sourceStatus(source({ fetched_at: "2026-12-05T10:00:00Z", problem: { code: "signature_invalid", message: "The signature does not match." } }), when);
   assert.match(refused, /refused: The signature does not match\./);
   assert.match(refused, /Still showing what it listed on 2026-12-05/);
+});
+
+test("a refused refresh is reported, not called a success", () => {
+  const problem = { code: "signature_invalid", message: "The signature does not match." } as const;
+  const good = source({ id: "a", name: "Good", fetched_at: "2026-12-06T10:00:00Z" });
+  const bad = source({ id: "b", problem });
+  assert.equal(refreshRefusal([good, bad], "a"), null);
+  assert.equal(refreshRefusal([good, bad], "b"), "https://example.org/index.json was not updated: The signature does not match.");
+  assert.equal(refreshRefusal([good, bad], null), "Not every catalog was updated. Refused: https://example.org/index.json. Each catalog below says why.");
+  assert.equal(refreshRefusal([good], null), null);
 });

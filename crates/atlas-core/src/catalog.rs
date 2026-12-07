@@ -383,18 +383,47 @@ impl Store {
                 if current != Some((url.clone(), key_id.clone())) {
                     // A different address or key: what was fetched before
                     // no longer counts.
-                    self.db
+                    let transaction = self.db.transaction().map_err(sql_error)?;
+                    // A catalog the owner added at this address gives way to
+                    // the built-in one. Plugins installed from it count as
+                    // built in only if the same key signed them.
+                    let added: Option<(String, String)> = transaction
+                        .query_row(
+                            "SELECT id,key_id FROM plugin_source WHERE url=? AND id<>?",
+                            params![url, FIRST_PARTY_SOURCE],
+                            |row| Ok((row.get(0)?, row.get(1)?)),
+                        )
+                        .optional()
+                        .map_err(sql_error)?;
+                    transaction
                         .execute(
                             "DELETE FROM plugin_source WHERE id=? OR url=?",
                             params![FIRST_PARTY_SOURCE, url],
                         )
                         .map_err(sql_error)?;
-                    self.db
+                    transaction
                         .execute(
                             "INSERT INTO plugin_source(id,url,public_key,key_id,builtin,added_at) VALUES(?,?,?,?,1,?)",
                             params![FIRST_PARTY_SOURCE, url, key, key_id, Utc::now().to_rfc3339()],
                         )
                         .map_err(sql_error)?;
+                    if let Some((added_id, added_key)) = added {
+                        if added_key == key_id {
+                            transaction
+                                .execute(
+                                    "UPDATE plugin_origin SET source_id=?,builtin=1 WHERE source_id=?",
+                                    params![FIRST_PARTY_SOURCE, added_id],
+                                )
+                                .map_err(sql_error)?;
+                        }
+                        log(
+                            &transaction,
+                            ACTION_REMOVE_SOURCE,
+                            ActivityOutcome::Done,
+                            &format!("{url}: replaced by the built-in catalog at the same address"),
+                        )?;
+                    }
+                    transaction.commit().map_err(sql_error)?;
                 }
             }
             None => {
@@ -766,16 +795,6 @@ impl Store {
         })
     }
 
-    pub(crate) fn store_mark_reviewed(&self, plugin: &str) -> Result<(), AtlasError> {
-        self.db
-            .execute(
-                "UPDATE plugin_origin SET reviewed=1 WHERE plugin_id=?",
-                [plugin],
-            )
-            .map_err(sql_error)?;
-        Ok(())
-    }
-
     /// Whether a plugin came from a catalog, and which.
     pub fn store_origin(&self, plugin: &str) -> Result<Option<(String, bool)>, AtlasError> {
         self.db
@@ -787,6 +806,20 @@ impl Store {
             .optional()
             .map_err(sql_error)
     }
+}
+
+/// Marks a store plugin as reviewed by its first enable, inside that
+/// enable's transaction.
+pub(crate) fn store_mark_reviewed(
+    db: &rusqlite::Connection,
+    plugin: &str,
+) -> Result<(), AtlasError> {
+    db.execute(
+        "UPDATE plugin_origin SET reviewed=1 WHERE plugin_id=?",
+        [plugin],
+    )
+    .map_err(sql_error)?;
+    Ok(())
 }
 
 pub fn typescript_contracts(config: &Config) -> String {

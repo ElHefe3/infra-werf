@@ -189,6 +189,13 @@ impl Workspace {
         if CHECKING.swap(true, Ordering::SeqCst) {
             return;
         }
+        // Admitted before the check is marked started: while InfraWerf is
+        // busy closing, a due check stays due for the next poll instead of
+        // being skipped for a whole interval.
+        let Ok(admission) = self.begin_as(WorkKind::Request) else {
+            CHECKING.store(false, Ordering::SeqCst);
+            return;
+        };
         let due = self
             .with_store(|store| store.store_check_due())
             .unwrap_or(false);
@@ -200,9 +207,8 @@ impl Workspace {
         let started = thread::Builder::new()
             .name("infra-store-check".into())
             .spawn(move || {
-                if let Ok(_admission) = workspace.begin() {
-                    let _ = workspace.store_refresh(None, true);
-                }
+                let _admission = admission;
+                let _ = workspace.store_refresh(None, true);
                 CHECKING.store(false, Ordering::SeqCst);
             });
         if started.is_err() {

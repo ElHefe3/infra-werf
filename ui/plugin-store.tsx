@@ -5,7 +5,7 @@ import { errorMessage } from "./map-model";
 import { date } from "./workspace-parts";
 import { problemText } from "./plugin-install";
 import { describeChange, signerText, updatedMessage, updateVerdict } from "./plugin-install-model";
-import { scheduleLabel, sourceStatus, STORE_SCHEDULES } from "./plugin-store-model";
+import { refreshRefusal, scheduleLabel, sourceStatus, STORE_SCHEDULES } from "./plugin-store-model";
 const client = createWorkspaceClient();
 
 // The plugin store (S22/F36, T085–T086). Catalogs are fetched only when you
@@ -92,16 +92,25 @@ export function PluginStoreSection() {
   const [state, setState] = useState<StoreState | null>(null);
   const [busy, setBusy] = useState(false), [failure, setFailure] = useState(""), [message, setMessage] = useState("");
   const [preview, setPreview] = useState<UpdatePreview | null>(null);
-  const run = useCallback(async (action: () => Promise<StoreState | string | null>, done: string) => {
+  const run = useCallback(async (action: () => Promise<StoreState | string | null>, done: string | ((next: StoreState) => string)) => {
     setBusy(true); setFailure(""); setMessage("");
     try {
       const result = await action();
       if (typeof result === "string") setFailure(result);
-      else { setState(result ?? await client.storeState()); setMessage(done); }
+      else { const next = result ?? await client.storeState(); setState(next); setMessage(typeof done === "string" ? done : done(next)); }
     } catch (error) { setFailure(errorMessage(error)); }
     finally { setBusy(false); }
   }, []);
   useEffect(() => { void run(client.storeState, ""); }, [run]);
+  // A refused fetch comes back as saved state, not as an error.
+  async function refresh(id: string | null, done: string | ((next: StoreState) => string)) {
+    await run(async () => {
+      const next = await client.storeRefresh(id);
+      const refused = refreshRefusal(next.sources, id);
+      if (refused) setState(next);
+      return refused ?? next;
+    }, done);
+  }
   async function install(source: CatalogSourceView, item: StoreEntryView) {
     await run(async () => {
       const report = await client.storeInstall(source.id, item.entry.id);
@@ -123,17 +132,17 @@ export function PluginStoreSection() {
     {preview && <StoreUpdate preview={preview} cancel={() => setPreview(null)} done={text => { setPreview(null); void run(client.storeState, text); }} />}
     {state && <>
       <div className="plugin-actions store-check">
-        <button disabled={busy || !state.sources.length} onClick={() => void run(() => client.storeRefresh(null), "Every catalog was fetched and checked.")}>Check for updates</button>
+        <button disabled={busy || !state.sources.length} onClick={() => void refresh(null, "Every catalog was fetched and checked.")}>Check for updates</button>
         <label>Check automatically <select aria-label="Scheduled update checks" value={state.check_every_hours ?? ""} disabled={busy} onChange={e => { const hours = e.target.value ? Number(e.target.value) : null; void run(() => client.storeSetSchedule(hours), hours ? `Catalogs will be checked ${scheduleLabel(hours).toLowerCase()}.` : "Scheduled update checks are off."); }}>
           <option value="">Off</option>{STORE_SCHEDULES.map(hours => <option key={hours} value={hours}>{scheduleLabel(hours)}</option>)}</select></label>
         <span className="muted">{state.last_check_at ? `Last checked ${date(state.last_check_at)}.` : "Not checked yet."} A scheduled check only fetches the catalogs; nothing is installed or updated without you.</span>
       </div>
-      {state.sources.length === 0 && <p className="empty-copy">No catalogs yet. Add one below{" "}— the first-party catalog is built in once its key is published.</p>}
+      {state.sources.length === 0 && <p className="empty-copy">No catalogs yet. Add one below.</p>}
       {state.sources.map(source => <section key={source.id} className="store-source" aria-label={`Catalog ${source.name ?? source.url}`}>
         <h5>{source.name ?? "Not fetched yet"} {source.builtin && <span className="plugin-status enabled">Built in</span>}</h5>
         <p className="muted"><code>{source.url}</code> · key <code>{source.key_id}</code></p>
         <p className={source.problem ? "form-error" : "muted"}>{sourceStatus(source, date)}</p>
-        <div className="plugin-actions"><button disabled={busy} aria-label={`Refresh ${source.name ?? source.url}`} onClick={() => void run(() => client.storeRefresh(source.id), `${source.name ?? source.url} fetched and checked.`)}>Refresh</button>
+        <div className="plugin-actions"><button disabled={busy} aria-label={`Refresh ${source.name ?? source.url}`} onClick={() => void refresh(source.id, next => { const fetched = next.sources.find(s => s.id === source.id) ?? source; return `${fetched.name ?? fetched.url} fetched and checked.`; })}>Refresh</button>
           {!source.builtin && <button className="danger-button" disabled={busy} aria-label={`Remove catalog ${source.name ?? source.url}`} onClick={() => void run(() => client.storeRemoveSource(source.id), "Catalog removed. Plugins installed from it stay installed.")}>Remove catalog</button>}</div>
         {source.plugins.length > 0 && <ul className="store-entries" aria-label={`Plugins in ${source.name ?? source.url}`}>{source.plugins.map(item => <StoreEntry key={item.entry.id} source={source} item={item} busy={busy} install={() => void install(source, item)} checkUpdate={() => void checkUpdate(source, item)} />)}</ul>}
       </section>)}

@@ -600,12 +600,27 @@ impl Workspace {
     /// memory only. A server where the job is no longer allowed is left out,
     /// whatever its earlier runs found.
     pub fn job_findings(&self) -> Result<FindingsState, AtlasError> {
+        // Only servers with a finished run can have findings, so the plugins
+        // folder is read for those alone, and not at all before any job ran.
+        let ran: std::collections::HashSet<ServerId> = self
+            .jobs
+            .runs
+            .lock()
+            .map_err(|_| failure())?
+            .values()
+            .filter(|run| run.finished_at.is_some())
+            .map(|run| run.server_id.clone())
+            .collect();
+        if ran.is_empty() {
+            return Ok(FindingsState::new(Vec::new()));
+        }
         let directory = self.plugins_directory();
         let allowed = self.with_store(|store| {
             store
                 .snapshot()?
                 .servers
                 .into_iter()
+                .filter(|server| ran.contains(&server.id))
                 .map(|server| {
                     Ok((
                         server.id.clone(),

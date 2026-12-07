@@ -2268,22 +2268,26 @@ impl Store {
         if !self.store_allows_trust(plugin, trust)? {
             return Err(AtlasError::new(ErrorCode::Denied));
         }
-        self.store_mark_reviewed(plugin)?;
-        self.db
+        // The enable and its review are saved together, so a failed enable
+        // cannot leave the plugin counted as reviewed.
+        let transaction = self.db.transaction().map_err(sql_error)?;
+        transaction
             .execute(
                 "INSERT INTO plugin_state(plugin_id,trust,manifest_hash,enabled_at) VALUES(?,?,?,?)
                  ON CONFLICT(plugin_id) DO UPDATE SET trust=excluded.trust,manifest_hash=excluded.manifest_hash,enabled_at=excluded.enabled_at",
                 params![plugin, name(trust), found.hash, Utc::now().to_rfc3339()],
             )
             .map_err(sql_error)?;
+        crate::catalog::store_mark_reviewed(&transaction, plugin)?;
         record(
-            &self.db,
+            &transaction,
             (plugin, &found.manifest.name),
             None,
             ACTION_ENABLE,
             ActivityOutcome::Done,
             &name(trust),
-        )
+        )?;
+        transaction.commit().map_err(sql_error)
     }
 
     /// Disables a plugin at once. Its trust level is forgotten, so enabling

@@ -126,10 +126,14 @@ try {
       await pages.getByRole('button', { name: 'Plugins', exact: true }).click();
       await pages.getByRole('button', { name: 'Plugin store', exact: true }).click();
       await expect(section.getByRole('region', { name: `Catalog ${base}/bad-sig/index.json` })).toContainText("The last fetch was refused: The catalog's signature does not match its key.");
+      // Refresh in the page reports the refusal, not a success.
+      await section.getByRole('button', { name: `Refresh ${base}/bad-sig/index.json` }).click();
+      await expect(section.getByRole('alert')).toContainText(`${base}/bad-sig/index.json was not updated: The catalog's signature does not match its key.`, { timeout: 30000 });
+      await expect(section.getByRole('status')).toHaveCount(0);
     }
     await invoke('store_remove_source', { sourceId: id });
   }
-  results.push('a catalog whose signature does not match was refused and listed nothing; an entry with another archive SHA-256 was refused (hash_mismatch) and one listing a command the plugin lacks was refused (catalog_mismatch), each leaving the plugins folder empty');
+  results.push('a catalog whose signature does not match was refused and listed nothing; an entry with another archive SHA-256 was refused (hash_mismatch) and one listing a command the plugin lacks was refused (catalog_mismatch), each leaving the plugins folder empty; Refresh in the page said the bad-signature catalog was not updated instead of claiming success');
 
   // 4. Install from the built-in catalog: disabled, signed, recorded like any install.
   await pages.getByRole('button', { name: 'Plugins', exact: true }).click();
@@ -150,7 +154,7 @@ try {
   await form.getByRole('button', { name: 'Add catalog' }).click();
   await expect(section.getByRole('status')).toHaveText('Catalog added. Press Refresh to fetch it.');
   await section.getByRole('button', { name: `Refresh ${base}/third/index.json` }).click();
-  await expect(section.getByRole('status')).toHaveText(`${base}/third/index.json fetched and checked.`, { timeout: 30000 });
+  await expect(section.getByRole('status')).toHaveText('A third-party catalog fetched and checked.', { timeout: 30000 });
   const third = section.getByRole('region', { name: 'Catalog A third-party catalog' });
   const otherBasics = third.getByRole('listitem', { name: 'Host basics from A third-party catalog' });
   await expect(otherBasics).toContainText('Installed: 1.0.0 · newer version here');
