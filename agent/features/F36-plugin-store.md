@@ -46,7 +46,7 @@ Install both plugins from their published addresses on the installed build, with
 
 ### Evidence and closure
 
-Draft: [S22 progress](../evidence/S22-progress.md). The tools are built and tested with TEST keys (2026-12-06); acceptance waits for the owner's key, the public repository and the first signed release.
+Draft: [S22 progress](../evidence/S22-progress.md). Tools built and tested with TEST keys (2026-12-06). The owner's key, the public repository, three signed releases and the signed catalog are published (2026-12-07); installs from them and both tamper refusals pass on the release binary. Waits for the installed build and the owner's review.
 
 ### Stop conditions
 

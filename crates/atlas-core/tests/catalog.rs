@@ -112,7 +112,22 @@ fn fixture() -> Fixture {
 #[test]
 fn catalogs_are_added_fetched_logged_and_compared_with_what_is_installed() {
     let mut f = fixture();
-    assert!(f.store.store_state(&f.plugins).unwrap().sources.is_empty());
+    // The first-party catalog is built in (D077-2), with the owner's key,
+    // and cannot be removed.
+    let state = f.store.store_state(&f.plugins).unwrap();
+    assert_eq!(state.sources.len(), 1);
+    let builtin = &state.sources[0];
+    assert!(builtin.builtin);
+    assert_eq!(builtin.id, FIRST_PARTY_SOURCE);
+    assert_eq!(builtin.url, FIRST_PARTY_URL);
+    assert_eq!(builtin.key_id, "9D28377ACDE25041");
+    assert_eq!(
+        f.store
+            .store_remove_source(FIRST_PARTY_SOURCE)
+            .unwrap_err()
+            .code,
+        ErrorCode::NotFound
+    );
     // Refused before anything is saved.
     let refused = f
         .store
@@ -139,16 +154,22 @@ fn catalogs_are_added_fetched_logged_and_compared_with_what_is_installed() {
     assert_eq!(again.unwrap_err().code, InstallProblemCode::CatalogInvalid);
 
     let state = f.store.store_state(&f.plugins).unwrap();
-    assert_eq!(state.sources.len(), 1);
-    assert!(!state.sources[0].builtin);
-    assert_eq!(state.sources[0].fetched_at, None);
+    assert_eq!(state.sources.len(), 2, "the built-in catalog comes first");
+    assert!(!state.sources[1].builtin);
+    assert_eq!(state.sources[1].fetched_at, None);
     assert_eq!(
         state.check_every_hours, None,
         "update checks are off by default"
     );
 
     // A fetch that was refused keeps nothing and says why.
-    let source = f.store.store_sources().unwrap().remove(0);
+    let source = f
+        .store
+        .store_sources()
+        .unwrap()
+        .into_iter()
+        .find(|s| s.id == id)
+        .unwrap();
     f.store
         .store_save_fetch(
             &source,
@@ -161,10 +182,10 @@ fn catalogs_are_added_fetched_logged_and_compared_with_what_is_installed() {
         .unwrap();
     let state = f.store.store_state(&f.plugins).unwrap();
     assert_eq!(
-        state.sources[0].problem.as_ref().unwrap().code,
+        state.sources[1].problem.as_ref().unwrap().code,
         InstallProblemCode::SignatureInvalid
     );
-    assert!(state.sources[0].plugins.is_empty());
+    assert!(state.sources[1].plugins.is_empty());
 
     // A good fetch lists its plugins against what is installed.
     let prepared = prepared();
@@ -179,7 +200,7 @@ fn catalogs_are_added_fetched_logged_and_compared_with_what_is_installed() {
         .store_save_fetch(&source, &Ok(catalog), true)
         .unwrap();
     let state = f.store.store_state(&f.plugins).unwrap();
-    let shown = &state.sources[0];
+    let shown = &state.sources[1];
     assert_eq!(shown.name.as_deref(), Some("Test catalog"));
     assert_eq!(shown.problem, None);
     assert_eq!(shown.plugins[0].installed_version, None);
@@ -188,7 +209,7 @@ fn catalogs_are_added_fetched_logged_and_compared_with_what_is_installed() {
 
     f.store.plugin_publish(&f.plugins, &prepared).unwrap();
     let state = f.store.store_state(&f.plugins).unwrap();
-    let shown = &state.sources[0].plugins[0];
+    let shown = &state.sources[1].plugins[0];
     assert_eq!(
         shown.installed_version.as_deref(),
         Some(prepared.manifest.version.as_str())
@@ -234,7 +255,9 @@ fn catalogs_are_added_fetched_logged_and_compared_with_what_is_installed() {
     assert_eq!(found.id, id);
     assert_eq!(listed.version, "9.0.0");
     f.store.store_remove_source(&id).unwrap();
-    assert!(f.store.store_state(&f.plugins).unwrap().sources.is_empty());
+    let left = f.store.store_state(&f.plugins).unwrap().sources;
+    assert_eq!(left.len(), 1);
+    assert!(left[0].builtin);
 }
 
 #[test]

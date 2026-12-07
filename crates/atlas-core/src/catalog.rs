@@ -44,10 +44,12 @@ pub const FIRST_PARTY_SOURCE: &str = "first-party";
 /// `infrawerf-plugins` repository).
 pub const FIRST_PARTY_URL: &str =
     "https://raw.githubusercontent.com/ElHefe3/infrawerf-plugins/main/catalog/index.json";
-/// The first-party public key, built in by the owner's decision (D077-2).
-/// `None` until the owner creates the key with `minisign -G`; until then no
-/// catalog is built in and the store starts empty.
-pub const FIRST_PARTY_KEY: Option<&str> = None;
+/// The first-party public key, built in by the owner's decision (D077-2):
+/// minisign key 9D28377ACDE25041, also published as
+/// `catalog/first-party.pub` in `infrawerf-plugins`. `None` would build in
+/// no catalog.
+pub const FIRST_PARTY_KEY: Option<&str> =
+    Some("RWRBUOLNejconapEs//LSZy/Iva0MB3q/pIb8I7A6qAw9Ad8tDirx6kj");
 /// For tests only: `<address>|<path to a public key file>` replaces the
 /// built-in catalog, as `ATLAS_PLUGIN_TEST_CA` adds a test certificate.
 pub const FIRST_PARTY_TEST_ENV: &str = "ATLAS_FIRST_PARTY_CATALOG";

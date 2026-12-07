@@ -34,8 +34,8 @@ Fetching a catalog is a new kind of request, but of the same sort as T045: an ad
 
 Asked for the next feature, the owner activated S22 and chose:
 
-1. **Hosting: make `infrawerf-plugins` public.** Done first: the Updates harness's real host4 output was replaced by a made-up Arch sample. The catalog is served from the repository (`catalog/index.json` on `main`, through `raw.githubusercontent.com`), and each archive is a GitHub release asset. The old output is still in the repository's history (commit `230e18e`); the owner decides whether to publish with that history or a fresh one.
-2. **Built-in first-party key.** This changes D058's "no key is trusted by default" for this one catalog only: InfraWerf ships its address and key, and still trusts no other key. Until the owner creates the key (`minisign -G`), `FIRST_PARTY_KEY` is empty and no catalog is built in.
+1. **Hosting: make `infrawerf-plugins` public.** Done first: the Updates harness's real host4 output was replaced by a made-up Arch sample. The catalog is served from the repository (`catalog/index.json` on `main`, through `raw.githubusercontent.com`), and each archive is a GitHub release asset. The owner published a fresh history (2026-12-07); the old one, with that output, stays private.
+2. **Built-in first-party key.** This changes D058's "no key is trusted by default" for this one catalog only: InfraWerf ships its address and key, and still trusts no other key. The owner created the key on 2026-12-07 (9D28377ACDE25041); it is `FIRST_PARTY_KEY` and `catalog/first-party.pub`.
 3. **Scheduled update checks: a setting, off by default.** Every 6 hours, every day or every week. A scheduled check only fetches catalogs; each fetch is logged as scheduled. Nothing is installed or updated without the owner.
 4. **Third-party catalogs: allowed, Read-only first.** Built now with the same mechanism: a plugin from a catalog the owner added can be enabled only Read-only the first time, enforced in the core.
 
