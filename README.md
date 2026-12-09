@@ -1,5 +1,8 @@
 <p align="center"><img src="public/brand/infrawerf-wordmark.svg" alt="InfraWerf — Your homelab, connected." width="420"></p>
 
+> [!NOTE]
+> Holiday code freeze on this project while I work on a different hobby project
+
 InfraWerf is a Windows desktop app for servers you run yourself. It shows them on a map. For each server it lists saved inventory and health, browses and transfers files over SFTP, opens a terminal, and inspects and controls systemd, Podman and Docker workloads. It connects through your existing OpenSSH setup and saves its data on your PC.
 
 [![Platform](https://img.shields.io/badge/platform-Windows%2011%20x64-0078D4)](docs/install.md)
