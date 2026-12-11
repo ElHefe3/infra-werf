@@ -1,0 +1,41 @@
+name: Desktop checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/desktop-checks.yml'
+      - 'Cargo.lock'
+      - 'Cargo.toml'
+      - 'crates/**'
+      - 'src-tauri/**'
+      - 'mise.toml'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'scripts/atlas.ps1'
+      - 'ui/**'
+
+permissions:
+  contents: read
+
+jobs:
+  windows-navigation:
+    name: Windows tunnel navigation
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          install_args: node pnpm rust
+      - name: Install frontend dependencies and build assets
+        shell: pwsh
+        run: |
+          mise run deps
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          mise exec -- pnpm build
+      - name: Run remote-navigation unit tests
+        shell: pwsh
+        run: mise exec -- cargo test --locked -p atlas-native --lib apps::tests
